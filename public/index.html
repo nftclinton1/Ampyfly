@@ -1,780 +1,874 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>AMPYFLY — Amplify Your Reach. Mobilize Your Crowd.</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet" />
-  <style>
-    :root {
-      --navy: #0A2540;
-      --abyss: #051221;
-      --surface: #0D2E4F;
-      --card-dark: #091D33;
-      --cyan: #38BDF8;
-      --coral: #FF5733;
-      --ticket: #F8FAFC;
-      --ink: #0A2540;
-      --muted: #94A3B8;
-      --border: rgba(56, 189, 248, 0.18);
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body {
-      background: var(--abyss);
-      color: #FFFFFF;
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      min-height: 100vh;
-      overflow-x: hidden;
-      -webkit-font-smoothing: antialiased;
-    }
-    body {
-      background-image:
-        radial-gradient(circle at 50% -10%, rgba(56, 189, 248, 0.16), transparent 52%),
-        linear-gradient(rgba(56, 189, 248, 0.04) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(56, 189, 248, 0.04) 1px, transparent 1px);
-      background-size: 100% 100%, 44px 44px, 44px 44px;
-      padding-bottom: calc(108px + env(safe-area-inset-bottom));
-    }
-    h1, h2, h3, .display { font-family: 'Space Grotesk', sans-serif; letter-spacing: -0.02em; }
-    button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
-    input, textarea, select {
-      font-family: inherit;
-      background: rgba(5, 18, 33, 0.85);
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      color: #FFFFFF;
-      border-radius: 12px;
-      padding: 11px 14px;
-      font-size: 14px;
-      width: 100%;
-      outline: none;
-    }
-    input:focus, textarea:focus, select:focus { border-color: var(--cyan); }
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>AMPYFLY — Amplify Your Reach. Mobilize Your Crowd.</title>
+<meta name="description" content="AMPYFLY is the human-powered user acquisition, UGC and quest engine for Gaming, AI, Web3 and Fintech." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --abyss:#051221; --navy:#0A2540; --navy-2:#0D2E4F; --panel:#081C31; --panel-2:#0B2745;
+  --cyan:#38BDF8; --coral:#FF5733; --lime:#A3E635; --cream:#FFF3D6; --violet:#8B7CFF;
+  --ink:#EAF4FF; --muted:#9FB4C8; --faint:#6E87A0; --line:rgba(56,189,248,.22); --line-soft:rgba(148,163,184,.16);
+  --shadow:8px 8px 0 rgba(0,0,0,.38); --shadow-sm:5px 5px 0 rgba(0,0,0,.35);
+  --clip:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px));
+  --clip-sm:polygon(0 0,calc(100% - 11px) 0,100% 11px,100% 100%,11px 100%,0 calc(100% - 11px));
+  --clip-card:polygon(0 0,calc(100% - 26px) 0,100% 26px,100% 100%,26px 100%,0 calc(100% - 26px));
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+html,body{background:var(--abyss);color:var(--ink);font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+body{
+  background-color:var(--abyss);
+  background-image:
+    radial-gradient(900px 560px at 12% -4%,rgba(56,189,248,.22),transparent 62%),
+    radial-gradient(820px 520px at 92% 2%,rgba(255,87,51,.17),transparent 60%),
+    radial-gradient(760px 620px at 78% 46%,rgba(139,124,255,.13),transparent 64%),
+    radial-gradient(640px 520px at 4% 72%,rgba(163,230,53,.08),transparent 62%),
+    linear-gradient(180deg,rgba(5,18,33,.08),rgba(5,18,33,.72) 78%);
+  background-repeat:no-repeat;
+  background-size:auto,auto,auto,auto,cover;
+}
+/* Flowing contour lines + grain, fixed behind every view */
+body::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1440' height='900' viewBox='0 0 1440 900' fill='none'%3E%3Cg stroke='%2338BDF8' stroke-width='1.2'%3E%3Cpath d='M-80 150 C240 40 420 260 760 170 S1240 60 1540 190' stroke-opacity='.20'/%3E%3Cpath d='M-80 190 C240 80 430 300 760 210 S1240 100 1540 230' stroke-opacity='.16'/%3E%3Cpath d='M-80 230 C240 120 440 340 760 250 S1240 140 1540 270' stroke-opacity='.13'/%3E%3Cpath d='M-80 270 C240 160 450 380 760 290 S1240 180 1540 310' stroke-opacity='.10'/%3E%3Cpath d='M-80 620 C260 520 480 740 820 640 S1280 540 1540 660' stroke='%238B7CFF' stroke-opacity='.14'/%3E%3Cpath d='M-80 660 C260 560 490 780 820 680 S1280 580 1540 700' stroke='%238B7CFF' stroke-opacity='.11'/%3E%3Cpath d='M-80 700 C260 600 500 820 820 720 S1280 620 1540 740' stroke='%23FF5733' stroke-opacity='.10'/%3E%3Cpath d='M-80 740 C260 640 510 860 820 760 S1280 660 1540 780' stroke='%23FF5733' stroke-opacity='.08'/%3E%3C/g%3E%3C/svg%3E");
+  background-size:1440px 900px;background-position:center top;background-repeat:repeat-y;
+  -webkit-mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.55) 55%,rgba(0,0,0,.8) 100%);
+  mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.55) 55%,rgba(0,0,0,.8) 100%);
+}
+body::after{
+  content:"AMPYFLY";position:fixed;right:-.18em;top:50%;z-index:0;pointer-events:none;
+  transform:translateY(-50%) rotate(90deg);transform-origin:center;
+  font-family:'Anton',sans-serif;font-size:min(19vw,240px);letter-spacing:.08em;line-height:1;
+  color:transparent;-webkit-text-stroke:1.5px rgba(56,189,248,.075);white-space:nowrap;
+}
+.container,.site-footer{position:relative;z-index:1}
+body.scroll-locked{overflow:hidden}
+::selection{background:var(--coral);color:#fff}
+h1,h2,h3,.display{font-family:'Anton','Inter',sans-serif;font-weight:400;letter-spacing:.01em;text-transform:uppercase;line-height:.98}
+p{line-height:1.6}
+a{color:var(--cyan)}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+button,input,textarea,select{min-height:44px}
+input,textarea,select{
+  font-family:inherit;background:rgba(5,18,33,.88);border:1px solid rgba(148,163,184,.32);
+  color:#fff;border-radius:10px;padding:11px 14px;font-size:15px;width:100%;outline:none;
+}
+textarea{min-height:44px;resize:vertical}
+input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(56,189,248,.18)}
+:focus-visible{outline:3px solid var(--lime);outline-offset:3px}
+.field{margin-bottom:14px;min-width:0}
+.field label{display:block;font-size:11px;font-weight:800;color:#C7D8EA;margin-bottom:7px;text-transform:uppercase;letter-spacing:.09em}
+.grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:var(--cyan)}
+.eyebrow::before{content:"";width:26px;height:3px;background:var(--coral);transform:skewX(-18deg)}
+.muted{color:var(--muted)} .small{font-size:13px}
 
-    /* Top Bar */
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      background: rgba(5, 18, 33, 0.82);
-      backdrop-filter: blur(18px);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 18px;
-    }
-    .topbar-inner {
-      max-width: 1140px;
-      margin: 0 auto;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-    .brand-lockup { display: flex; align-items: center; gap: 10px; font-family: 'Space Grotesk', sans-serif; font-weight: 800; font-size: 19px; letter-spacing: 0.04em; }
-    .top-stats { display: flex; align-items: center; gap: 8px; }
-    .stat-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 7px 12px;
-      border-radius: 999px;
-      background: rgba(10, 37, 64, 0.9);
-      border: 1px solid var(--border);
-      font-size: 13px;
-      font-weight: 700;
-      white-space: nowrap;
-    }
-    .stat-pill.xp { color: var(--cyan); }
-    .stat-pill.usd { color: #4ADE80; }
-    .settings-btn {
-      width: 38px;
-      height: 38px;
-      border-radius: 999px;
-      background: rgba(10, 37, 64, 0.95);
-      border: 1px solid var(--border);
-      display: grid;
-      place-items: center;
-      transition: transform 0.15s, border-color 0.15s;
-    }
-    .settings-btn:hover { border-color: var(--cyan); transform: translateY(-1px); }
+/* ---------- Header ---------- */
+.topbar{position:sticky;top:0;z-index:60;background:rgba(5,18,33,.92);backdrop-filter:blur(16px);border-bottom:2px solid rgba(56,189,248,.28);padding:10px 18px}
+.topbar-inner{max-width:1180px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:14px}
+.brand-lockup{display:flex;align-items:center;gap:11px;min-height:48px;padding:2px 4px 2px 0;text-align:left}
+.brand-mark{width:44px;height:44px;flex:0 0 auto;background:linear-gradient(145deg,var(--navy-2),var(--abyss));border:1px solid var(--line);clip-path:var(--clip-sm);display:grid;place-items:center;box-shadow:4px 4px 0 rgba(255,87,51,.75)}
+.brand-word{font-family:'Anton',sans-serif;font-size:27px;letter-spacing:.06em;line-height:1;color:#fff}
+.brand-word em{font-style:normal;color:var(--cyan)}
+.brand-sub{display:block;font-family:'Inter',sans-serif;font-size:8.5px;font-weight:900;letter-spacing:.24em;color:var(--muted);margin-top:3px;text-transform:uppercase}
+.top-nav{display:flex;align-items:center;gap:4px}
+.top-nav button{min-height:44px;padding:9px 13px;font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#C7D8EA;clip-path:var(--clip-sm);transition:background .15s,color .15s,transform .15s}
+.top-nav button:hover{color:#fff;background:rgba(56,189,248,.12)}
+.top-nav button.active{background:var(--cyan);color:var(--abyss)}
+.top-stats{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.get-started-header{display:none;min-height:44px;padding:9px 17px;background:var(--lime);color:var(--abyss);clip-path:var(--clip-sm);font-weight:900;font-size:13px;letter-spacing:.03em;white-space:nowrap;transition:transform .15s,filter .15s}
+.get-started-header:hover{transform:translateY(-1px);filter:brightness(1.06)}
+@media (min-width:1220px){.get-started-header{display:inline-flex;align-items:center}}
+.stat-pill{display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;background:var(--navy);border:1px solid var(--line);clip-path:var(--clip-sm);font-size:13px;font-weight:900;white-space:nowrap;transition:border-color .15s,transform .15s}
+.stat-pill:hover{border-color:var(--cyan);transform:translateY(-1px)}
+.stat-pill.xp{color:var(--cyan)} .stat-pill.usd{color:var(--lime)}
+.settings-btn{width:44px;height:44px;border-radius:12px;background:var(--navy);border:1px solid var(--line);display:grid;place-items:center;transition:transform .15s,border-color .15s}
+.settings-btn:hover{border-color:var(--cyan);transform:translateY(-1px)}
 
-    /* Container */
-    .container { max-width: 1140px; margin: 0 auto; padding: 28px 18px 20px; }
-    .view { display: none; }
-    .view.active { display: block; animation: fadeIn 0.25s ease; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+/* ---------- Layout / views ---------- */
+.container{max-width:1180px;margin:0 auto;padding:30px 18px 34px;width:100%}
+.view{display:none;min-width:0}
+.view.active{display:block;animation:viewIn .28s ease both}
+@keyframes viewIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.section-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;margin:34px 0 18px}
+.section-head h2,.page-title{font-size:clamp(34px,5vw,54px);margin-top:8px}
+.section-head p{color:var(--muted);font-size:15px;margin-top:8px;max-width:620px}
+.panel{background:linear-gradient(160deg,rgba(13,46,79,.82),rgba(8,28,49,.94));border:1px solid var(--line);clip-path:var(--clip);padding:24px;margin-bottom:18px;min-width:0}
+.panel h3{font-size:24px}
+.empty-state{grid-column:1/-1;border:1.5px dashed rgba(56,189,248,.4);background:rgba(10,37,64,.55);clip-path:var(--clip);padding:30px 22px;text-align:center;color:var(--muted)}
+.empty-state strong{display:block;font-family:'Anton',sans-serif;font-size:24px;letter-spacing:.03em;text-transform:uppercase;color:#fff;margin-bottom:7px}
+.loading-state{grid-column:1/-1;padding:26px;text-align:center;color:var(--muted);font-weight:700;border:1px solid var(--line-soft);background:rgba(10,37,64,.45);clip-path:var(--clip)}
+.loading-state::before{content:"";display:block;width:34px;height:34px;margin:0 auto 12px;border:4px solid rgba(56,189,248,.25);border-top-color:var(--cyan);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 
-    /* Hero */
-    .hero { text-align: center; padding: 18px 0 28px; }
-    .hero-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 14px;
-      border-radius: 999px;
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid rgba(56, 189, 248, 0.3);
-      color: var(--cyan);
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      margin-bottom: 18px;
-    }
-    .hero h1 { font-size: clamp(32px, 6vw, 58px); line-height: 1.06; font-weight: 800; max-width: 780px; margin: 0 auto 14px; }
-    .hero h1 span { color: var(--cyan); }
-    .hero p { color: #CBD5E1; font-size: clamp(15px, 2.2vw, 18px); max-width: 650px; margin: 0 auto 24px; line-height: 1.55; }
-    .hero-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; }
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 12px 22px;
-      border-radius: 14px;
-      font-weight: 700;
-      font-size: 14px;
-      transition: all 0.18s ease;
-    }
-    .btn-primary { background: var(--cyan); color: var(--abyss); }
-    .btn-primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
-    .btn-secondary { background: rgba(10, 37, 64, 0.9); border: 1px solid var(--border); color: #FFFFFF; }
-    .btn-secondary:hover { border-color: var(--cyan); }
-    .btn-coral { background: var(--coral); color: #FFFFFF; }
+/* ---------- Buttons / stamps ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 22px;clip-path:var(--clip-sm);font-weight:900;font-size:14px;letter-spacing:.02em;text-decoration:none;transition:transform .16s,filter .16s,background .16s,border-color .16s}
+.btn:hover{transform:translate(-1px,-2px);filter:brightness(1.07)}
+.btn:active{transform:translate(1px,1px)}
+.btn-primary{background:var(--cyan);color:var(--abyss);box-shadow:5px 5px 0 rgba(255,87,51,.85)}
+.btn-secondary{background:rgba(10,37,64,.92);border:1px solid var(--line);color:#fff}
+.btn-secondary:hover{border-color:var(--cyan)}
+.btn-coral{background:var(--coral);color:#fff;box-shadow:5px 5px 0 rgba(56,189,248,.7)}
+.btn-lime{background:var(--lime);color:var(--abyss)}
+.btn-sm{min-height:40px;padding:8px 13px;font-size:12px}
+.stamp{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border:2px solid currentColor;font-size:10.5px;font-weight:900;letter-spacing:.13em;text-transform:uppercase;transform:rotate(-2deg);background:rgba(5,18,33,.55);white-space:nowrap}
+.status-LIVE{color:var(--lime)} .status-ENDED{color:#A9BCCF} .status-UPCOMING{color:#FFA28B}
+.status-chip{display:inline-flex;align-items:center;min-height:28px;padding:4px 9px;border:1.5px solid currentColor;font-size:10.5px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;transform:rotate(-1.5deg);white-space:nowrap}
+.verified-chip{color:var(--lime)}
 
-    /* 3D Fanned Hero Deck */
-    .fanned-deck {
-      display: flex;
-      justify-content: center;
-      align-items: flex-end;
-      gap: 0;
-      margin: 34px auto 40px;
-      padding: 10px 8px 20px;
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-    .fanned-deck::-webkit-scrollbar { display: none; }
-    .deck-card {
-      width: 210px;
-      min-width: 190px;
-      height: 248px;
-      border-radius: 22px;
-      padding: 18px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      box-shadow: 0 22px 45px rgba(0, 0, 0, 0.45);
-      cursor: pointer;
-      transition: transform 0.25s ease, z-index 0.2s;
-      margin-left: -24px;
-      position: relative;
-      text-align: left;
-    }
-    .deck-card:first-child { margin-left: 0; }
-    .deck-card:nth-child(1) { transform: rotate(-6deg) translateY(14px); background: linear-gradient(155deg, #133558, #0A2540); }
-    .deck-card:nth-child(2) { transform: rotate(-3deg) translateY(5px); background: linear-gradient(155deg, #164E63, #0A2540); }
-    .deck-card:nth-child(3) { transform: translateY(-10px) scale(1.05); z-index: 4; background: linear-gradient(155deg, #0EA5E9, #0A2540); border-color: var(--cyan); }
-    .deck-card:nth-child(4) { transform: rotate(3deg) translateY(5px); background: linear-gradient(155deg, #7C2D12, #0A2540); }
-    .deck-card:nth-child(5) { transform: rotate(6deg) translateY(14px); background: linear-gradient(155deg, #1E1B4B, #0A2540); }
-    .deck-card:hover { transform: translateY(-18px) scale(1.07) rotate(0deg); z-index: 10; }
-    @media (max-width: 720px) {
-      .fanned-deck { justify-content: flex-start; gap: 12px; padding-left: 4px; }
-      .deck-card { margin-left: 0; transform: none !important; height: 220px; }
-    }
+/* ---------- Hero ---------- */
+.hero{position:relative;display:block;padding:30px 0 34px}
+.hero-copy{max-width:860px}
+.hero::before{content:"";position:absolute;inset:8px -10px auto auto;width:270px;height:170px;background-image:radial-gradient(rgba(56,189,248,.5) 1.6px,transparent 1.7px);background-size:14px 14px;opacity:.32;pointer-events:none}
+.hero-copy{position:relative;min-width:0}
+.hero-badge{display:inline-flex;align-items:center;gap:9px;min-height:36px;padding:7px 13px;background:rgba(163,230,53,.1);border:1.5px solid rgba(163,230,53,.55);color:var(--lime);font-size:11px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;transform:rotate(-1deg)}
+.hero-badge i{width:8px;height:8px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 4px rgba(163,230,53,.18)}
+.hero h1{font-size:clamp(52px,8.4vw,104px);margin:20px 0 16px;color:#fff}
+.hero h1 .line{display:block}
+.hero h1 .cyan{color:var(--cyan)}
+.hero h1 .outline{color:transparent;-webkit-text-stroke:2px #fff}
+.hero h1 .slash{color:var(--coral);display:inline-block;transform:skewX(-12deg)}
+.hero-tagline{font-size:clamp(19px,2.6vw,25px);font-weight:900;color:#fff;line-height:1.3}
+.hero p.lede{color:#C7D8EA;font-size:16.5px;max-width:590px;margin:12px 0 24px}
+.hero-actions{display:flex;flex-wrap:wrap;gap:14px}
+.hero-actions .btn{min-height:54px;padding:14px 24px;font-size:15px}
+.trust-strip{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:24px;padding-top:16px;border-top:1px dashed rgba(148,163,184,.35);color:var(--muted);font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.trust-strip span::before{content:"✓ ";color:var(--lime)}
+.route-line{height:2px;margin:4px 0 0;background-image:linear-gradient(90deg,var(--cyan) 55%,transparent 45%);background-size:16px 2px;opacity:.55}
 
-    /* Section Headers & Filters */
-    .section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 24px 0 16px; }
-    .filter-pills { display: flex; flex-wrap: wrap; gap: 8px; }
-    .filter-pill {
-      padding: 7px 14px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 600;
-      background: rgba(10, 37, 64, 0.8);
-      border: 1px solid var(--border);
-      color: var(--muted);
-    }
-    .filter-pill.active { background: var(--cyan); color: var(--abyss); border-color: var(--cyan); }
+/* Sprint card carousel (reuses #fannedDeck) */
+.sprint-board{position:relative;margin-top:38px;background:linear-gradient(165deg,rgba(14,51,89,.88),rgba(7,25,45,.94) 72%);border:1.5px solid rgba(56,189,248,.45);clip-path:var(--clip-card);padding:26px 26px 20px;min-width:0;overflow:hidden}
+.sprint-board::before{content:"";position:absolute;inset:0;background:radial-gradient(560px 300px at 85% -10%,rgba(255,87,51,.22),transparent 62%),radial-gradient(520px 300px at 0% 110%,rgba(56,189,248,.2),transparent 62%);pointer-events:none}
+.board-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;position:relative;z-index:1}
+.board-head h2{font-size:clamp(30px,4vw,42px)}
+.board-head p{color:var(--muted);font-size:13.5px;margin-top:5px;max-width:520px}
+.board-total{display:flex;flex-direction:column;gap:2px;padding:12px 18px 12px 16px;clip-path:var(--clip-sm);background:rgba(5,18,33,.78);border:1px solid rgba(163,230,53,.45);border-left:6px solid var(--lime);filter:drop-shadow(4px 4px 0 rgba(0,0,0,.35))}
+.board-total small{font-size:10px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.board-total strong{font-family:'Anton',sans-serif;font-size:30px;line-height:1;color:var(--lime)}
+.carousel-controls{display:flex;align-items:center;gap:10px;position:relative;z-index:1}
+.carousel-btn{width:50px;height:50px;clip-path:var(--clip-sm);display:grid;place-items:center;background:var(--cream);color:var(--navy);border:1.5px solid rgba(10,37,64,.55);font-size:20px;font-weight:900;filter:drop-shadow(4px 4px 0 rgba(0,0,0,.42));transition:transform .15s,background .15s,filter .15s}
+.carousel-btn:hover{transform:translate(-1px,-2px);background:#fff;filter:drop-shadow(5px 6px 0 rgba(0,0,0,.42))}
+.carousel-btn:disabled{opacity:.35;cursor:default;transform:none}
+.fanned-deck{display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:24px;padding:34px 14px 42px;margin:2px -6px 0;position:relative;z-index:1;scrollbar-width:none;cursor:grab;-webkit-overflow-scrolling:touch}
+.fanned-deck::-webkit-scrollbar{display:none}
+.fanned-deck.dragging{cursor:grabbing;scroll-snap-type:none}
+.fanned-deck .empty-state,.fanned-deck .loading-state{flex:1 1 100%}
+.sprint-card{position:relative;flex:0 0 min(322px,84vw);min-height:448px;scroll-snap-align:center;text-align:left;clip-path:var(--clip-card);border:1.5px solid rgba(10,37,64,.35);padding:27px 27px 25px;display:flex;flex-direction:column;color:var(--navy);overflow:hidden;filter:drop-shadow(7px 7px 0 rgba(0,0,0,.42));transition:transform .28s ease,opacity .28s ease,filter .28s ease;opacity:.92}
+.sprint-card::before{content:"";position:absolute;inset:0;background:radial-gradient(300px 220px at 85% 8%,rgba(255,255,255,.55),transparent 62%),radial-gradient(rgba(10,37,64,.16) 1.3px,transparent 1.4px);background-size:auto,15px 15px;opacity:.5;pointer-events:none}
+.sprint-card::after{content:attr(data-rank);position:absolute;right:14px;bottom:64px;font-family:'Anton',sans-serif;font-size:92px;line-height:1;color:rgba(255,255,255,.28);pointer-events:none}
+.sprint-card + .sprint-card{margin-left:-34px}
+.sprint-card:hover{z-index:3}
+.sprint-card.tilt-0{transform:rotate(-2.4deg) translateY(8px)}
+.sprint-card.tilt-1{transform:rotate(0deg) translateY(0)}
+.sprint-card.tilt-2{transform:rotate(2.4deg) translateY(8px)}
+.sprint-card.is-active{opacity:1;transform:rotate(0deg) translateY(-8px) scale(1.025);filter:drop-shadow(10px 12px 0 rgba(0,0,0,.5));z-index:2}
+.sprint-card:hover{opacity:1}
+.sprint-card.sector-gaming{background:linear-gradient(168deg,#FFF7E8 0%,#FFD9A8 26%,#FF8A3D 58%,#8B3DFF 108%)}
+.sprint-card.sector-ai{background:linear-gradient(168deg,#FFFFFF 0%,#E9D5FF 28%,#A78BFA 58%,#EC4899 108%)}
+.sprint-card.sector-web3{background:linear-gradient(168deg,#FFFFFF 0%,#CFF3FF 28%,#38BDF8 60%,#2563EB 108%)}
+.sprint-card.sector-fintech{background:linear-gradient(168deg,#FFFFFF 0%,#ECFCCB 28%,#A3E635 56%,#0D9488 108%)}
+.sprint-card.sector-web2{background:linear-gradient(168deg,#FFFFFF 0%,#FEF3C7 28%,#FACC15 56%,#FF5733 108%)}
+.sprint-card.sector-other{background:linear-gradient(168deg,#FFFFFF 0%,#E2E8F0 28%,#7DD3FC 60%,#475569 112%)}
+.sprint-card.is-ended{filter:saturate(.55) drop-shadow(7px 7px 0 rgba(0,0,0,.42))}
+.sprint-card.is-ended.is-active{filter:saturate(.7) drop-shadow(10px 12px 0 rgba(0,0,0,.5))}
+.card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;position:relative;z-index:1}
+.sprint-card .status-chip{background:var(--navy);border-color:var(--navy);clip-path:var(--clip-sm);transform:rotate(-1.5deg);padding:6px 13px 6px 11px}
+.sprint-card .status-LIVE{color:var(--lime)}.sprint-card .status-UPCOMING{color:#FFC4B2}.sprint-card .status-ENDED{color:#CBD5E1}
+.avatar-stack{display:flex;flex:0 0 auto}
+.avatar-stack span{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;margin-left:-9px;border:2.5px solid rgba(255,255,255,.9);background:linear-gradient(145deg,var(--navy),#164E63);color:#fff;font-size:12px;font-weight:900;box-shadow:0 6px 14px rgba(0,0,0,.25)}
+.avatar-stack span:first-child{margin-left:0;background:linear-gradient(145deg,#FF5733,#B92C12)}
+.avatar-stack span:nth-child(2){background:linear-gradient(145deg,#8B7CFF,#5B21B6)}
+.avatar-stack span:nth-child(3){background:linear-gradient(145deg,#0EA5E9,#0A2540)}
+.card-sector,.card-title,.card-brand,.card-foot,.card-price-label,.card-price,.card-meta{display:block}
+.card-sector{position:relative;z-index:1;margin-top:26px;font-size:11px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:rgba(10,37,64,.72)}
+.card-title{position:relative;z-index:1;font-family:'Anton',sans-serif;font-size:clamp(30px,4vw,38px);line-height:1.02;text-transform:uppercase;margin-top:8px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.card-brand{position:relative;z-index:1;margin-top:9px;font-weight:900;font-size:14px;color:rgba(10,37,64,.78);overflow-wrap:anywhere}
+.card-foot{position:relative;z-index:1;margin-top:auto;padding:17px 18px;clip-path:var(--clip-sm);background:linear-gradient(160deg,rgba(5,18,33,.62),rgba(5,18,33,.45));backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.28)}
+.card-price-label{font-size:10.5px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.88);text-shadow:0 1px 8px rgba(5,18,33,.35)}
+.card-price{font-family:'Anton',sans-serif;font-size:42px;line-height:1;color:#fff;text-shadow:0 3px 18px rgba(5,18,33,.4);margin-top:4px}
+.card-meta{margin-top:9px;font-size:13px;font-weight:800;color:rgba(255,255,255,.94);text-shadow:0 1px 8px rgba(5,18,33,.4)}
+.card-open{margin-top:16px;display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:11px 20px 11px 18px;clip-path:var(--clip-sm);background:var(--navy);color:#fff;font-weight:900;font-size:13.5px;filter:drop-shadow(4px 4px 0 rgba(5,18,33,.45))}
+.card-open.is-full{background:#7A2A18;color:#FFE3D9}
+.carousel-foot{display:flex;align-items:center;justify-content:space-between;gap:14px;position:relative;z-index:1;padding:12px 4px 4px;border-top:1.5px dashed rgba(56,189,248,.3)}
+.carousel-dots{display:flex;gap:7px;flex-wrap:wrap}
+.carousel-dot{width:28px;height:28px;display:grid;place-items:center;background:none}
+.carousel-dot i{display:block;width:14px;height:7px;clip-path:polygon(3px 0,100% 0,calc(100% - 3px) 100%,0 100%);background:rgba(159,180,200,.45);transition:all .2s}
+.carousel-dot.active i{width:30px;background:var(--lime);filter:drop-shadow(2px 2px 0 rgba(0,0,0,.4))}
+.carousel-counter{font-family:'Anton',sans-serif;font-size:16px;letter-spacing:.12em;color:var(--muted)}
+.carousel-hint{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
 
-    /* Sports-Editorial Split Ticket Cards */
-    .quest-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 18px; }
-    .ticket-card {
-      border-radius: 22px;
-      overflow: hidden;
-      background: var(--card-dark);
-      border: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      transition: transform 0.18s ease, border-color 0.18s ease;
-    }
-    .ticket-card:hover { transform: translateY(-3px); border-color: var(--cyan); }
-    .ticket-top { padding: 18px 18px 14px; position: relative; }
-    .ticket-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-    .status-chip {
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.05em;
-    }
-    .status-LIVE { background: rgba(56, 189, 248, 0.18); color: var(--cyan); border: 1px solid rgba(56, 189, 248, 0.45); }
-    .status-ENDED { background: rgba(148, 163, 184, 0.16); color: #CBD5E1; border: 1px solid rgba(148, 163, 184, 0.3); }
-    .status-UPCOMING { background: rgba(255, 87, 51, 0.18); color: #FFA28B; border: 1px solid rgba(255, 87, 51, 0.4); }
-    .ticket-title { font-size: 19px; font-weight: 800; line-height: 1.25; margin-bottom: 8px; }
-    .ticket-desc { font-size: 13px; color: #CBD5E1; line-height: 1.5; }
-    .ticket-bottom {
-      margin-top: auto;
-      background: var(--ticket);
-      color: var(--ink);
-      padding: 14px 18px;
-      border-top: 2px dashed rgba(10, 37, 64, 0.18);
-    }
-    .ticket-stats { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
-    .reward-big { font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 800; color: var(--navy); }
-    .ticket-sub { font-size: 12px; font-weight: 600; color: #475569; }
-    .ticket-cta {
-      width: 100%;
-      padding: 11px;
-      border-radius: 12px;
-      font-weight: 800;
-      font-size: 13px;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-    .cta-live { background: var(--coral); color: #FFFFFF; }
-    .cta-ended { background: var(--navy); color: #FFFFFF; }
-    .cta-upcoming { background: #E2E8F0; color: var(--navy); }
+/* Participant capacity: currently in / total needed */
+.capacity{margin-top:13px;min-width:0}
+.capacity-row{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:12.5px;font-weight:900;letter-spacing:.02em}
+.capacity-row .capacity-count{white-space:nowrap}
+.capacity-row .capacity-spots{font-size:11px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;opacity:.85;white-space:nowrap}
+.capacity-bar{margin-top:7px;height:10px;background:rgba(255,255,255,.3);clip-path:polygon(0 0,100% 0,calc(100% - 7px) 100%,0 100%);overflow:hidden}
+.capacity-fill{height:100%;min-width:0;background:linear-gradient(90deg,var(--lime),var(--cyan));transition:width .45s ease}
+.capacity.is-full .capacity-fill{background:linear-gradient(90deg,var(--coral),#FFB03A)}
+.capacity--card{color:#fff;text-shadow:0 1px 8px rgba(5,18,33,.45)}
+.capacity--ticket{color:var(--navy);margin:0 0 13px}
+.capacity--ticket .capacity-bar{background:rgba(10,37,64,.18)}
+.capacity--ticket .capacity-fill{background:linear-gradient(90deg,var(--navy),var(--coral))}
+.capacity--ticket.is-full .capacity-fill{background:linear-gradient(90deg,#B92C12,var(--coral))}
+.capacity--modal{margin:0 0 18px;padding:14px 16px;background:rgba(5,18,33,.62);border:1px solid var(--line-soft);border-left:6px solid var(--lime);clip-path:var(--clip-sm)}
+.capacity--modal .capacity-bar{background:rgba(56,189,248,.2)}
+.capacity--admin{max-width:360px;color:#C7D8EA}
+.capacity--admin .capacity-bar{background:rgba(56,189,248,.18)}
+.admin-capacity-edit{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:11px}
+.admin-capacity-edit label{font-size:11px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.admin-capacity-edit input{width:118px;min-height:42px;padding:8px 11px}
+.full-panel{margin-top:18px;background:linear-gradient(160deg,rgba(255,87,51,.18),rgba(255,87,51,.08));border:1.5px dashed rgba(255,87,51,.65);clip-path:var(--clip-sm);padding:19px}
+.full-panel h4{font-family:'Anton',sans-serif;font-size:24px;letter-spacing:.03em;text-transform:uppercase;margin-bottom:6px}
+.full-panel p{font-size:14px;color:#FFD9CE;line-height:1.6}
+.cta-full{background:#7A2A18;color:#FFE3D9}
 
-    /* Cards & Panels */
-    .panel {
-      background: rgba(10, 37, 64, 0.72);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 20px;
-      margin-bottom: 18px;
-    }
-    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 22px; }
-    .kpi-box { background: rgba(9, 29, 51, 0.9); border: 1px solid var(--border); border-radius: 16px; padding: 16px; }
-    .kpi-val { font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 800; color: var(--cyan); }
-    .kpi-lbl { font-size: 12px; color: var(--muted); margin-top: 4px; }
+/* Stats / steps / layers */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:14px;margin:8px 0 24px}
+.kpi-box{position:relative;background:linear-gradient(155deg,rgba(13,46,79,.9),rgba(7,25,45,.96));border:1px solid var(--line);clip-path:var(--clip);padding:20px;overflow:hidden}
+.kpi-box::after{content:"";position:absolute;right:-18px;bottom:-24px;width:88px;height:88px;background-image:radial-gradient(rgba(56,189,248,.55) 1.5px,transparent 1.6px);background-size:11px 11px;opacity:.35}
+.kpi-val{font-family:'Anton',sans-serif;font-size:clamp(38px,4.6vw,54px);line-height:.95;color:#fff}
+.kpi-val em{font-style:normal;color:var(--cyan)} .kpi-box:nth-child(2) .kpi-val em{color:var(--lime)}
+.kpi-box:nth-child(3) .kpi-val em{color:var(--coral)} .kpi-box:nth-child(4) .kpi-val em{color:var(--cream)}
+#totalDistributed{font-size:clamp(32px,4vw,48px);overflow-wrap:anywhere}
+.kpi-lbl{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:8px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+.step-card{position:relative;background:var(--cream);color:var(--navy);clip-path:var(--clip);padding:24px;box-shadow:var(--shadow-sm);min-height:205px}
+.step-card:nth-child(2){background:#DFF3FF}.step-card:nth-child(3){background:#E7F9C8}
+.step-num{font-family:'Anton',sans-serif;font-size:64px;line-height:.85;color:transparent;-webkit-text-stroke:2px var(--navy);opacity:.9}
+.step-card h3{font-size:27px;margin:16px 0 8px;color:var(--navy)}
+.step-card p{font-size:14.5px;color:#33506E}
+.layers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:14px}
+.layer-card{background:rgba(8,28,49,.92);border:1px solid var(--line-soft);border-top:6px solid var(--cyan);clip-path:var(--clip-sm);padding:19px}
+.layer-card:nth-child(2){border-top-color:var(--lime)}.layer-card:nth-child(3){border-top-color:var(--violet)}.layer-card:nth-child(4){border-top-color:var(--coral)}
+.layer-card b{display:block;font-family:'Anton',sans-serif;font-size:21px;letter-spacing:.03em;text-transform:uppercase;margin:8px 0 7px}
+.layer-card p{font-size:13.5px;color:var(--muted)}
+.cta-band{position:relative;overflow:hidden;background:linear-gradient(105deg,var(--coral),#E63E1E 58%,#B92C12);clip-path:var(--clip);box-shadow:var(--shadow);padding:clamp(26px,5vw,46px);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:22px;margin:34px 0 8px}
+.cta-band::after{content:"";position:absolute;right:22px;top:16px;width:150px;height:110px;background-image:radial-gradient(rgba(255,255,255,.75) 1.7px,transparent 1.8px);background-size:13px 13px;opacity:.35}
+.cta-band h2{font-size:clamp(38px,6vw,66px);max-width:650px;position:relative;z-index:1}
+.cta-band p{color:#FFE3D9;max-width:590px;margin-top:9px;position:relative;z-index:1}
+.cta-band .btn{background:#fff;color:#B92C12;box-shadow:6px 6px 0 var(--abyss);position:relative;z-index:1;min-height:54px}
 
-    /* Alpha Feed */
-    .alpha-card {
-      background: rgba(9, 29, 51, 0.88);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 18px;
-      margin-bottom: 14px;
-    }
-    .alpha-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 10px; }
-    .upvote-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 12px;
-      border-radius: 999px;
-      background: rgba(56, 189, 248, 0.14);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      color: var(--cyan);
-      font-weight: 700;
-      font-size: 13px;
-    }
+/* ---------- Filters / quest tickets ---------- */
+.filter-pills{display:flex;flex-wrap:wrap;gap:8px}
+.filter-pill{min-height:44px;padding:9px 17px;clip-path:var(--clip-sm);font-size:13px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;background:rgba(10,37,64,.85);border:1px solid var(--line);color:var(--muted);transition:transform .15s,background .15s,color .15s}
+.filter-pill:hover{color:#fff;transform:translateY(-1px)}
+.filter-pill.active{background:var(--cyan);color:var(--abyss);border-color:var(--cyan)}
+.quest-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,325px),1fr));gap:18px}
+.ticket-card{position:relative;background:linear-gradient(165deg,#0C2B4C,#07192D 74%);border:1px solid var(--line);border-left:7px solid var(--cyan);clip-path:var(--clip);display:flex;flex-direction:column;overflow:hidden;transition:transform .18s,border-color .18s;min-width:0}
+.ticket-card:hover{transform:translateY(-4px);border-color:rgba(56,189,248,.6)}
+.ticket-card.is-ended{opacity:.72;filter:saturate(.55)}
+.ticket-card.is-ended:hover{opacity:.92}
+.ticket-top{padding:19px 19px 15px;position:relative}
+.ticket-top::after{content:"";position:absolute;right:12px;top:44px;width:74px;height:58px;background-image:radial-gradient(rgba(56,189,248,.5) 1.4px,transparent 1.5px);background-size:10px 10px;opacity:.25;pointer-events:none}
+.ticket-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:13px;position:relative;z-index:1}
+.ticket-sector{font-size:11px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--cyan)}
+.ticket-brand{font-size:12px;font-weight:800;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;margin-bottom:6px;overflow-wrap:anywhere}
+.ticket-title{font-size:27px;line-height:1.02;margin-bottom:10px;overflow-wrap:anywhere;position:relative;z-index:1}
+.ticket-desc{font-size:14px;color:#C7D8EA;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.ticket-bottom{margin-top:auto;background:var(--cream);color:var(--navy);padding:16px 19px 18px;border-top:2.5px dashed rgba(10,37,64,.35);position:relative}
+.ticket-bottom::before,.ticket-bottom::after{content:"";position:absolute;top:-11px;width:20px;height:20px;border-radius:50%;background:var(--abyss)}
+.ticket-bottom::before{left:-11px}.ticket-bottom::after{right:-11px}
+.ticket-stats{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:13px}
+.reward-label{font-size:10px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:#7A5A12}
+.reward-big{font-family:'Anton',sans-serif;font-size:27px;line-height:1;color:var(--navy)}
+.ticket-sub{font-size:12px;font-weight:800;color:#47617E;text-align:right;line-height:1.45}
+.ticket-cta{width:100%;min-height:50px;padding:12px;clip-path:var(--clip-sm);font-weight:900;font-size:14px;text-transform:uppercase;letter-spacing:.05em;transition:transform .15s,filter .15s}
+.ticket-cta:hover{transform:translateY(-1px);filter:brightness(1.07)}
+.cta-live{background:var(--coral);color:#fff;box-shadow:4px 4px 0 rgba(10,37,64,.85)}
+.cta-ended{background:var(--navy);color:#fff}
+.cta-upcoming{background:#fff;color:var(--navy);border:2px solid var(--navy)}
 
-    /* Compact Frosted-Glass iPhone Floating Pill Dock */
-    .dock-wrap {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: calc(14px + env(safe-area-inset-bottom));
-      z-index: 50;
-      display: flex;
-      justify-content: center;
-      pointer-events: none;
-      padding: 0 12px;
-    }
-    .glass-dock {
-      pointer-events: auto;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      height: 54px;
-      padding: 5px;
-      border-radius: 999px;
-      background: rgba(241, 246, 255, 0.84);
-      backdrop-filter: blur(24px) saturate(190%);
-      -webkit-backdrop-filter: blur(24px) saturate(190%);
-      border: 1px solid rgba(255, 255, 255, 0.72);
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-    }
-    .dock-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      height: 44px;
-      padding: 0 15px;
-      border-radius: 999px;
-      color: #0A2540;
-      font-size: 13px;
-      font-weight: 700;
-      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
-      white-space: nowrap;
-    }
-    .dock-item svg { width: 17px; height: 17px; flex-shrink: 0; }
-    .dock-item.active {
-      background: #0A2540;
-      color: #FFFFFF;
-      box-shadow: 0 6px 14px rgba(10, 37, 64, 0.35);
-    }
-    .dock-item.active svg { color: var(--cyan); }
-    @media (max-width: 420px) {
-      .dock-item { padding: 0 12px; font-size: 12px; gap: 5px; }
-    }
+/* ---------- Alpha / profile ---------- */
+.home-alpha-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.home-alpha-grid .alpha-card{margin-bottom:0;height:100%}
+.cta-actions{display:flex;flex-wrap:wrap;gap:14px;position:relative;z-index:1}
+.cta-band .btn.get-started-cta{background:var(--lime);color:var(--abyss)}
+.alpha-layout{display:grid;grid-template-columns:minmax(300px,390px) minmax(0,1fr);gap:18px;align-items:start}
+.alpha-composer{position:sticky;top:92px}
+.alpha-card{position:relative;background:linear-gradient(160deg,rgba(13,46,79,.78),rgba(7,25,45,.95));border:1px solid var(--line-soft);border-left:6px solid var(--violet);clip-path:var(--clip-sm);padding:19px;margin-bottom:14px;min-width:0}
+.alpha-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}
+.alpha-author{font-weight:900;overflow-wrap:anywhere}
+.alpha-handle{color:var(--muted);font-size:13px;font-weight:700;overflow-wrap:anywhere}
+.alpha-content{font-size:15px;line-height:1.65;color:#E2EEFA;margin-bottom:14px;overflow-wrap:anywhere;white-space:pre-wrap}
+.upvote-btn{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:9px 16px;clip-path:var(--clip-sm);background:rgba(56,189,248,.14);border:1.5px solid rgba(56,189,248,.45);color:var(--cyan);font-weight:900;font-size:13px;transition:transform .15s,background .15s}
+.upvote-btn:hover{background:rgba(56,189,248,.24);transform:translateY(-1px)}
+.profile-hero{background:linear-gradient(120deg,#0E3359,#07192D 70%);border-color:rgba(56,189,248,.45);box-shadow:var(--shadow)}
+.profile-hero-inner{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:18px}
+.profile-name{font-size:clamp(36px,6vw,58px);overflow-wrap:anywhere}
+.profile-handle{color:var(--cyan);font-weight:900;margin-top:6px;overflow-wrap:anywhere}
+.layer-state{color:#C7D8EA;font-size:12px;letter-spacing:.08em;white-space:nowrap}
+.layer-state.ok{color:var(--lime)} .layer-state.mid{color:var(--cyan)}
 
-    /* Footer */
-    .site-footer {
-      max-width: 1140px;
-      margin: 40px auto 12px;
-      padding: 22px 18px;
-      border-top: 1px solid var(--border);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      color: var(--muted);
-      font-size: 13px;
-    }
-    .x-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 8px 14px;
-      border-radius: 999px;
-      background: rgba(10, 37, 64, 0.9);
-      border: 1px solid var(--border);
-      color: #FFFFFF;
-      text-decoration: none;
-      font-weight: 700;
-      transition: border-color 0.15s;
-    }
-    .x-link:hover { border-color: var(--cyan); color: var(--cyan); }
+/* ---------- Brands ---------- */
+.brands-hero{position:relative;padding:18px 0 30px;max-width:860px}
+.brands-hero::before{content:"";position:absolute;right:-160px;top:10px;width:280px;height:180px;background-image:radial-gradient(rgba(255,87,51,.55) 1.6px,transparent 1.7px);background-size:14px 14px;opacity:.3;pointer-events:none}
+.brands-hero h1{font-size:clamp(52px,8vw,96px);margin:20px 0 16px}
+.brands-hero h1 .line{display:block}.brands-hero h1 .cyan{color:var(--cyan)}
+.brands-hero h1 .outline{color:transparent;-webkit-text-stroke:2px #fff}
+.brands-hero .lede{color:#C7D8EA;font-size:16.5px;max-width:640px;margin-top:12px}
+.packages{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px;margin-bottom:24px}
+.package-card{position:relative;background:linear-gradient(165deg,#0C2B4C,#07192D 76%);border:1px solid var(--line);clip-path:var(--clip);padding:26px;min-width:0}
+.package-card.featured{background:linear-gradient(165deg,#123A63,#0A2540 76%);border-color:rgba(255,87,51,.65);box-shadow:var(--shadow-sm)}
+.package-stamp{position:absolute;top:18px;right:16px;color:var(--coral)}
+.package-days{font-family:'Anton',sans-serif;font-size:62px;line-height:.9;color:#fff}
+.package-days span{display:block;font-size:15px;letter-spacing:.22em;text-transform:uppercase;color:var(--cyan);margin-top:5px}
+.package-card h3{font-size:29px;margin:18px 0 9px}
+.package-card p{font-size:14.5px;color:#C7D8EA}
+.package-card ul{list-style:none;margin-top:16px;padding-top:14px;border-top:1px dashed rgba(148,163,184,.35);display:grid;gap:8px}
+.package-card li{font-size:13.5px;font-weight:700;color:var(--muted)}
+.package-card li::before{content:"✓ ";color:var(--lime);font-weight:900}
+.brief-panel{background:linear-gradient(160deg,rgba(13,46,79,.9),rgba(7,25,45,.97));box-shadow:var(--shadow)}
 
-    /* Drawers & Modals */
-    .overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(2, 8, 18, 0.72);
-      backdrop-filter: blur(6px);
-      z-index: 70;
-      display: none;
-      justify-content: flex-end;
-    }
-    .overlay.open { display: flex; }
-    .drawer {
-      width: min(460px, 100%);
-      height: 100%;
-      background: #07192D;
-      border-left: 1px solid var(--border);
-      padding: 22px 20px 40px;
-      overflow-y: auto;
-    }
-    .modal-wrap {
-      position: fixed;
-      inset: 0;
-      background: rgba(2, 8, 18, 0.78);
-      backdrop-filter: blur(6px);
-      z-index: 80;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-    .modal-wrap.open { display: flex; }
-    .modal {
-      width: min(560px, 100%);
-      max-height: 90vh;
-      overflow-y: auto;
-      background: #07192D;
-      border: 1px solid var(--border);
-      border-radius: 22px;
-      padding: 24px;
-    }
-    .field { margin-bottom: 13px; }
-    .field label { display: block; font-size: 12px; font-weight: 700; color: #CBD5E1; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.04em; }
-    .task-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 12px;
-      border-radius: 14px;
-      background: rgba(5, 18, 33, 0.75);
-      border: 1px solid var(--border);
-      margin-bottom: 10px;
-    }
-    .task-row.done { border-color: #4ADE80; background: rgba(74, 222, 128, 0.08); }
-    .toast {
-      position: fixed;
-      top: 76px;
-      right: 18px;
-      z-index: 100;
-      background: var(--cyan);
-      color: var(--abyss);
-      font-weight: 800;
-      font-size: 13px;
-      padding: 11px 16px;
-      border-radius: 12px;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
-      display: none;
-    }
-    .toast.show { display: block; }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-  </style>
+/* ---------- Admin ---------- */
+.ops-gate{position:relative;overflow:hidden;max-width:520px;margin:34px auto;background:linear-gradient(160deg,#0E3359,#07192D 74%);border:1.5px solid rgba(255,87,51,.55);clip-path:var(--clip);box-shadow:var(--shadow);padding:clamp(26px,5vw,42px)}
+.ops-gate h2{font-size:clamp(48px,9vw,72px);margin-top:16px;position:relative;z-index:1}
+.ops-gate form{position:relative;z-index:1}
+.ops-gate-art{position:absolute;right:-12px;top:8px;text-align:right;pointer-events:none}
+.ops-gate-art span{display:block;font-family:'Anton',sans-serif;font-size:74px;line-height:.88;color:transparent;-webkit-text-stroke:1.5px rgba(56,189,248,.34)}
+.admin-head{position:sticky;top:72px;z-index:30;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;background:rgba(5,18,33,.94);backdrop-filter:blur(14px);border:1px solid var(--line);border-left:7px solid var(--coral);clip-path:var(--clip-sm);padding:18px 20px;margin-bottom:18px}
+.admin-head h2{font-size:clamp(30px,4.6vw,46px);margin-top:6px}
+.admin-head p{color:var(--muted);font-size:13.5px;margin-top:5px}
+.admin-head-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.admin-panel{box-shadow:var(--shadow-sm)}
+.admin-section-head{display:flex;align-items:flex-start;gap:15px;margin-bottom:18px}
+.admin-num{font-family:'Anton',sans-serif;font-size:40px;line-height:.9;color:transparent;-webkit-text-stroke:1.8px var(--coral);flex:0 0 auto}
+.admin-section-head h3{font-size:27px}
+.builder-block{border-top:1.5px dashed rgba(56,189,248,.35);padding-top:18px;margin-top:18px}
+.builder-block h4,.builder-stack-head h4{font-family:'Anton',sans-serif;font-size:21px;letter-spacing:.03em;text-transform:uppercase}
+.builder-stack-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;border-top:1.5px dashed rgba(56,189,248,.35);padding-top:18px;margin-top:18px}
+.admin-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;align-items:start}
+.admin-item{display:flex;align-items:flex-start;justify-content:space-between;gap:13px;padding:14px;background:rgba(5,18,33,.78);border:1px solid var(--line-soft);border-left:5px solid var(--cyan);clip-path:var(--clip-sm);margin-bottom:10px;min-width:0}
+.admin-item-main{min-width:0;overflow-wrap:anywhere}
+.admin-item-main strong{overflow-wrap:anywhere}
+.admin-item-meta{font-size:12.5px;color:var(--muted);margin-top:4px;line-height:1.55;overflow-wrap:anywhere}
+.admin-actions{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end;flex:0 0 auto}
+.proof-link{color:var(--cyan);font-weight:700;word-break:break-all}
+.proof-text{word-break:break-all}
+
+/* ---------- Footer / dock ---------- */
+.site-footer{max-width:1180px;margin:44px auto 0;padding:28px 18px 34px;border-top:2px solid rgba(56,189,248,.25);display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:20px;color:var(--muted);font-size:13px}
+.footer-brand p{margin-top:9px;line-height:1.6}
+.footer-nav{display:flex;flex-wrap:wrap;gap:4px}
+.footer-nav button{min-height:44px;padding:9px 12px;font-weight:800;color:#C7D8EA;text-transform:uppercase;letter-spacing:.05em;font-size:12px}
+.footer-nav button:hover{color:var(--cyan)}
+.x-link{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 16px;clip-path:var(--clip-sm);background:var(--navy);border:1px solid var(--line);color:#fff;text-decoration:none;font-weight:900;transition:border-color .15s,transform .15s}
+.x-link:hover{border-color:var(--cyan);color:var(--cyan);transform:translateY(-1px)}
+.dock-wrap{display:none}
+
+/* ---------- Drawer / modal / toast / tasks ---------- */
+.overlay{position:fixed;inset:0;background:rgba(2,8,18,.76);backdrop-filter:blur(6px);z-index:80;display:none;justify-content:flex-end}
+.overlay.open{display:flex}
+.drawer{width:min(470px,100%);height:100%;height:100dvh;background:#07192D;border-left:2px solid rgba(56,189,248,.35);padding:22px 20px calc(40px + env(safe-area-inset-bottom));overflow-y:auto;animation:drawerIn .24s ease both}
+@keyframes drawerIn{from{transform:translateX(34px);opacity:.4}to{transform:none;opacity:1}}
+.drawer-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:18px}
+.drawer-head h3{font-size:31px;margin-top:6px}
+.drawer .panel{clip-path:var(--clip-sm);padding:19px}
+.drawer-subhead{font-family:'Anton',sans-serif;font-size:20px;letter-spacing:.03em;text-transform:uppercase;color:var(--cyan);margin-bottom:13px}
+.signed-in-as{font-size:14.5px;line-height:1.6;overflow-wrap:anywhere}
+.modal-wrap{position:fixed;inset:0;background:rgba(2,8,18,.8);backdrop-filter:blur(6px);z-index:90;display:none;align-items:center;justify-content:center;padding:16px}
+.modal-wrap.open{display:flex}
+.modal{width:min(600px,100%);max-height:92vh;max-height:92dvh;overflow-y:auto;background:linear-gradient(165deg,#0C2B4C,#07192D 76%);border:1.5px solid rgba(56,189,248,.45);clip-path:var(--clip);box-shadow:var(--shadow);padding:clamp(20px,4vw,30px);animation:modalIn .22s ease both}
+@keyframes modalIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+.modal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:14px}
+.modal-head h2{font-size:clamp(32px,6vw,46px);margin-top:11px;overflow-wrap:anywhere}
+.modal-reward{color:var(--cream);font-weight:900;margin-top:8px}
+.modal-summary{color:#C7D8EA;font-size:14.5px;margin-bottom:18px;overflow-wrap:anywhere;white-space:pre-wrap}
+.modal-close{flex:0 0 auto;width:44px;height:44px;padding:0}
+.task-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;clip-path:var(--clip-sm);background:rgba(5,18,33,.78);border:1px solid var(--line-soft);margin-bottom:10px;min-width:0}
+.task-row.done{border-color:rgba(163,230,53,.65);background:rgba(163,230,53,.08)}
+.task-main{min-width:0}
+.task-title{font-weight:800;font-size:14.5px;overflow-wrap:anywhere}
+.task-meta{font-size:12px;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}
+.task-link{display:inline-block;margin-top:5px;font-size:12.5px;font-weight:800;word-break:break-all}
+.proof-panel{margin-top:18px;background:var(--cream);color:var(--navy);clip-path:var(--clip-sm);padding:19px}
+.proof-panel h4{font-family:'Anton',sans-serif;font-size:22px;letter-spacing:.03em;text-transform:uppercase;margin-bottom:5px}
+.proof-panel p{font-size:13px;color:#47617E;margin-bottom:15px}
+.proof-panel .field label{color:#33506E}
+.proof-panel input{background:#fff;color:var(--navy);border-color:rgba(10,37,64,.3)}
+.audit-panel{margin-top:16px;background:rgba(163,230,53,.09);border:1.5px dashed rgba(163,230,53,.55);clip-path:var(--clip-sm);padding:17px;font-size:14px;line-height:1.6}
+.toast{position:fixed;top:84px;right:18px;left:auto;z-index:120;max-width:min(420px,calc(100vw - 36px));background:var(--lime);color:var(--abyss);font-weight:900;font-size:14px;line-height:1.45;padding:13px 17px;clip-path:var(--clip-sm);box-shadow:var(--shadow-sm);display:none;overflow-wrap:anywhere}
+.toast.show{display:block;animation:toastIn .2s ease both}
+@keyframes toastIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+
+/* ---------- Responsive ---------- */
+@media (max-width:980px){
+  .top-nav{display:none}
+  .hero{grid-template-columns:minmax(0,1fr);gap:26px}
+  .alpha-layout{grid-template-columns:minmax(0,1fr)}
+  .alpha-composer{position:static}
+}
+@media (max-width:860px){
+  body{padding-bottom:calc(124px + env(safe-area-inset-bottom))}
+  .dock-wrap{position:fixed;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));z-index:70;display:flex;justify-content:center;pointer-events:none;padding:0 10px}
+  .glass-dock{pointer-events:auto;display:flex;align-items:center;gap:3px;max-width:100%;padding:5px;border-radius:999px;background:rgba(241,246,255,.92);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%);border:1px solid rgba(255,255,255,.75);box-shadow:0 16px 38px rgba(0,0,0,.45)}
+  .dock-item{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:0 14px;border-radius:999px;color:var(--navy);font-size:13px;font-weight:900;white-space:nowrap;transition:background .18s,color .18s}
+  .dock-item svg{width:17px;height:17px;flex:0 0 auto}
+  .dock-item.active{background:var(--navy);color:#fff}
+  .dock-item.active svg{color:var(--cyan)}
+  .admin-head{top:68px}
+  .toast{top:auto;bottom:calc(92px + env(safe-area-inset-bottom));right:14px}
+}
+@media (max-width:560px){
+  .container{padding:20px 14px 28px}
+  .topbar{padding:9px 12px}
+  .brand-mark{width:40px;height:40px}.brand-word{font-size:23px}.brand-sub{display:none}
+  .stat-pill{padding:7px 9px;font-size:12px}
+  .hero{padding-top:12px}
+  .hero h1{font-size:clamp(48px,15vw,68px)}
+  .hero-actions .btn{flex:1 1 100%}
+  .sprint-board{padding:16px}
+  .board-row{grid-template-columns:34px minmax(0,1fr);gap:10px}
+  .board-side{grid-column:2;text-align:left;display:flex;align-items:baseline;gap:9px;min-width:0}
+  .board-rank{font-size:25px}
+  .panel{padding:19px}
+  .section-head{align-items:flex-start}
+  .filter-pills{width:100%}
+  .filter-pill{flex:1 1 auto;padding-inline:10px}
+  .admin-item,.task-row{align-items:flex-start;flex-wrap:wrap}
+  .admin-actions{justify-content:flex-start}
+  .admin-head-actions{width:100%}
+  .dock-item{padding:0 11px;font-size:12px;gap:5px}
+  .site-footer{padding-inline:14px}
+}
+@media (max-width:380px){
+  .brand-word{font-size:20px}
+  .settings-btn{width:42px;height:42px}
+  .dock-item{padding:0 9px}
+  .dock-item span{font-size:11.5px}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  .loading-state::before{animation:none;border-top-color:rgba(56,189,248,.25)}
+}
+
+
+/* Hard offset shadows survive clip-path via drop-shadow; inset ring keeps focus visible on clipped controls */
+.btn-primary{filter:drop-shadow(5px 5px 0 rgba(255,87,51,.85))}
+.btn-coral{filter:drop-shadow(5px 5px 0 rgba(56,189,248,.7))}
+.btn:hover{filter:brightness(1.07) drop-shadow(5px 5px 0 rgba(0,0,0,.45))}
+.cta-band .btn{filter:drop-shadow(6px 6px 0 var(--abyss))}
+.sprint-board,.cta-band,.ops-gate,.modal,.profile-hero,.brief-panel{filter:drop-shadow(8px 8px 0 rgba(0,0,0,.38))}
+.step-card,.package-card.featured,.admin-panel,.toast{filter:drop-shadow(5px 5px 0 rgba(0,0,0,.35))}
+.brand-mark{filter:drop-shadow(4px 4px 0 rgba(255,87,51,.75))}
+.btn:focus-visible,.filter-pill:focus-visible,.board-row:focus-visible,.ticket-cta:focus-visible,.top-nav button:focus-visible{box-shadow:inset 0 0 0 3px var(--lime)}
+@media (max-width:430px){
+  .topbar{padding:8px 10px}
+  .brand-lockup{gap:6px;padding-right:0}.brand-mark{width:34px;height:34px}.brand-word{font-size:17px}
+  .top-stats{gap:5px}.stat-pill{font-size:11px;padding:6px 7px;min-height:42px}
+  .settings-btn{width:42px;height:42px;border-radius:10px}
+  .topbar-inner{gap:6px}
+  .sprint-board{padding:20px 15px 15px}
+  .sprint-card{min-height:424px;padding:24px 23px 22px}
+  .carousel-hint{display:none}
+}
+</style>
 </head>
 <body>
-  <!-- TOP STATUS BAR -->
-  <header class="topbar">
-    <div class="topbar-inner">
-      <button class="brand-lockup" onclick="switchView('home')" aria-label="AMPYFLY Home">
-        <svg width="30" height="30" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+<header class="topbar">
+  <div class="topbar-inner">
+    <button class="brand-lockup" onclick="switchView('home')" aria-label="AMPYFLY Home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="34" height="34" viewBox="0 0 64 64" fill="none" aria-hidden="true">
           <path d="M32 6L8 56H20L29 36L24 36L32 20L36 28L44 21L32 6Z" fill="#FFFFFF"/>
           <path d="M46 12L18 54H30L51 12H46Z" fill="#38BDF8"/>
-          <path d="M44 29L37 41L46 39L41 44L47 56H58L49 38L57 32L44 29Z" fill="#FFFFFF"/>
+          <path d="M44 29L37 41L46 39L41 44L47 56H58L49 38L57 32L44 29Z" fill="#FF5733"/>
         </svg>
-        <span>AMPYFLY</span>
-      </button>
-
-      <div class="top-stats">
-        <div class="stat-pill xp" id="topXp">⚡ 0 XP</div>
-        <div class="stat-pill usd" id="topUsd">$0.00</div>
-        <button class="settings-btn" onclick="openSettings()" aria-label="Open Settings">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="3"></circle>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-          </svg>
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <main class="container">
-    <!-- VIEW 1: HOMEPAGE -->
-    <section id="view-home" class="view active">
-      <div class="hero">
-        <div class="hero-badge">4-Layer Anti-Bot Verified Growth</div>
-        <h1><span>Amplify</span> Your Reach. Mobilize Your <span>Crowd.</span></h1>
-        <p>The human-powered user acquisition, UGC, &amp; quest engine for Gaming, AI, Web3 &amp; Fintech.</p>
-        <div class="hero-actions">
-          <button class="btn btn-primary" onclick="switchView('quests')">Explore Quests</button>
-          <button class="btn btn-secondary" onclick="switchView('brands')">Launch a Brand Sprint</button>
-        </div>
-      </div>
-
-      <div class="fanned-deck" id="fannedDeck"></div>
-
-      <div class="kpi-grid">
-        <div class="kpi-box"><div class="kpi-val">4,100+</div><div class="kpi-lbl">Verified Sprint Participants</div></div>
-        <div class="kpi-box"><div class="kpi-val">93.2%</div><div class="kpi-lbl">Scout QA Approval Quality</div></div>
-        <div class="kpi-box"><div class="kpi-val">2–12 Days</div><div class="kpi-lbl">High-Velocity Execution</div></div>
-        <div class="kpi-box"><div class="kpi-val">0 Bots</div><div class="kpi-lbl">4-Layer Sybil Shield</div></div>
-      </div>
-
-      <div class="section-head">
-        <h2>Featured &amp; Past Sprints</h2>
-        <button class="btn btn-secondary" onclick="switchView('quests')">View All</button>
-      </div>
-      <div class="quest-grid" id="homeQuestGrid"></div>
-    </section>
-
-    <!-- VIEW 2: QUESTS -->
-    <section id="view-quests" class="view">
-      <div class="section-head">
-        <div>
-          <h2>Quest Arena</h2>
-          <p style="color:var(--muted);font-size:14px;margin-top:4px;">Complete modular quests, climb Trust Tiers, and unlock verified rewards.</p>
-        </div>
-        <div class="filter-pills" id="questFilters">
-          <button class="filter-pill active" onclick="setQuestFilter('ALL', this)">All</button>
-          <button class="filter-pill" onclick="setQuestFilter('LIVE', this)">Live</button>
-          <button class="filter-pill" onclick="setQuestFilter('ENDED', this)">Ended</button>
-          <button class="filter-pill" onclick="setQuestFilter('UPCOMING', this)">Upcoming</button>
-        </div>
-      </div>
-      <div class="quest-grid" id="allQuestGrid"></div>
-    </section>
-
-    <!-- VIEW 3: ALPHA FEED -->
-    <section id="view-alpha" class="view">
-      <div class="section-head">
-        <div>
-          <h2>Community Alpha Feed</h2>
-          <p style="color:var(--muted);font-size:14px;margin-top:4px;">Share early market calls, gaming drops, and AI alpha. Earn +50 XP per verified post.</p>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div class="grid-2">
-          <div class="field">
-            <label>Sector</label>
-            <select id="alphaSector">
-              <option>Gaming</option>
-              <option>AI</option>
-              <option>Web3</option>
-              <option>Fintech</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>Your Handle</label>
-            <input id="alphaHandle" placeholder="@yourhandle" />
-          </div>
-        </div>
-        <div class="field">
-          <label>Drop High-Signal Alpha</label>
-          <textarea id="alphaInput" rows="3" placeholder="Share an early opportunity, beta test, or creator insight..."></textarea>
-        </div>
-        <button class="btn btn-primary" onclick="publishAlpha()">Publish Alpha (+50 XP)</button>
-      </div>
-
-      <div id="alphaList"></div>
-    </section>
-
-    <!-- VIEW 4: PROFILE -->
-    <section id="view-profile" class="view">
-      <div class="panel" id="profileHero"></div>
-      <div class="kpi-grid" id="profileKpis"></div>
-      <div class="panel">
-        <h3 style="margin-bottom:12px;">4-Layer Anti-Bot Identity Status</h3>
-        <div class="task-row done"><span>Layer 1 — Invisible Bot Shield &amp; OAuth</span><strong style="color:#4ADE80;">ACTIVE</strong></div>
-        <div class="task-row done"><span>Layer 2 — Device &amp; 1-to-1 Payout Lock</span><strong style="color:#4ADE80;">LOCKED</strong></div>
-        <div class="task-row"><span>Layer 3 — Human Pass &amp; AMP Scout Vouch</span><strong style="color:var(--cyan);">TIER 1 → TIER 2</strong></div>
-        <div class="task-row"><span>Layer 4 — 24–72h Audit Window Protection</span><strong style="color:#CBD5E1;">ENABLED</strong></div>
-      </div>
-    </section>
-
-    <!-- VIEW 5: FOR BRANDS -->
-    <section id="view-brands" class="view">
-      <div class="hero" style="padding-bottom:18px;">
-        <div class="hero-badge">For Brands &amp; Ecosystem Partners</div>
-        <h1><span>Amplify</span> Your Reach. Mobilize Your <span>Crowd.</span></h1>
-        <p>The human-powered user acquisition, UGC, &amp; quest engine for Gaming, AI, Web3 &amp; Fintech.</p>
-      </div>
-
-      <div class="quest-grid" style="margin-bottom:24px;">
-        <div class="panel">
-          <h3 style="color:var(--cyan);margin-bottom:8px;">Growth Sprint (2–7 Days)</h3>
-          <p style="font-size:14px;color:#CBD5E1;line-height:1.55;">Guaranteed verified votes, app installs, early testers, or clan signups backed by a live read-only Client Proof Dashboard.</p>
-        </div>
-        <div class="panel">
-          <h3 style="color:var(--cyan);margin-bottom:8px;">UGC &amp; Creator Blitz (5–14 Days)</h3>
-          <p style="font-size:14px;color:#CBD5E1;line-height:1.55;">20–50+ coordinated creator threads, TikToks, and gaming videos generating real organic impressions without fake engagement pods.</p>
-        </div>
-        <div class="panel">
-          <h3 style="color:var(--cyan);margin-bottom:8px;">Full-Stack Launch (30 Days)</h3>
-          <p style="font-size:14px;color:#CBD5E1;line-height:1.55;">Custom modular quest portal campaign, creator blitz, WhatsApp/Discord/TG affiliate mobilization, and Scout QA auditing.</p>
-        </div>
-      </div>
-
-      <div class="panel">
-        <h2 style="margin-bottom:6px;">Submit Campaign Brief</h2>
-        <p style="color:var(--muted);font-size:13px;margin-bottom:16px;">Responses route directly to <strong>ampyflybusiness@gmail.com</strong>.</p>
-        <form id="briefForm" onsubmit="submitBrief(event)">
-          <div class="grid-2">
-            <div class="field"><label>Brand / Project Name</label><input id="bCompany" required placeholder="Acme Labs" /></div>
-            <div class="field"><label>Work Email</label><input id="bEmail" type="email" required placeholder="founder@project.com" /></div>
-            <div class="field"><label>Sector</label><select id="bSector"><option>Gaming</option><option>AI</option><option>Web3</option><option>Fintech</option><option>Web2 Tech</option></select></div>
-            <div class="field"><label>Package</label><select id="bPkg"><option>Growth Sprint (2–7 Days)</option><option>UGC & Creator Blitz (5–14 Days)</option><option>Full-Stack Launch (30 Days)</option></select></div>
-            <div class="field"><label>Estimated Budget</label><input id="bBudget" required placeholder="e.g. $1,500 – $5,000" /></div>
-            <div class="field"><label>Target Timeline</label><input id="bTimeline" required placeholder="e.g. Next 7 days" /></div>
-          </div>
-          <div class="field"><label>Campaign KPI &amp; Goal</label><textarea id="bGoal" rows="3" required placeholder="Tell us the verified actions, signups, or creator deliverables you need..."></textarea></div>
-          <button type="submit" class="btn btn-primary">Send Brief to AMPYFLY</button>
-        </form>
-      </div>
-    </section>
-
-    <!-- HIDDEN VIEW 6: PRIVATE OPS / ADMIN PORTAL (Accessible ONLY via /#ops) -->
-    <section id="view-ops" class="view">
-      <div id="adminLoginGate" class="panel" style="max-width:440px;margin:24px auto;">
-        <h2 style="margin-bottom:6px;">AMPYFLY Ops Gate</h2>
-        <p style="color:var(--muted);font-size:13px;margin-bottom:16px;">Server-authenticated access only. Credentials are verified via bcrypt &amp; HttpOnly JWT cookies.</p>
-        <form onsubmit="adminLogin(event)">
-          <div class="field"><label>Admin Email</label><input id="admEmail" type="email" required autocomplete="username" /></div>
-          <div class="field"><label>Admin Password</label><input id="admPass" type="password" required autocomplete="current-password" /></div>
-          <button type="submit" class="btn btn-primary" style="width:100%;">Authenticate</button>
-        </form>
-      </div>
-
-      <div id="adminWorkspace" style="display:none;">
-        <div class="section-head">
-          <div>
-            <h2>Autonomous Admin Command Center</h2>
-            <p style="color:var(--muted);font-size:13px;">KGeN-grade modular campaign builder, Scout QA queue, and brand brief inbox.</p>
-          </div>
-          <button class="btn btn-secondary" onclick="adminLogout()">Lock &amp; Sign Out</button>
-        </div>
-
-        <div class="panel">
-          <h3 style="margin-bottom:14px;color:var(--cyan);">1. Autonomous Campaign &amp; Task Builder</h3>
-          <div class="grid-2">
-            <div class="field"><label>Campaign Title</label><input id="qTitle" placeholder="e.g. NovaPay Beta Install Sprint" /></div>
-            <div class="field"><label>Brand / Partner</label><input id="qBrand" placeholder="e.g. NovaPay" /></div>
-            <div class="field"><label>Sector</label><select id="qSector"><option>Gaming</option><option>AI</option><option>Web3</option><option>Fintech</option><option>Web2 Tech</option></select></div>
-            <div class="field"><label>Status</label><select id="qStatus"><option>LIVE</option><option>UPCOMING</option><option>ENDED</option></select></div>
-            <div class="field"><label>Prize Pool (USD, 0 for XP-only)</label><input id="qUsd" type="number" value="500" /></div>
-            <div class="field"><label>XP Reward</label><input id="qXp" type="number" value="2000" /></div>
-            <div class="field"><label>Duration</label><input id="qDuration" value="7 Days" /></div>
-            <div class="field"><label>NDA Protected?</label><select id="qNda"><option value="false">No</option><option value="true">Yes (Undisclosed)</option></select></div>
-          </div>
-          <div class="field"><label>Campaign Summary</label><textarea id="qSummary" rows="2" placeholder="Describe deliverables and human verification rules..."></textarea></div>
-
-          <div style="border-top:1px solid var(--border);padding-top:14px;margin-top:14px;">
-            <h4 style="margin-bottom:10px;">Auto-Generate Social Follow &amp; Verify Tasks</h4>
-            <div class="grid-2">
-              <div class="field">
-                <label>Platform</label>
-                <select id="socPlatform">
-                  <option>X (Twitter) Profile</option>
-                  <option>X (Twitter) Post (Like/Repost/Reply)</option>
-                  <option>Instagram</option>
-                  <option>Telegram Channel</option>
-                  <option>Discord Server</option>
-                  <option>YouTube</option>
-                  <option>TikTok</option>
-                  <option>Website / App Store URL</option>
-                </select>
-              </div>
-              <div class="field"><label>Project URL</label><input id="socUrl" placeholder="https://x.com/project" /></div>
-            </div>
-            <button type="button" class="btn btn-primary" onclick="addSocialAutoTask()">YES — Add Follow &amp; Verify Task</button>
-          </div>
-
-          <div style="border-top:1px solid var(--border);padding-top:14px;margin-top:16px;">
-            <h4 style="margin-bottom:10px;">KGeN-Style Modular Tasks</h4>
-            <div class="grid-2">
-              <div class="field">
-                <label>Task Module Type</label>
-                <select id="modType">
-                  <option value="clan_referral">Clan / Referral Code Growth</option>
-                  <option value="app_download">App Download &amp; Signup Proof</option>
-                  <option value="ingame_milestone">In-Game Milestone / UID Check</option>
-                  <option value="voting_poll">Creator Award / Voting Poll</option>
-                  <option value="daily_checkin">Daily Check-In Streak</option>
-                  <option value="site_visit">15s Website Visit Verification</option>
-                  <option value="ai_capture">Voice / Video AI Data Capture</option>
-                  <option value="quiz">Auto-Graded Knowledge Quiz</option>
-                  <option value="secret_keyword">Secret Keyword Gate</option>
-                  <option value="ugc_proof">UGC Video / Thread Submission</option>
-                  <option value="onchain_check">On-Chain Wallet Verification</option>
-                </select>
-              </div>
-              <div class="field"><label>Task Label</label><input id="modTitle" placeholder="e.g. Reach Level 5 &amp; submit UID" /></div>
-              <div class="field"><label>XP Value</label><input id="modXp" type="number" value="500" /></div>
-              <div class="field"><label>Target Link / Keyword (Optional)</label><input id="modMeta" placeholder="URL or secret keyword" /></div>
-            </div>
-            <button type="button" class="btn btn-secondary" onclick="addModularTask()">+ Add Modular Task to Stack</button>
-          </div>
-
-          <div id="builderTaskStack" style="margin:14px 0;"></div>
-          <button type="button" class="btn btn-coral" onclick="publishAdminQuest()">Publish Campaign Live</button>
-        </div>
-
-        <div class="grid-2">
-          <div class="panel">
-            <h3 style="margin-bottom:12px;">2. Manage Live &amp; Ended Quests</h3>
-            <div id="adminQuestList"></div>
-          </div>
-          <div class="panel">
-            <h3 style="margin-bottom:12px;">3. Scout QA Queue &amp; Brand Briefs</h3>
-            <div id="adminQaList"></div>
-            <h4 style="margin:16px 0 8px;color:var(--cyan);">Brand Briefs (ampyflybusiness@gmail.com)</h4>
-            <div id="adminBriefList"></div>
-          </div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- FOOTER (Zero Admin Links) -->
-  <footer class="site-footer">
-    <div>© 2026 <strong>AMPYFLY</strong> — Verified Human Growth Infrastructure.</div>
-    <a class="x-link" href="https://x.com/AMPYFLY" target="_blank" rel="noopener noreferrer">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
-      </svg>
-      <span>@AMPYFLY</span>
-    </a>
-  </footer>
-
-  <!-- COMPACT FROSTED-GLASS IPHONE BOTTOM NAVIGATION DOCK -->
-  <nav class="dock-wrap" aria-label="Primary Navigation">
-    <div class="glass-dock">
-      <button class="dock-item active" data-tab="home" onclick="switchView('home')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1z"/></svg>
-        <span>Home</span>
-      </button>
-      <button class="dock-item" data-tab="quests" onclick="switchView('quests')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-        <span>Quests</span>
-      </button>
-      <button class="dock-item" data-tab="alpha" onclick="switchView('alpha')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.5" fill="currentColor"/></svg>
-        <span>Alpha</span>
-      </button>
-      <button class="dock-item" data-tab="profile" onclick="switchView('profile')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>
-        <span>Profile</span>
+      </span>
+      <span><span class="brand-word">AMPY<em>FLY</em></span><span class="brand-sub">Verified human growth</span></span>
+    </button>
+    <nav class="top-nav" aria-label="Primary">
+      <button data-nav="quests" onclick="switchView('quests')">Quests</button>
+      <button data-nav="alpha" onclick="switchView('alpha')">Alpha</button>
+      <button data-nav="brands" onclick="switchView('brands')">For Brands</button>
+      <button data-nav="profile" onclick="switchView('profile')">Profile</button>
+    </nav>
+    <div class="top-stats">
+      <button type="button" class="get-started-header get-started-btn" id="getStartedHeader" onclick="switchView('profile')">Get Started</button>
+      <button type="button" class="stat-pill xp" id="topXp" onclick="switchView('profile')" aria-label="Your total XP: 0. View profile">⚡ 0 XP</button>
+      <button type="button" class="stat-pill usd" id="topUsd" onclick="switchView('profile')" aria-label="Amount earned: $0.00. View profile">$0.00</button>
+      <button class="settings-btn" onclick="openSettings()" aria-label="Open Settings">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
       </button>
     </div>
-  </nav>
-
-  <!-- SETTINGS DRAWER (No Admin Link) -->
-  <div class="overlay" id="settingsOverlay" onclick="if(event.target===this) closeSettings()">
-    <aside class="drawer">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">
-        <h3>Settings &amp; Account</h3>
-        <button class="btn btn-secondary" style="padding:6px 12px;" onclick="closeSettings()">Close</button>
+  </div>
+</header>
+<main class="container">
+<!-- VIEW 1: HOME -->
+<section id="view-home" class="view active">
+  <div class="hero">
+    <div class="hero-copy">
+      <span class="hero-badge"><i aria-hidden="true"></i> Verified Human Growth · Scout QA Reviewed</span>
+      <h1 aria-label="Real humans. Real momentum."><span class="line" aria-hidden="true">Real humans<span class="slash">.</span></span><span class="line" aria-hidden="true"><span class="outline">Real</span> <span class="cyan">momentum.</span></span></h1>
+      <p class="hero-tagline">Amplify your reach. Mobilize your crowd.</p>
+      <p class="lede">The human-powered user acquisition, UGC, &amp; quest engine for Gaming, AI, Web3 &amp; Fintech — real people, verified actions, proof you can audit.</p>
+      <div class="hero-actions">
+        <button type="button" class="btn btn-lime get-started-btn" id="getStartedBtn" onclick="switchView('profile')">Get Started →</button>
+        <button class="btn btn-primary" onclick="switchView('quests')">Explore Quests →</button>
+        <button class="btn btn-coral" onclick="switchView('brands')">Launch a Brand Sprint</button>
       </div>
-
-      <div id="authBox" class="panel"></div>
-
-      <div id="profileSettingsForm" style="display:none;">
-        <div class="panel">
-          <h4 style="margin-bottom:10px;color:var(--cyan);">Profile Update</h4>
-          <div class="field"><label>Display Name</label><input id="setName" /></div>
-          <div class="field"><label>Bio</label><input id="setBio" /></div>
-        </div>
-        <div class="panel">
-          <h4 style="margin-bottom:10px;color:var(--cyan);">Payout Wallets (1-to-1 Lock)</h4>
-          <div class="field"><label>Base / EVM USDC Wallet</label><input id="setBase" placeholder="0x..." /></div>
-          <div class="field"><label>Solana Address</label><input id="setSol" placeholder="Solana wallet..." /></div>
-          <div class="field"><label>Fiat / Instant Payout ID</label><input id="setFiat" placeholder="Bank or Payout tag" /></div>
-        </div>
-        <div class="panel">
-          <h4 style="margin-bottom:10px;color:var(--cyan);">Connected Socials</h4>
-          <div class="field"><label>X (Twitter)</label><input id="setX" placeholder="@username" /></div>
-          <div class="field"><label>Telegram</label><input id="setTg" placeholder="@username" /></div>
-          <div class="field"><label>Discord</label><input id="setDiscord" placeholder="username" /></div>
-          <div class="field"><label>WhatsApp</label><input id="setWa" placeholder="+234..." /></div>
-          <button class="btn btn-primary" style="width:100%;" onclick="saveProfileSettings()">Save Settings</button>
+      <div class="trust-strip" aria-label="Trust signals">
+        <span>Verified humans</span><span>Scout QA on every proof</span><span>Audited rewards</span><span>Live proof dashboard</span>
+      </div>
+    </div>
+    <aside class="sprint-board" aria-label="Sprint board">
+      <div class="board-head">
+        <div><span class="eyebrow">On the board</span><h2>Sprint Board</h2><p>Real campaigns from the arena — swipe through the cards and tap one to open the mission.</p></div>
+        <div class="board-total"><small>Total distributed</small><strong id="boardTotalDistributed">$0</strong></div>
+        <div class="carousel-controls">
+          <button type="button" class="carousel-btn" id="carouselPrev" onclick="scrollCarousel(-1)" aria-label="Previous sprint card">←</button>
+          <button type="button" class="carousel-btn" id="carouselNext" onclick="scrollCarousel(1)" aria-label="Next sprint card">→</button>
         </div>
       </div>
-
-      <div class="panel">
-        <button class="btn btn-secondary" style="width:100%;margin-bottom:10px;" onclick="closeSettings(); switchView('brands');">For Brands — Launch a Sprint</button>
-        <button id="signOutBtn" class="btn btn-coral" style="width:100%;display:none;" onclick="userLogout()">Sign Out</button>
+      <div class="fanned-deck" id="fannedDeck" tabindex="0" role="region" aria-label="Sprint cards carousel. Use left and right arrow keys to browse."><div class="loading-state">Loading sprints…</div></div>
+      <div class="carousel-foot">
+        <div class="carousel-dots" id="carouselDots" aria-label="Sprint card position"></div>
+        <span class="carousel-hint">Swipe · scroll · drag</span>
+        <span class="carousel-counter" id="carouselCounter">0 / 0</span>
       </div>
     </aside>
   </div>
 
-  <!-- QUEST DETAIL MODAL -->
-  <div class="modal-wrap" id="questModal" onclick="if(event.target===this) closeQuestModal()">
-    <div class="modal" id="questModalBody"></div>
+  <div class="kpi-grid" aria-label="Ampyfly results">
+    <div class="kpi-box"><div class="kpi-val">4,100<em>+</em></div><div class="kpi-lbl">Verified Sprint Participants</div></div>
+    <div class="kpi-box"><div class="kpi-val">93.2<em>%</em></div><div class="kpi-lbl">Scout QA Approval Quality</div></div>
+    <div class="kpi-box"><div class="kpi-val">2–12<em> days</em></div><div class="kpi-lbl">High-Velocity Execution</div></div>
+    <div class="kpi-box"><div class="kpi-val" id="totalDistributed">$0</div><div class="kpi-lbl">Total Distributed<br/>Live, upcoming &amp; completed reward pools · updates automatically</div></div>
   </div>
 
-  <div class="toast" id="toast"></div>
+  <div class="section-head">
+    <div><span class="eyebrow">The playbook</span><h2>How it works</h2><p>Three moves. No fake engagement, no mystery metrics.</p></div>
+  </div>
+  <div class="steps">
+    <article class="step-card"><div class="step-num">01</div><h3>Brief us</h3><p>Tell us the outcome you need — installs, votes, testers, signups or creator content — and the timeline you are working to.</p></article>
+    <article class="step-card"><div class="step-num">02</div><h3>We mobilise verified humans</h3><p>Your sprint goes live to community members who complete modular tasks and submit proof for every action.</p></article>
+    <article class="step-card"><div class="step-num">03</div><h3>You audit every action</h3><p>Scout QA reviews submissions before approval, so you can see exactly who did what — and only count what checks out.</p></article>
+  </div>
 
-  <script>
+  <div class="section-head">
+    <div><span class="eyebrow">From the arena</span><h2>Featured &amp; Past Sprints</h2></div>
+    <button class="btn btn-secondary" onclick="switchView('quests')">View All Quests →</button>
+  </div>
+  <div class="quest-grid" id="homeQuestGrid"><div class="loading-state">Loading quests…</div></div>
+
+  <div class="section-head">
+    <div><span class="eyebrow">Signal, not noise</span><h2>Community Alpha</h2><p>The latest calls from the community — upvote the signal, then drop your own.</p></div>
+    <button class="btn btn-secondary" onclick="switchView('alpha')">View All Alpha →</button>
+  </div>
+  <div class="home-alpha-grid" id="homeAlphaList" aria-live="polite"><div class="loading-state">Loading alpha…</div></div>
+
+  <div class="section-head">
+    <div><span class="eyebrow">Verification, in plain English</span><h2>Proof first. Rewards after.</h2><p>Every result is reviewed before it counts — here is exactly how.</p></div>
+  </div>
+  <div class="layers">
+    <article class="layer-card"><span class="stamp status-LIVE">Step 1</span><b>Proof on every action</b><p>Participants submit a link or note for each task, so every result can be checked.</p></article>
+    <article class="layer-card"><span class="stamp status-LIVE">Step 2</span><b>Scout QA review</b><p>The Scout QA team reviews submissions and approves only the proof that checks out.</p></article>
+    <article class="layer-card"><span class="stamp status-UPCOMING">Step 3</span><b>Trust tiers</b><p>Members build reputation over time, and higher-value sprints go to people with a proven track record.</p></article>
+    <article class="layer-card"><span class="stamp status-UPCOMING">Step 4</span><b>Audit window</b><p>A 24–72 hour review window catches low-quality or duplicate proof before rewards are final.</p></article>
+  </div>
+
+  <div class="cta-band">
+    <div><h2>Your crowd is already out there.</h2><p>Give them a mission worth showing up for. Launch a verified sprint in days, not months.</p></div>
+    <div class="cta-actions">
+      <button type="button" class="btn get-started-cta get-started-btn" id="getStartedCta" onclick="switchView('profile')">Get Started →</button>
+      <button class="btn" onclick="switchView('brands')">Launch a Brand Sprint →</button>
+    </div>
+  </div>
+</section>
+
+<!-- VIEW 2: QUESTS -->
+<section id="view-quests" class="view">
+  <div class="section-head" style="margin-top:6px;">
+    <div><span class="eyebrow">Mission tickets</span><h2 class="page-title">Quest Arena</h2><p>Complete modular quests, climb Trust Tiers, and unlock verified rewards. Pick a ticket, do the tasks, submit your proof.</p></div>
+    <div class="filter-pills" id="questFilters" role="group" aria-label="Filter quests by status">
+      <button class="filter-pill active" onclick="setQuestFilter('ALL', this)">All</button>
+      <button class="filter-pill" onclick="setQuestFilter('LIVE', this)">● Live</button>
+      <button class="filter-pill" onclick="setQuestFilter('ENDED', this)">Ended</button>
+      <button class="filter-pill" onclick="setQuestFilter('UPCOMING', this)">Upcoming</button>
+    </div>
+  </div>
+  <div class="quest-grid" id="allQuestGrid"><div class="loading-state">Loading quests…</div></div>
+</section>
+
+<!-- VIEW 3: ALPHA -->
+<section id="view-alpha" class="view">
+  <div class="section-head" style="margin-top:6px;">
+    <div><span class="eyebrow">Signal, not noise</span><h2 class="page-title">Community Alpha</h2><p>Share early market calls, gaming drops, and AI alpha. Earn +50 XP per verified post — quality beats volume.</p></div>
+    <span class="stamp verified-chip">Verified human</span>
+  </div>
+  <div class="alpha-layout">
+    <div class="panel alpha-composer">
+      <h3 style="margin-bottom:6px;">Drop your alpha</h3>
+      <p class="muted small" style="margin-bottom:16px;">Early, specific and useful wins. Links and sources help the community verify your call.</p>
+      <div class="field"><label for="alphaSector">Sector</label>
+        <select id="alphaSector"><option>Gaming</option><option>AI</option><option>Web3</option><option>Fintech</option></select></div>
+      <div class="field"><label for="alphaHandle">Your Handle</label><input id="alphaHandle" placeholder="@yourhandle" autocomplete="off" /></div>
+      <div class="field"><label for="alphaInput">Drop High-Signal Alpha</label>
+        <textarea id="alphaInput" rows="4" placeholder="Share an early opportunity, beta test, or creator insight..."></textarea></div>
+      <button class="btn btn-primary" style="width:100%;" onclick="publishAlpha()">Publish Alpha (+50 XP)</button>
+    </div>
+    <div id="alphaList" aria-live="polite"><div class="loading-state">Loading alpha…</div></div>
+  </div>
+</section>
+
+<!-- VIEW 4: PROFILE -->
+<section id="view-profile" class="view">
+  <div class="section-head" style="margin-top:6px;">
+    <div><span class="eyebrow">Your pass</span><h2 class="page-title">Profile</h2><p>Your reputation, rewards and payout rail — all in one place.</p></div>
+  </div>
+  <div class="panel profile-hero" id="profileHero"><div class="loading-state">Loading profile…</div></div>
+  <div class="kpi-grid" id="profileKpis"></div>
+  <div class="panel">
+    <span class="eyebrow">Trust &amp; payouts</span>
+    <h3 style="margin:8px 0 6px;">How Verification Works</h3>
+    <p class="muted small" style="margin-bottom:16px;">How your proof is reviewed, and how rewards reach you.</p>
+    <div class="task-row"><span><strong>Scout QA</strong> — reviews your submitted proof</span><strong class="layer-state ok">BEFORE APPROVAL</strong></div>
+    <div class="task-row"><span><strong>Audit window</strong> — final review before rewards settle</span><strong class="layer-state ok">24–72H REVIEW</strong></div>
+    <div class="task-row"><span><strong>Trust tiers</strong> — reputation you build sprint by sprint</span><strong class="layer-state mid">TIER 1 → TIER 2</strong></div>
+    <div class="task-row"><span><strong>Payout details</strong> — wallet and payout ID on your profile</span><strong class="layer-state">ADD IN SETTINGS</strong></div>
+  </div>
+</section>
+
+<!-- VIEW 5: FOR BRANDS -->
+<section id="view-brands" class="view">
+  <div class="brands-hero">
+    <span class="hero-badge"><i aria-hidden="true"></i> For Brands &amp; Ecosystem Partners</span>
+    <h1><span class="line">Mobilize your</span><span class="line"><span class="cyan">crowd.</span> <span class="outline">Prove it.</span></span></h1>
+    <p class="hero-tagline">Amplify your reach. Mobilize your crowd.</p>
+    <p class="lede">The human-powered user acquisition, UGC, &amp; quest engine for Gaming, AI, Web3 &amp; Fintech. Verified actions and audited proof for every sprint.</p>
+    <div class="trust-strip"><span>Live proof dashboard</span><span>Scout QA included</span><span>Launch in days</span></div>
+  </div>
+
+  <div class="packages">
+    <article class="package-card">
+      <div class="package-days">2–7<span>days</span></div>
+      <h3>Growth Sprint</h3>
+      <p>Guaranteed verified votes, app installs, early testers, or clan signups backed by a live read-only Client Proof Dashboard.</p>
+      <ul><li>Verified human participants</li><li>Proof for every action</li><li>Fast, focused execution</li></ul>
+    </article>
+    <article class="package-card featured">
+      <span class="stamp package-stamp">Creator favourite</span>
+      <div class="package-days">5–14<span>days</span></div>
+      <h3>UGC &amp; Creator Blitz</h3>
+      <p>20–50+ coordinated creator threads, TikToks, and gaming videos generating real organic impressions without fake engagement pods.</p>
+      <ul><li>Coordinated creator content</li><li>Real organic reach</li><li>Audited deliverables</li></ul>
+    </article>
+    <article class="package-card">
+      <div class="package-days">30<span>days</span></div>
+      <h3>Full-Stack Launch</h3>
+      <p>Custom modular quest portal campaign, creator blitz, WhatsApp/Discord/TG affiliate mobilization, and Scout QA auditing.</p>
+      <ul><li>Custom quest campaign</li><li>Community mobilisation</li><li>End-to-end QA auditing</li></ul>
+    </article>
+  </div>
+
+  <div class="panel brief-panel">
+    <span class="eyebrow">Start here</span>
+    <h2 style="font-size:clamp(32px,5vw,48px);margin:8px 0 8px;">Submit Campaign Brief</h2>
+    <p class="muted" style="font-size:14px;margin-bottom:20px;max-width:640px;">Tell us the outcome, budget and timeline. We will come back with a sprint plan — no obligation, and your details stay with the Ampyfly team.</p>
+    <form id="briefForm" onsubmit="submitBrief(event)">
+      <div class="grid-2">
+        <div class="field"><label for="bCompany">Brand / Project Name</label><input id="bCompany" required placeholder="Acme Labs" autocomplete="organization" /></div>
+        <div class="field"><label for="bEmail">Work Email</label><input id="bEmail" type="email" required placeholder="founder@project.com" autocomplete="email" /></div>
+        <div class="field"><label for="bSector">Sector</label><select id="bSector"><option>Gaming</option><option>AI</option><option>Web3</option><option>Fintech</option><option>Web2 Tech</option></select></div>
+        <div class="field"><label for="bPkg">Package</label><select id="bPkg"><option>Growth Sprint (2–7 Days)</option><option>UGC &amp; Creator Blitz (5–14 Days)</option><option>Full-Stack Launch (30 Days)</option></select></div>
+        <div class="field"><label for="bBudget">Estimated Budget</label><input id="bBudget" required placeholder="e.g. $1,500 – $5,000" /></div>
+        <div class="field"><label for="bTimeline">Target Timeline</label><input id="bTimeline" required placeholder="e.g. Next 7 days" /></div>
+      </div>
+      <div class="field"><label for="bGoal">Campaign KPI &amp; Goal</label><textarea id="bGoal" rows="4" required placeholder="Tell us the verified actions, signups, or creator deliverables you need..."></textarea></div>
+      <button type="submit" class="btn btn-coral" style="min-height:54px;">Send Brief to AMPYFLY →</button>
+      <p class="muted small" style="margin-top:12px;">Prefer to talk first? Send the brief with your goal and we will reply to your work email.</p>
+    </form>
+  </div>
+</section>
+
+<!-- VIEW 6: PRIVATE OPS / ADMIN (via /#ops) -->
+<section id="view-ops" class="view">
+  <div id="adminLoginGate" class="ops-gate">
+    <div class="ops-gate-art" aria-hidden="true"><span>OPS</span><span>OPS</span><span>OPS</span></div>
+    <span class="stamp status-UPCOMING">Restricted</span>
+    <h2>AMPYFLY<br/>Ops Gate</h2>
+    <p class="muted" style="font-size:14px;margin:12px 0 20px;">Server-authenticated access only. Credentials are verified via bcrypt &amp; HttpOnly JWT cookies.</p>
+    <form onsubmit="adminLogin(event)">
+      <div class="field"><label for="admEmail">Admin Email</label><input id="admEmail" type="email" required autocomplete="username" /></div>
+      <div class="field"><label for="admPass">Admin Password</label><input id="admPass" type="password" required autocomplete="current-password" /></div>
+      <button type="submit" class="btn btn-primary" style="width:100%;min-height:54px;">Authenticate →</button>
+    </form>
+  </div>
+
+  <div id="adminWorkspace" style="display:none;">
+    <div class="admin-head">
+      <div>
+        <span class="eyebrow">Command centre</span>
+        <h2>Admin Command Center</h2>
+        <p>Modular campaign builder, Scout QA queue, and brand brief inbox.</p>
+      </div>
+      <div class="admin-head-actions">
+        <span class="stamp verified-chip">Ops unlocked</span>
+        <button class="btn btn-secondary" onclick="adminLogout()">Lock &amp; Sign Out</button>
+      </div>
+    </div>
+
+    <div class="panel admin-panel">
+      <div class="admin-section-head"><span class="admin-num">01</span><div><h3>Campaign &amp; Task Builder</h3><p class="muted small">Build the mission, stack the tasks, publish it live.</p></div></div>
+      <div class="grid-2">
+        <div class="field"><label for="qTitle">Campaign Title</label><input id="qTitle" placeholder="e.g. NovaPay Beta Install Sprint" /></div>
+        <div class="field"><label for="qBrand">Brand / Partner</label><input id="qBrand" placeholder="e.g. NovaPay" /></div>
+        <div class="field"><label for="qSector">Sector</label><select id="qSector"><option>Gaming</option><option>AI</option><option>Web3</option><option>Fintech</option><option>Web2 Tech</option></select></div>
+        <div class="field"><label for="qStatus">Status</label><select id="qStatus"><option>LIVE</option><option>UPCOMING</option><option>ENDED</option></select></div>
+        <div class="field"><label for="qUsd">Prize Pool (USD, 0 for XP-only)</label><input id="qUsd" type="number" value="500" /></div>
+        <div class="field"><label for="qXp">XP Reward</label><input id="qXp" type="number" value="2000" /></div>
+        <div class="field"><label for="qMaxParticipants">Participants Needed (capacity)</label><input id="qMaxParticipants" type="number" value="100" min="1" step="1" inputmode="numeric" placeholder="e.g. 500 — blank for no cap" /></div>
+        <div class="field"><label for="qDuration">Duration</label><input id="qDuration" value="7 Days" /></div>
+        <div class="field"><label for="qNda">NDA Protected?</label><select id="qNda"><option value="false">No</option><option value="true">Yes (Undisclosed)</option></select></div>
+      </div>
+      <div class="field"><label for="qSummary">Campaign Summary</label><textarea id="qSummary" rows="3" placeholder="Describe deliverables and human verification rules..."></textarea></div>
+
+      <div class="builder-block">
+        <h4>Auto-Generate Social Follow &amp; Verify Tasks</h4>
+        <p class="muted small" style="margin-bottom:14px;">Paste a project link and we will add a follow-and-verify task to the stack.</p>
+        <div class="grid-2">
+          <div class="field"><label for="socPlatform">Platform</label>
+            <select id="socPlatform">
+              <option>X (Twitter) Profile</option>
+              <option>X (Twitter) Post (Like/Repost/Reply)</option>
+              <option>Instagram</option>
+              <option>Telegram Channel</option>
+              <option>Discord Server</option>
+              <option>YouTube</option>
+              <option>TikTok</option>
+              <option>Website / App Store URL</option>
+            </select></div>
+          <div class="field"><label for="socUrl">Project URL</label><input id="socUrl" placeholder="https://x.com/project" inputmode="url" /></div>
+        </div>
+        <button type="button" class="btn btn-primary" onclick="addSocialAutoTask()">YES — Add Follow &amp; Verify Task</button>
+      </div>
+
+      <div class="builder-block">
+        <h4>Modular Tasks</h4>
+        <p class="muted small" style="margin-bottom:14px;">Stack extra mission steps — downloads, milestones, quizzes, UGC proof and more.</p>
+        <div class="grid-2">
+          <div class="field"><label for="modType">Task Module Type</label>
+            <select id="modType">
+              <option value="clan_referral">Clan / Referral Code Growth</option>
+              <option value="app_download">App Download &amp; Signup Proof</option>
+              <option value="ingame_milestone">In-Game Milestone / UID Check</option>
+              <option value="voting_poll">Creator Award / Voting Poll</option>
+              <option value="daily_checkin">Daily Check-In Streak</option>
+              <option value="site_visit">15s Website Visit Verification</option>
+              <option value="ai_capture">Voice / Video AI Data Capture</option>
+              <option value="quiz">Auto-Graded Knowledge Quiz</option>
+              <option value="secret_keyword">Secret Keyword Gate</option>
+              <option value="ugc_proof">UGC Video / Thread Submission</option>
+              <option value="onchain_check">On-Chain Wallet Verification</option>
+            </select></div>
+          <div class="field"><label for="modTitle">Task Label</label><input id="modTitle" placeholder="e.g. Reach Level 5 &amp; submit UID" /></div>
+          <div class="field"><label for="modXp">XP Value</label><input id="modXp" type="number" value="500" /></div>
+          <div class="field"><label for="modMeta">Target Link / Keyword (Optional)</label><input id="modMeta" placeholder="URL or secret keyword" /></div>
+        </div>
+        <button type="button" class="btn btn-secondary" onclick="addModularTask()">+ Add Modular Task to Stack</button>
+      </div>
+
+      <div class="builder-stack-head"><h4>Task Stack</h4><span class="muted small">Tasks publish with the campaign, in this order.</span></div>
+      <div id="builderTaskStack" style="margin:12px 0 18px;"><div class="empty-state"><strong>No tasks yet</strong>Add a social or modular task above.</div></div>
+      <button type="button" class="btn btn-coral" style="min-height:54px;" onclick="publishAdminQuest()">Publish Campaign Live →</button>
+    </div>
+
+    <div class="admin-columns">
+      <div class="panel admin-panel">
+        <div class="admin-section-head"><span class="admin-num">02</span><div><h3>Manage Quests</h3><p class="muted small">Take sprints live, end them, or remove them.</p></div></div>
+        <div id="adminQuestList"><div class="loading-state">Loading quests…</div></div>
+      </div>
+      <div class="panel admin-panel">
+        <div class="admin-section-head"><span class="admin-num">03</span><div><h3>Scout QA Queue</h3><p class="muted small">Approve proof that checks out. Reject the rest.</p></div></div>
+        <div id="adminQaList"><div class="loading-state">Loading submissions…</div></div>
+        <div class="admin-section-head" style="margin-top:26px;"><span class="admin-num">04</span><div><h3>Brand Briefs</h3><p class="muted small">New campaign requests from the brands page.</p></div></div>
+        <div id="adminBriefList"><div class="loading-state">Loading briefs…</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-brand">
+    <span class="brand-word" style="font-size:24px;">AMPY<em>FLY</em></span>
+    <p>© 2026 <strong>AMPYFLY</strong> — Verified Human Growth Infrastructure.<br/>Amplify your reach. Mobilize your crowd.</p>
+  </div>
+  <nav class="footer-nav" aria-label="Footer">
+    <button onclick="switchView('quests')">Quests</button>
+    <button onclick="switchView('alpha')">Alpha</button>
+    <button onclick="switchView('brands')">For Brands</button>
+    <button onclick="switchView('profile')">Profile</button>
+  </nav>
+  <a class="x-link" href="https://x.com/AMPYFLY" target="_blank" rel="noopener noreferrer">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+    <span>@AMPYFLY</span>
+  </a>
+</footer>
+
+<nav class="dock-wrap" aria-label="Primary Navigation">
+  <div class="glass-dock">
+    <button class="dock-item active" data-tab="home" onclick="switchView('home')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1z"/></svg><span>Home</span>
+    </button>
+    <button class="dock-item" data-tab="quests" onclick="switchView('quests')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg><span>Quests</span>
+    </button>
+    <button class="dock-item" data-tab="alpha" onclick="switchView('alpha')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.5" fill="currentColor"/></svg><span>Alpha</span>
+    </button>
+    <button class="dock-item" data-tab="profile" onclick="switchView('profile')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg><span>Profile</span>
+    </button>
+  </div>
+</nav>
+
+<div class="overlay" id="settingsOverlay" onclick="if(event.target===this) closeSettings()">
+  <aside class="drawer" role="dialog" aria-modal="true" aria-label="Settings and account">
+    <div class="drawer-head">
+      <div><span class="eyebrow">Your pass</span><h3>Settings &amp; Account</h3></div>
+      <button class="btn btn-secondary btn-sm" onclick="closeSettings()">Close ✕</button>
+    </div>
+    <div id="authBox" class="panel"></div>
+    <div id="profileSettingsForm" style="display:none;">
+      <div class="panel">
+        <h4 class="drawer-subhead">Profile Update</h4>
+        <div class="field"><label for="setName">Display Name</label><input id="setName" autocomplete="name" /></div>
+        <div class="field"><label for="setBio">Bio</label><input id="setBio" /></div>
+      </div>
+      <div class="panel">
+        <h4 class="drawer-subhead">Payout Wallets</h4>
+        <div class="field"><label for="setBase">Base / EVM USDC Wallet</label><input id="setBase" placeholder="0x..." autocomplete="off" /></div>
+        <div class="field"><label for="setSol">Solana Address</label><input id="setSol" placeholder="Solana wallet..." autocomplete="off" /></div>
+        <div class="field"><label for="setFiat">Fiat / Instant Payout ID</label><input id="setFiat" placeholder="Bank or Payout tag" autocomplete="off" /></div>
+      </div>
+      <div class="panel">
+        <h4 class="drawer-subhead">Connected Socials</h4>
+        <div class="field"><label for="setX">X (Twitter)</label><input id="setX" placeholder="@username" autocomplete="off" /></div>
+        <div class="field"><label for="setTg">Telegram</label><input id="setTg" placeholder="@username" autocomplete="off" /></div>
+        <div class="field"><label for="setDiscord">Discord</label><input id="setDiscord" placeholder="username" autocomplete="off" /></div>
+        <div class="field"><label for="setWa">WhatsApp</label><input id="setWa" placeholder="+234..." autocomplete="tel" /></div>
+        <button class="btn btn-primary" style="width:100%;" onclick="saveProfileSettings()">Save Settings</button>
+      </div>
+    </div>
+    <div class="panel">
+      <button class="btn btn-secondary" style="width:100%;margin-bottom:10px;" onclick="closeSettings(); switchView('brands');">For Brands — Launch a Sprint</button>
+      <button id="signOutBtn" class="btn btn-coral" style="width:100%;display:none;" onclick="userLogout()">Sign Out</button>
+    </div>
+  </aside>
+</div>
+
+<div class="modal-wrap" id="questModal" onclick="if(event.target===this) closeQuestModal()">
+  <div class="modal" id="questModalBody" role="dialog" aria-modal="true" aria-label="Quest details"></div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
     const state = {
       user: null,
       quests: [],
@@ -786,11 +880,59 @@
       isAdmin: false
     };
 
+    /* ---------- Safety helpers ---------- */
+    function esc(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+    // Safely quote a value as a JS string argument inside an inline handler attribute.
+    function jsArg(value) {
+      return esc(JSON.stringify(String(value ?? '')));
+    }
+    // Only http(s) URLs may become links / be opened.
+    function safeUrl(value) {
+      const raw = String(value ?? '').trim();
+      if (!raw) return '';
+      try {
+        const url = new URL(raw);
+        return (url.protocol === 'http:' || url.protocol === 'https:') ? url.href : '';
+      } catch {
+        return '';
+      }
+    }
+    function statusOf(q) {
+      const s = String(q?.status || '').toUpperCase();
+      return ['LIVE', 'ENDED', 'UPCOMING'].includes(s) ? s : 'UPCOMING';
+    }
+    function sectorKey(sector) {
+      const s = String(sector || '').toLowerCase();
+      if (s.includes('gaming')) return 'gaming';
+      if (s === 'ai' || s.includes('artificial')) return 'ai';
+      if (s.includes('web3') || s.includes('crypto')) return 'web3';
+      if (s.includes('fintech') || s.includes('finance')) return 'fintech';
+      if (s.includes('web2')) return 'web2';
+      return 'other';
+    }
+    function emptyHTML(title, message) {
+      return `<div class="empty-state"><strong>${esc(title)}</strong>${esc(message)}</div>`;
+    }
+    function setScrollLock() {
+      const locked = document.getElementById('questModal').classList.contains('open')
+        || document.getElementById('settingsOverlay').classList.contains('open');
+      document.body.classList.toggle('scroll-locked', locked);
+    }
+
+    let toastTimer = null;
     function showToast(msg) {
       const t = document.getElementById('toast');
       t.textContent = msg;
       t.classList.add('show');
-      setTimeout(() => t.classList.remove('show'), 3200);
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
     }
 
     function formatReward(q) {
@@ -801,6 +943,45 @@
       return `${xp.toLocaleString()} XP`;
     }
 
+    /* ---------- Participant capacity: currently in / total needed ---------- */
+    function capacityOf(q) {
+      const cap = Number(q?.max_participants);
+      return Number.isInteger(cap) && cap > 0 ? cap : null;
+    }
+    function participantsOf(q) {
+      const count = Number(q?.participants || 0);
+      return Number.isFinite(count) && count > 0 ? Math.floor(count) : 0;
+    }
+    function isQuestFull(q) {
+      const cap = capacityOf(q);
+      return cap !== null && participantsOf(q) >= cap;
+    }
+    function participantsLabel(q) {
+      const cap = capacityOf(q);
+      const count = participantsOf(q).toLocaleString();
+      return cap ? `${count} / ${cap.toLocaleString()} participants` : `${count} participants`;
+    }
+    function capacityHTML(q, variant = '') {
+      const cap = capacityOf(q);
+      const count = participantsOf(q);
+      if (!cap) {
+        return `<div class="capacity capacity--${variant}"><div class="capacity-row"><span class="capacity-count">${count.toLocaleString()} participants</span><span class="capacity-spots">Open entry</span></div></div>`;
+      }
+      const percent = Math.max(0, Math.min(100, Math.round((count / cap) * 100)));
+      const spotsLeft = Math.max(0, cap - count);
+      const full = spotsLeft === 0;
+      return `
+        <div class="capacity capacity--${variant}${full ? ' is-full' : ''}">
+          <div class="capacity-row">
+            <span class="capacity-count">${count.toLocaleString()} / ${cap.toLocaleString()} in</span>
+            <span class="capacity-spots">${full ? 'Sprint full' : `${spotsLeft.toLocaleString()} spots left`}</span>
+          </div>
+          <div class="capacity-bar" role="progressbar" aria-label="${esc(participantsLabel(q))}" aria-valuemin="0" aria-valuemax="${cap}" aria-valuenow="${Math.min(count, cap)}" aria-valuetext="${count.toLocaleString()} of ${cap.toLocaleString()} participants, ${percent}% full">
+            <div class="capacity-fill" style="width:${percent}%"></div>
+          </div>
+        </div>`;
+    }
+
     function switchView(name) {
       document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
       const target = document.getElementById(`view-${name}`);
@@ -808,7 +989,14 @@
       document.querySelectorAll('.dock-item').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.tab === name);
       });
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      document.querySelectorAll('[data-nav]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.nav === name);
+      });
+      if (name !== 'ops' && window.location.hash === '#ops') {
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
       if (name === 'ops') checkAdminSession();
     }
 
@@ -818,6 +1006,11 @@
       }
     }
     window.addEventListener('hashchange', checkHashRoute);
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      if (document.getElementById('questModal').classList.contains('open')) closeQuestModal();
+      else if (document.getElementById('settingsOverlay').classList.contains('open')) closeSettings();
+    });
 
     async function api(url, opts = {}) {
       const res = await fetch(url, {
@@ -831,18 +1024,17 @@
     }
 
     async function bootstrap() {
-      try {
-        const [meRes, qRes, aRes] = await Promise.all([
-          api('/api/auth/me'),
-          api('/api/quests'),
-          api('/api/alpha')
-        ]);
-        state.user = meRes.user;
-        state.quests = qRes.quests || [];
-        state.alpha = aRes.posts || [];
-      } catch (e) {
-        console.warn('API unavailable:', e.message);
-      }
+      const [meRes, qRes, aRes] = await Promise.allSettled([
+        api('/api/auth/me'),
+        api('/api/quests'),
+        api('/api/alpha')
+      ]);
+      if (meRes.status === 'fulfilled') state.user = meRes.value.user || null;
+      else console.warn('Session unavailable:', meRes.reason?.message);
+      if (qRes.status === 'fulfilled') state.quests = qRes.value.quests || [];
+      else console.warn('Quests unavailable:', qRes.reason?.message);
+      if (aRes.status === 'fulfilled') state.alpha = aRes.value.posts || [];
+      else console.warn('Alpha unavailable:', aRes.reason?.message);
       renderAll();
       checkHashRoute();
     }
@@ -850,8 +1042,16 @@
     function renderAll() {
       const xp = state.user ? Number(state.user.xp || 0) : 0;
       const usd = state.user ? Number(state.user.earned_usd || 0) : 0;
-      document.getElementById('topXp').textContent = `⚡ ${xp.toLocaleString()} XP`;
-      document.getElementById('topUsd').textContent = `$${usd.toFixed(2)}`;
+      const xpPill = document.getElementById('topXp');
+      const usdPill = document.getElementById('topUsd');
+      xpPill.textContent = `⚡ ${xp.toLocaleString()} XP`;
+      usdPill.textContent = `$${usd.toFixed(2)}`;
+      xpPill.setAttribute('aria-label', `Your total XP: ${xp.toLocaleString()}. View profile`);
+      usdPill.setAttribute('aria-label', `Amount earned: $${usd.toFixed(2)}. View profile`);
+      document.querySelectorAll('.get-started-btn').forEach(btn => {
+        btn.style.display = state.user ? 'none' : '';
+      });
+      renderTotals();
       renderDeck();
       renderQuestGrids();
       renderAlpha();
@@ -859,45 +1059,233 @@
       renderSettingsContent();
     }
 
+    function sortedQuests() {
+      const rank = { LIVE: 0, UPCOMING: 1, ENDED: 2 };
+      return [...state.quests].sort((a, b) => (rank[statusOf(a)] ?? 3) - (rank[statusOf(b)] ?? 3));
+    }
+
+    /* ---------- Total distributed (sum of campaign reward pools) ---------- */
+    function totalDistributedFrom(quests) {
+      return (Array.isArray(quests) ? quests : []).reduce((sum, q) => {
+        const value = Number(q?.prize_usd || 0);
+        return sum + (Number.isFinite(value) && value > 0 ? value : 0);
+      }, 0);
+    }
+    function formatUSD(value) {
+      const amount = Number.isFinite(Number(value)) ? Number(value) : 0;
+      const hasCents = Math.round(amount * 100) % 100 !== 0;
+      return '$' + amount.toLocaleString('en-US', {
+        minimumFractionDigits: hasCents ? 2 : 0,
+        maximumFractionDigits: 2
+      });
+    }
+    function animateTotal(el, value) {
+      if (!el) return;
+      const target = Number(value) || 0;
+      const from = Number(el.dataset.value || 0);
+      el.dataset.value = String(target);
+      if (el._totalRaf) cancelAnimationFrame(el._totalRaf);
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduceMotion || from === target) {
+        el.textContent = formatUSD(target);
+        return;
+      }
+      const started = performance.now();
+      const duration = 900;
+      const tick = (now) => {
+        const progress = Math.min(1, (now - started) / duration);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        el.textContent = formatUSD(from + (target - from) * eased);
+        if (progress < 1) el._totalRaf = requestAnimationFrame(tick);
+        else el.textContent = formatUSD(target);
+      };
+      el._totalRaf = requestAnimationFrame(tick);
+    }
+    function renderTotals() {
+      const total = totalDistributedFrom(state.quests);
+      animateTotal(document.getElementById('totalDistributed'), total);
+      animateTotal(document.getElementById('boardTotalDistributed'), total);
+    }
+
+    /* ---------- Sprint card carousel ---------- */
+    let carouselIndex = 0;
+    let carouselCount = 0;
+    let carouselProgrammaticUntil = 0;
+    function initialsOf(text, fallback) {
+      const words = String(text || '').replace(/[^a-zA-Z0-9 ]/g, ' ').trim().split(/\s+/).filter(Boolean);
+      if (!words.length) return fallback;
+      return words.slice(0, 2).map(w => w[0].toUpperCase()).join('');
+    }
     function renderDeck() {
       const deck = document.getElementById('fannedDeck');
-      const featured = state.quests.slice(0, 5);
-      deck.innerHTML = featured.map(q => `
-        <button class="deck-card" onclick="openQuestModal('${q.id}')">
-          <div style="display:flex;justify-content:space-between;align-items:center;width:100%;">
-            <span class="status-chip status-${q.status}">${q.status}</span>
-            <span style="font-size:11px;font-weight:700;color:#CBD5E1;">${q.duration}</span>
-          </div>
-          <div>
-            <div style="font-size:11px;text-transform:uppercase;color:var(--cyan);font-weight:800;margin-bottom:4px;">${q.sector}</div>
-            <div class="display" style="font-size:17px;font-weight:800;line-height:1.2;margin-bottom:10px;">${q.title}</div>
-            <div style="font-size:13px;font-weight:800;color:#FFFFFF;">${formatReward(q)}</div>
-          </div>
-        </button>
-      `).join('');
+      const featured = sortedQuests().slice(0, 8);
+      carouselCount = featured.length;
+      if (!featured.length) {
+        deck.innerHTML = emptyHTML('No sprints on the board yet', 'New missions are being lined up — check back soon.');
+        updateCarouselUI();
+        return;
+      }
+      deck.innerHTML = featured.map((q, i) => {
+        const status = statusOf(q);
+        const brand = q.brand || 'Ampyfly Partner';
+        return `
+        <button class="sprint-card sector-${sectorKey(q.sector)} tilt-${i % 3}${status === 'ENDED' ? ' is-ended' : ''}" data-rank="${String(i + 1).padStart(2, '0')}" onclick="openQuestModal(${jsArg(q.id)})" aria-label="Open quest: ${esc(q.title)}">
+          <span class="card-top">
+            <span class="status-chip status-${status}">${status === 'LIVE' ? '● ' : ''}${status}</span>
+            <span class="avatar-stack" aria-hidden="true"><span>${esc(initialsOf(brand, 'A'))}</span><span>${esc(initialsOf(q.sector, 'S'))}</span><span>${esc(String(Number(q.participants || 0) > 99 ? '99+' : Number(q.participants || 0)))}</span></span>
+          </span>
+          <span class="card-sector">${esc(q.sector)}${q.nda_protected ? ' · NDA' : ''}</span>
+          <span class="card-title">${esc(q.title)}</span>
+          <span class="card-brand">by ${esc(brand)}</span>
+          <span class="card-foot">
+            <span class="card-price-label">Reward pool</span>
+            <span class="card-price">${esc(formatReward(q))}</span>
+            <span class="card-meta">${esc(q.duration)} sprint</span>
+            ${capacityHTML(q, 'card')}
+            <span class="card-open${status === 'LIVE' && isQuestFull(q) ? ' is-full' : ''}">${status === 'LIVE' ? (isQuestFull(q) ? 'Sprint Full' : 'Enter Live Sprint') : status === 'ENDED' ? 'View Audit Proof' : 'Preview Upcoming'} →</span>
+          </span>
+        </button>`;
+      }).join('');
+      deck.scrollLeft = 0;
+      carouselIndex = 0;
+      updateCarouselUI();
+    }
+    function carouselCards() {
+      return [...document.querySelectorAll('#fannedDeck .sprint-card')];
+    }
+    function updateCarouselUI() {
+      const cards = carouselCards();
+      carouselCount = cards.length;
+      carouselIndex = Math.max(0, Math.min(carouselIndex, Math.max(0, carouselCount - 1)));
+      cards.forEach((card, i) => card.classList.toggle('is-active', i === carouselIndex));
+      const dots = document.getElementById('carouselDots');
+      if (dots) {
+        dots.innerHTML = cards.map((_, i) =>
+          `<button type="button" class="carousel-dot${i === carouselIndex ? ' active' : ''}" onclick="scrollCarouselTo(${i})" aria-label="Go to sprint card ${i + 1}"><i></i></button>`
+        ).join('');
+      }
+      const counter = document.getElementById('carouselCounter');
+      if (counter) counter.textContent = carouselCount ? `${carouselIndex + 1} / ${carouselCount}` : '0 / 0';
+      const prev = document.getElementById('carouselPrev');
+      const next = document.getElementById('carouselNext');
+      if (prev) prev.disabled = carouselIndex <= 0;
+      if (next) next.disabled = carouselIndex >= carouselCount - 1;
+    }
+    function scrollCarouselTo(index) {
+      const deck = document.getElementById('fannedDeck');
+      const card = carouselCards()[index];
+      if (!deck || !card) return;
+      carouselIndex = index;
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      carouselProgrammaticUntil = Date.now() + (reduceMotion ? 60 : 900);
+      deck.scrollTo({ left: card.offsetLeft - (deck.clientWidth - card.clientWidth) / 2, behavior: reduceMotion ? 'auto' : 'smooth' });
+      updateCarouselUI();
+      window.setTimeout(updateCarouselUI, reduceMotion ? 80 : 920);
+    }
+    function scrollCarousel(direction) {
+      scrollCarouselTo(Math.max(0, Math.min(carouselCount - 1, carouselIndex + direction)));
+    }
+    function setupCarousel() {
+      const deck = document.getElementById('fannedDeck');
+      if (!deck || deck.dataset.ready) return;
+      deck.dataset.ready = '1';
+      let raf = null;
+      deck.addEventListener('scroll', () => {
+        if (raf) return;
+        raf = requestAnimationFrame(() => {
+          raf = null;
+          const cards = carouselCards();
+          if (!cards.length || Date.now() < carouselProgrammaticUntil) return;
+          if (deck.scrollLeft <= 2) {
+            if (carouselIndex !== 0) { carouselIndex = 0; updateCarouselUI(); }
+            return;
+          }
+          if (deck.scrollLeft >= deck.scrollWidth - deck.clientWidth - 2) {
+            const last = cards.length - 1;
+            if (carouselIndex !== last) { carouselIndex = last; updateCarouselUI(); }
+            return;
+          }
+          const centre = deck.scrollLeft + deck.clientWidth / 2;
+          let nearest = 0;
+          let best = Infinity;
+          cards.forEach((card, i) => {
+            const distance = Math.abs(card.offsetLeft + card.clientWidth / 2 - centre);
+            if (distance < best) { best = distance; nearest = i; }
+          });
+          if (nearest !== carouselIndex) {
+            carouselIndex = nearest;
+            updateCarouselUI();
+          }
+        });
+      }, { passive: true });
+      deck.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowRight') { event.preventDefault(); scrollCarousel(1); }
+        if (event.key === 'ArrowLeft') { event.preventDefault(); scrollCarousel(-1); }
+      });
+      // Drag-to-scroll on desktop; suppress the click after a real drag.
+      let dragging = false;
+      let dragMoved = false;
+      let startX = 0;
+      let startScroll = 0;
+      deck.addEventListener('pointerdown', (event) => {
+        if (event.pointerType !== 'mouse') return;
+        dragging = true;
+        dragMoved = false;
+        startX = event.clientX;
+        startScroll = deck.scrollLeft;
+      });
+      deck.addEventListener('pointermove', (event) => {
+        if (!dragging) return;
+        const dx = event.clientX - startX;
+        if (Math.abs(dx) > 6) {
+          dragMoved = true;
+          deck.classList.add('dragging');
+          deck.scrollLeft = startScroll - dx;
+        }
+      });
+      const endDrag = () => {
+        dragging = false;
+        deck.classList.remove('dragging');
+        if (dragMoved) setTimeout(() => { dragMoved = false; }, 50);
+      };
+      deck.addEventListener('pointerup', endDrag);
+      deck.addEventListener('pointercancel', endDrag);
+      deck.addEventListener('pointerleave', endDrag);
+      deck.addEventListener('click', (event) => {
+        if (dragMoved) {
+          event.preventDefault();
+          event.stopPropagation();
+          dragMoved = false;
+        }
+      }, true);
     }
 
     function questCardHTML(q) {
-      const ctaClass = q.status === 'LIVE' ? 'cta-live' : q.status === 'ENDED' ? 'cta-ended' : 'cta-upcoming';
-      const ctaLabel = q.status === 'LIVE' ? 'Enter Live Sprint' : q.status === 'ENDED' ? 'View Audit Proof' : 'Preview Upcoming';
+      const status = statusOf(q);
+      const full = status === 'LIVE' && isQuestFull(q);
+      const ctaClass = full ? 'cta-full' : status === 'LIVE' ? 'cta-live' : status === 'ENDED' ? 'cta-ended' : 'cta-upcoming';
+      const ctaLabel = full ? 'Sprint Full — View Mission' : status === 'LIVE' ? 'Enter Live Sprint →' : status === 'ENDED' ? 'View Audit Proof' : 'Preview Upcoming';
       return `
-        <article class="ticket-card">
+        <article class="ticket-card sector-${sectorKey(q.sector)}${status === 'ENDED' ? ' is-ended' : ''}">
           <div class="ticket-top">
             <div class="ticket-meta">
-              <span class="status-chip status-${q.status}">${q.status}</span>
-              <span style="font-size:12px;color:var(--muted);font-weight:600;">${q.sector} • ${q.duration}</span>
+              <span class="status-chip status-${status}">${status === 'LIVE' ? '● ' : ''}${status}</span>
+              <span class="ticket-sector">${esc(q.sector)}</span>
             </div>
-            <h3 class="ticket-title">${q.title}</h3>
-            <p class="ticket-desc">${q.summary}</p>
+            ${q.brand ? `<div class="ticket-brand">${esc(q.brand)}${q.nda_protected ? ' · NDA protected' : ''}</div>` : ''}
+            <h3 class="ticket-title">${esc(q.title)}</h3>
+            <p class="ticket-desc">${esc(q.summary)}</p>
           </div>
           <div class="ticket-bottom">
             <div class="ticket-stats">
               <div>
-                <div class="reward-big">${formatReward(q)}</div>
-                <div class="ticket-sub">${Number(q.participants || 0).toLocaleString()} Participants${q.nda_protected ? ' • NDA' : ''}</div>
+                <div class="reward-label">Reward pool</div>
+                <div class="reward-big">${esc(formatReward(q))}</div>
               </div>
+              <div class="ticket-sub">${esc(q.duration)}<br/>sprint</div>
             </div>
-            <button class="ticket-cta ${ctaClass}" onclick="openQuestModal('${q.id}')">${ctaLabel}</button>
+            ${capacityHTML(q, 'ticket')}
+            <button class="ticket-cta ${ctaClass}" onclick="openQuestModal(${jsArg(q.id)})">${ctaLabel}</button>
           </div>
         </article>
       `;
@@ -911,68 +1299,96 @@
     }
 
     function renderQuestGrids() {
-      document.getElementById('homeQuestGrid').innerHTML = state.quests.slice(0, 6).map(questCardHTML).join('');
-      const filtered = state.filter === 'ALL' ? state.quests : state.quests.filter(q => q.status === state.filter);
-      document.getElementById('allQuestGrid').innerHTML = filtered.map(questCardHTML).join('');
+      const home = sortedQuests().slice(0, 6);
+      document.getElementById('homeQuestGrid').innerHTML = home.length
+        ? home.map(questCardHTML).join('')
+        : emptyHTML('No sprints yet', 'Featured missions will land here as soon as they go live.');
+      const filtered = state.filter === 'ALL' ? state.quests : state.quests.filter(q => statusOf(q) === state.filter);
+      document.getElementById('allQuestGrid').innerHTML = filtered.length
+        ? filtered.map(questCardHTML).join('')
+        : emptyHTML(
+            state.filter === 'ALL' ? 'No quests yet' : `No ${state.filter.toLowerCase()} quests`,
+            state.filter === 'ALL'
+              ? 'The arena is warming up — new missions are on the way.'
+              : 'Try another filter, or check back when the next sprint drops.'
+          );
     }
 
     function openQuestModal(id) {
-      const q = state.quests.find(x => x.id === id);
+      const q = state.quests.find(x => String(x.id) === String(id));
       if (!q) return;
       state.activeQuest = q;
+      const status = statusOf(q);
       const doneSet = state.completedTasks[q.id] || [];
       const tasks = Array.isArray(q.tasks) ? q.tasks : [];
 
       document.getElementById('questModalBody').innerHTML = `
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px;">
+        <div class="modal-head">
           <div>
-            <span class="status-chip status-${q.status}">${q.status}</span>
-            <h2 style="margin-top:8px;">${q.title}</h2>
-            <p style="color:var(--cyan);font-weight:700;margin-top:4px;">${formatReward(q)} • ${q.duration}</p>
+            <span class="status-chip status-${status}">${status === 'LIVE' ? '● ' : ''}${status}</span>
+            <span class="ticket-sector" style="margin-left:8px;">${esc(q.sector)}${q.brand ? ` · ${esc(q.brand)}` : ''}</span>
+            <h2>${esc(q.title)}</h2>
+            <p class="modal-reward">${esc(formatReward(q))} · ${esc(q.duration)} sprint</p>
           </div>
-          <button class="btn btn-secondary" style="padding:6px 12px;" onclick="closeQuestModal()">✕</button>
+          <button class="btn btn-secondary modal-close" onclick="closeQuestModal()" aria-label="Close quest details">✕</button>
         </div>
-        <p style="color:#CBD5E1;font-size:14px;line-height:1.55;margin-bottom:16px;">${q.summary}</p>
+        <p class="modal-summary">${esc(q.summary)}</p>
+        ${capacityHTML(q, 'modal')}
 
-        <h4 style="margin-bottom:10px;">Modular Tasks (${tasks.length})</h4>
-        ${tasks.map(t => {
+        <h4 style="font-family:'Anton',sans-serif;font-size:21px;letter-spacing:.03em;text-transform:uppercase;margin-bottom:12px;">Mission Tasks (${tasks.length})</h4>
+        ${tasks.length ? tasks.map(t => {
           const isDone = doneSet.includes(t.id);
+          const link = safeUrl(t.url);
           return `
             <div class="task-row ${isDone ? 'done' : ''}">
-              <div>
-                <div style="font-weight:700;font-size:14px;">${t.title}</div>
-                <div style="font-size:12px;color:var(--muted);">${t.platform || t.type} • ${t.verifyMode || 'Verified'} • +${t.xp || 0} XP</div>
+              <div class="task-main">
+                <div class="task-title">${esc(t.title)}</div>
+                <div class="task-meta">${esc(t.platform || t.type || 'Task')} · ${esc(t.verifyMode || 'Verified')} · +${Number(t.xp || 0).toLocaleString()} XP</div>
+                ${link ? `<a class="task-link" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Open task link ↗</a>` : ''}
               </div>
-              ${q.status === 'LIVE' ? `
-                <button class="btn ${isDone ? 'btn-secondary' : 'btn-primary'}" style="padding:7px 12px;font-size:12px;" onclick="toggleQuestTask('${q.id}','${t.id}','${t.url || ''}')">
+              ${status === 'LIVE' && !isQuestFull(q) ? `
+                <button class="btn ${isDone ? 'btn-secondary' : 'btn-primary'} btn-sm" onclick="toggleQuestTask(${jsArg(q.id)},${jsArg(t.id)},${jsArg(link)})">
                   ${isDone ? 'Verified ✓' : 'Verify'}
                 </button>
-              ` : `<span style="font-size:12px;color:var(--muted);font-weight:700;">${q.status}</span>`}
+              ` : `<span class="stamp status-${status}">${status === 'LIVE' ? 'FULL' : status}</span>`}
             </div>
           `;
-        }).join('')}
+        }).join('') : emptyHTML('No tasks listed', 'This mission has no modular tasks attached yet.')}
 
-        ${q.status === 'LIVE' ? `
-          <div style="margin-top:16px;border-top:1px solid var(--border);padding-top:16px;">
-            <div class="field"><label>Proof Link / Post URL</label><input id="subProofUrl" placeholder="https://x.com/yourhandle/status/..." /></div>
-            <div class="field"><label>Notes / Referral Handle</label><input id="subProofNote" placeholder="Optional clan ID or note..." /></div>
-            <button class="btn btn-coral" style="width:100%;" onclick="submitQuestProof('${q.id}')">Submit Sprint Proof for Audit</button>
+        ${status === 'LIVE' && isQuestFull(q) ? `
+          <div class="full-panel" role="status">
+            <span class="stamp status-UPCOMING" style="margin-bottom:9px;">Sprint full</span>
+            <h4>All spots are taken</h4>
+            <p>${esc(participantsLabel(q))} — this sprint has reached its participant capacity, so proof submissions are closed. Check the Quest Arena for the next open mission.</p>
+            <button class="btn btn-secondary" style="margin-top:14px;" onclick="closeQuestModal(); switchView('quests');">Browse Open Quests →</button>
+          </div>
+        ` : status === 'LIVE' ? `
+          <div class="proof-panel">
+            <h4>Submit your proof</h4>
+            <p>Drop the link that proves you did the work. Scout QA reviews every submission before rewards are approved.</p>
+            <div class="field"><label for="subProofUrl">Proof Link / Post URL</label><input id="subProofUrl" placeholder="https://x.com/yourhandle/status/..." inputmode="url" /></div>
+            <div class="field"><label for="subProofNote">Notes / Referral Handle</label><input id="subProofNote" placeholder="Optional clan ID or note..." /></div>
+            <button class="btn btn-coral" style="width:100%;min-height:52px;" onclick="submitQuestProof(${jsArg(q.id)})">Submit Sprint Proof for Audit</button>
           </div>
         ` : `
-          <div class="panel" style="margin-top:14px;margin-bottom:0;">
-            <strong>Audit Snapshot:</strong> ${Number(q.participants).toLocaleString()} participants • ${Number(q.approved_count || q.participants).toLocaleString()} verified approvals.
+          <div class="audit-panel">
+            <span class="stamp verified-chip" style="margin-bottom:9px;">Audit snapshot</span>
+            <div><strong>${esc(participantsLabel(q))}</strong> · <strong>${Number(q.approved_count || q.participants || 0).toLocaleString()}</strong> verified approvals.</div>
           </div>
         `}
       `;
       document.getElementById('questModal').classList.add('open');
+      setScrollLock();
     }
 
     function closeQuestModal() {
       document.getElementById('questModal').classList.remove('open');
+      setScrollLock();
     }
 
     function toggleQuestTask(qId, tId, url) {
-      if (url && url.startsWith('http')) window.open(url, '_blank', 'noopener');
+      const link = safeUrl(url);
+      if (link) window.open(link, '_blank', 'noopener');
       if (!state.completedTasks[qId]) state.completedTasks[qId] = [];
       if (!state.completedTasks[qId].includes(tId)) {
         state.completedTasks[qId].push(tId);
@@ -1005,20 +1421,31 @@
     }
 
     // Alpha Feed
-    function renderAlpha() {
-      const list = document.getElementById('alphaList');
-      list.innerHTML = state.alpha.map(a => `
+    function alphaCardHTML(a) {
+      return `
         <article class="alpha-card">
           <div class="alpha-head">
             <div>
-              <strong>${a.author_name}</strong> <span style="color:var(--muted);font-size:13px;">${a.author_handle}</span>
+              <span class="alpha-author">${esc(a.author_name)}</span>
+              <span class="alpha-handle">${esc(a.author_handle)}</span>
             </div>
-            <span class="status-chip status-LIVE">${a.sector}</span>
+            <span class="status-chip status-LIVE">${esc(a.sector)}</span>
           </div>
-          <p style="font-size:14px;line-height:1.6;color:#E2E8F0;margin-bottom:12px;">${a.content}</p>
-          <button class="upvote-btn" onclick="upvoteAlpha('${a.id}')">▲ ${a.upvotes} Signal</button>
+          <p class="alpha-content">${esc(a.content)}</p>
+          <button class="upvote-btn" onclick="upvoteAlpha(${jsArg(a.id)})" aria-label="Upvote this alpha post">▲ ${Number(a.upvotes || 0).toLocaleString()} Signal</button>
         </article>
-      `).join('');
+      `;
+    }
+    function renderAlpha() {
+      const list = document.getElementById('alphaList');
+      const homeList = document.getElementById('homeAlphaList');
+      if (!state.alpha.length) {
+        list.innerHTML = emptyHTML('No alpha yet', 'Be the first to drop a high-signal call for the community.');
+        if (homeList) homeList.innerHTML = emptyHTML('No alpha yet', 'Community calls will land here — be the first to drop one.');
+        return;
+      }
+      list.innerHTML = state.alpha.map(alphaCardHTML).join('');
+      if (homeList) homeList.innerHTML = state.alpha.slice(0, 3).map(alphaCardHTML).join('');
     }
 
     async function publishAlpha() {
@@ -1041,7 +1468,7 @@
 
     async function upvoteAlpha(id) {
       try {
-        await api(`/api/alpha/${id}/upvote`, { method: 'POST' });
+        await api(`/api/alpha/${encodeURIComponent(id)}/upvote`, { method: 'POST' });
         bootstrap();
       } catch {}
     }
@@ -1050,34 +1477,43 @@
     function renderProfile() {
       const u = state.user;
       document.getElementById('profileHero').innerHTML = u ? `
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+        <div class="profile-hero-inner">
           <div>
-            <h2>${u.display_name}</h2>
-            <p style="color:var(--cyan);font-weight:700;">${u.handle} • Tier ${u.trust_tier || 1}</p>
-            <p style="color:#CBD5E1;font-size:14px;margin-top:6px;">${u.bio || 'AMPYFLY Community Member'}</p>
+            <span class="stamp verified-chip">Verified human · Tier ${esc(u.trust_tier || 1)}</span>
+            <h2 class="profile-name" style="margin-top:13px;">${esc(u.display_name)}</h2>
+            <p class="profile-handle">${esc(u.handle)}</p>
+            <p style="color:#C7D8EA;font-size:14.5px;margin-top:8px;max-width:520px;overflow-wrap:anywhere;">${esc(u.bio || 'AMPYFLY Community Member')}</p>
           </div>
           <button class="btn btn-secondary" onclick="openSettings()">Edit Profile &amp; Wallets</button>
         </div>
       ` : `
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+        <div class="profile-hero-inner">
           <div>
-            <h2>Create Your AMPYFLY Pass</h2>
-            <p style="color:#CBD5E1;font-size:14px;margin-top:6px;">Sign in to track your XP, lock payout wallets, and claim verified sprint rewards.</p>
+            <span class="stamp status-UPCOMING">Your pass awaits</span>
+            <h2 class="profile-name" style="margin-top:13px;">Create Your AMPYFLY Pass</h2>
+            <p style="color:#C7D8EA;font-size:14.5px;margin-top:8px;max-width:520px;">Sign in to track your XP, add payout wallets, and claim verified sprint rewards.</p>
           </div>
           <button class="btn btn-primary" onclick="openSettings()">Sign In / Register</button>
         </div>
       `;
 
       document.getElementById('profileKpis').innerHTML = `
-        <div class="kpi-box"><div class="kpi-val">${u ? Number(u.xp || 0).toLocaleString() : 0} XP</div><div class="kpi-lbl">Season 1 Reputation</div></div>
+        <div class="kpi-box"><div class="kpi-val">${u ? Number(u.xp || 0).toLocaleString() : 0}<em> XP</em></div><div class="kpi-lbl">Season 1 Reputation</div></div>
         <div class="kpi-box"><div class="kpi-val">$${u ? Number(u.earned_usd || 0).toFixed(2) : '0.00'}</div><div class="kpi-lbl">Verified Payouts</div></div>
-        <div class="kpi-box"><div class="kpi-val">${u?.wallets?.baseUsdc ? 'LOCKED' : 'UNSET'}</div><div class="kpi-lbl">1-to-1 Payout Rail</div></div>
+        <div class="kpi-box"><div class="kpi-val">${u?.wallets?.baseUsdc ? 'SAVED' : 'ADD WALLET'}</div><div class="kpi-lbl">Payout Wallet</div></div>
       `;
     }
 
     // Settings Drawer
-    function openSettings() { document.getElementById('settingsOverlay').classList.add('open'); renderSettingsContent(); }
-    function closeSettings() { document.getElementById('settingsOverlay').classList.remove('open'); }
+    function openSettings() {
+      document.getElementById('settingsOverlay').classList.add('open');
+      setScrollLock();
+      renderSettingsContent();
+    }
+    function closeSettings() {
+      document.getElementById('settingsOverlay').classList.remove('open');
+      setScrollLock();
+    }
 
     function renderSettingsContent() {
       const u = state.user;
@@ -1089,17 +1525,17 @@
         formWrap.style.display = 'none';
         signOutBtn.style.display = 'none';
         authBox.innerHTML = `
-          <h4 style="margin-bottom:10px;color:var(--cyan);">Sign In or Create Account</h4>
-          <div class="field"><label>Email</label><input id="uEmail" type="email" placeholder="you@email.com" /></div>
-          <div class="field"><label>Password</label><input id="uPass" type="password" placeholder="6+ characters" /></div>
-          <div class="field"><label>Display Name (New Accounts)</label><input id="uName" placeholder="Your Name" /></div>
-          <div style="display:flex;gap:8px;">
+          <h4 class="drawer-subhead">Sign In or Create Account</h4>
+          <div class="field"><label for="uEmail">Email</label><input id="uEmail" type="email" placeholder="you@email.com" autocomplete="email" /></div>
+          <div class="field"><label for="uPass">Password</label><input id="uPass" type="password" placeholder="6+ characters" autocomplete="current-password" /></div>
+          <div class="field"><label for="uName">Display Name (New Accounts)</label><input id="uName" placeholder="Your Name" autocomplete="name" /></div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
             <button class="btn btn-primary" style="flex:1;" onclick="userAuth('login')">Sign In</button>
             <button class="btn btn-secondary" style="flex:1;" onclick="userAuth('register')">Register</button>
           </div>
         `;
       } else {
-        authBox.innerHTML = `<div style="font-size:14px;">Signed in as <strong>${u.display_name}</strong> (${u.email})</div>`;
+        authBox.innerHTML = `<div class="signed-in-as"><span class="stamp verified-chip" style="margin-bottom:9px;">Signed in</span><br/>Signed in as <strong>${esc(u.display_name)}</strong> (${esc(u.email)})</div>`;
         formWrap.style.display = 'block';
         signOutBtn.style.display = 'block';
         document.getElementById('setName').value = u.display_name || '';
@@ -1160,7 +1596,7 @@
     }
 
     async function userLogout() {
-      await api('/api/auth/logout', { method: 'POST' });
+      try { await api('/api/auth/logout', { method: 'POST' }); } catch {}
       state.user = null;
       showToast('Signed out.');
       renderAll();
@@ -1185,7 +1621,7 @@
           body: JSON.stringify({ _subject: `AMPYFLY Brief: ${payload.company}`, ...payload })
         }).catch(() => {});
         e.target.reset();
-        showToast('Campaign brief sent to ampyflybusiness@gmail.com!');
+        showToast('Campaign brief sent — we will be in touch!');
       } catch (err) {
         showToast(err.message);
       }
@@ -1196,10 +1632,12 @@
       try {
         const res = await api('/api/admin/me');
         state.isAdmin = Boolean(res.authenticated);
-        document.getElementById('adminLoginGate').style.display = state.isAdmin ? 'none' : 'block';
-        document.getElementById('adminWorkspace').style.display = state.isAdmin ? 'block' : 'none';
-        if (state.isAdmin) loadAdminOverview();
-      } catch {}
+      } catch {
+        state.isAdmin = false;
+      }
+      document.getElementById('adminLoginGate').style.display = state.isAdmin ? 'none' : 'block';
+      document.getElementById('adminWorkspace').style.display = state.isAdmin ? 'block' : 'none';
+      if (state.isAdmin) loadAdminOverview();
     }
 
     async function adminLogin(e) {
@@ -1221,9 +1659,8 @@
     }
 
     async function adminLogout() {
-      await api('/api/admin/logout', { method: 'POST' });
+      try { await api('/api/admin/logout', { method: 'POST' }); } catch {}
       state.isAdmin = false;
-      window.location.hash = '';
       switchView('home');
       showToast('Admin locked.');
     }
@@ -1266,18 +1703,40 @@
       renderBuilderTasks();
     }
 
+    function removeBuilderTask(idx) {
+      state.builderTasks.splice(idx, 1);
+      renderBuilderTasks();
+    }
+
     function renderBuilderTasks() {
-      document.getElementById('builderTaskStack').innerHTML = state.builderTasks.map((t, idx) => `
+      const stack = document.getElementById('builderTaskStack');
+      if (!state.builderTasks.length) {
+        stack.innerHTML = emptyHTML('No tasks yet', 'Add a social or modular task above.');
+        return;
+      }
+      stack.innerHTML = state.builderTasks.map((t, idx) => {
+        const link = safeUrl(t.url);
+        return `
         <div class="task-row">
-          <div><strong>${t.title}</strong><div style="font-size:12px;color:var(--muted);">${t.platform} • +${t.xp} XP ${t.url ? '• ' + t.url : ''}</div></div>
-          <button class="btn btn-secondary" style="padding:5px 10px;font-size:12px;" onclick="state.builderTasks.splice(${idx},1);renderBuilderTasks();">Remove</button>
-        </div>
-      `).join('');
+          <div class="task-main">
+            <div class="task-title">${idx + 1}. ${esc(t.title)}</div>
+            <div class="task-meta">${esc(t.platform)} · +${Number(t.xp || 0).toLocaleString()} XP${t.keyword ? ` · Keyword: ${esc(t.keyword)}` : ''}</div>
+            ${link ? `<a class="task-link" href="${esc(link)}" target="_blank" rel="noopener noreferrer">${esc(link)}</a>`
+              : (t.url ? `<div class="task-meta proof-text">${esc(t.url)}</div>` : '')}
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="removeBuilderTask(${idx})">Remove</button>
+        </div>`;
+      }).join('');
     }
 
     async function publishAdminQuest() {
       const title = document.getElementById('qTitle').value.trim();
       if (!title) return showToast('Campaign title is required.');
+      const capacityRaw = document.getElementById('qMaxParticipants').value.trim();
+      const maxParticipants = capacityRaw === '' ? null : Number(capacityRaw);
+      if (maxParticipants !== null && (!Number.isInteger(maxParticipants) || maxParticipants <= 0)) {
+        return showToast('Participants needed must be a positive whole number, or blank for no cap.');
+      }
       try {
         await api('/api/admin/quests', {
           method: 'POST',
@@ -1288,6 +1747,7 @@
             status: document.getElementById('qStatus').value,
             prize_usd: Number(document.getElementById('qUsd').value || 0),
             prize_xp: Number(document.getElementById('qXp').value || 0),
+            max_participants: maxParticipants,
             duration: document.getElementById('qDuration').value.trim() || '7 Days',
             nda_protected: document.getElementById('qNda').value === 'true',
             summary: document.getElementById('qSummary').value.trim() || 'Verified AMPYFLY growth sprint.',
@@ -1306,53 +1766,123 @@
     }
 
     async function loadAdminOverview() {
-      const data = await api('/api/admin/overview');
-      document.getElementById('adminQuestList').innerHTML = state.quests.map(q => `
-        <div class="task-row">
-          <div><strong>${q.title}</strong><div style="font-size:12px;color:var(--muted);">${q.status} • ${formatReward(q)}</div></div>
-          <div style="display:flex;gap:6px;">
-            <button class="btn btn-secondary" style="padding:5px 8px;font-size:11px;" onclick="toggleQuestStatus('${q.id}','${q.status === 'LIVE' ? 'ENDED' : 'LIVE'}')">${q.status === 'LIVE' ? 'End' : 'Go Live'}</button>
-            <button class="btn btn-coral" style="padding:5px 8px;font-size:11px;" onclick="deleteQuest('${q.id}')">Del</button>
+      let data;
+      try {
+        data = await api('/api/admin/overview');
+      } catch (e) {
+        showToast(e.message);
+        return;
+      }
+      document.getElementById('adminQuestList').innerHTML = state.quests.length ? state.quests.map(q => {
+        const status = statusOf(q);
+        return `
+        <div class="admin-item">
+          <div class="admin-item-main">
+            <strong>${esc(q.title)}</strong>
+            <div class="admin-item-meta"><span class="status-chip status-${status}">${status}</span> ${esc(q.brand || '')} · ${esc(formatReward(q))} · ${esc(participantsLabel(q))}</div>
+            ${capacityHTML(q, 'admin')}
+            <div class="admin-capacity-edit">
+              <label for="capInput-${esc(q.id)}">Participants needed</label>
+              <input id="capInput-${esc(q.id)}" data-capacity-for="${esc(q.id)}" type="number" min="1" step="1" inputmode="numeric" value="${capacityOf(q) ?? ''}" placeholder="No cap" aria-label="Participants needed for ${esc(q.title)}" />
+              <button class="btn btn-secondary btn-sm" onclick="updateQuestCapacity(${jsArg(q.id)})">Save Capacity</button>
+            </div>
           </div>
-        </div>
-      `).join('');
+          <div class="admin-actions">
+            <button class="btn ${status === 'LIVE' ? 'btn-secondary' : 'btn-lime'} btn-sm" onclick="toggleQuestStatus(${jsArg(q.id)},${jsArg(status === 'LIVE' ? 'ENDED' : 'LIVE')})">${status === 'LIVE' ? 'End Quest' : 'Go Live'}</button>
+            <button class="btn btn-coral btn-sm" onclick="deleteQuest(${jsArg(q.id)})">Delete</button>
+          </div>
+        </div>`;
+      }).join('') : emptyHTML('No quests yet', 'Publish your first campaign with the builder above.');
 
-      document.getElementById('adminQaList').innerHTML = (data.submissions || []).length ? data.submissions.map(s => `
-        <div class="task-row">
-          <div style="overflow:hidden;"><strong>${s.user_handle}</strong> (${s.status})<div style="font-size:12px;color:var(--muted);word-break:break-all;">${s.proof_url}</div></div>
-          ${s.status === 'PENDING' ? `
-            <div style="display:flex;gap:6px;">
-              <button class="btn btn-primary" style="padding:5px 8px;font-size:11px;" onclick="reviewSub('${s.id}','APPROVED')">Approve</button>
-              <button class="btn btn-coral" style="padding:5px 8px;font-size:11px;" onclick="reviewSub('${s.id}','REJECTED')">Reject</button>
+      const submissions = data.submissions || [];
+      document.getElementById('adminQaList').innerHTML = submissions.length ? submissions.map(s => {
+        const proofLink = safeUrl(s.proof_url);
+        const subStatus = String(s.status || '').toUpperCase();
+        return `
+        <div class="admin-item">
+          <div class="admin-item-main">
+            <strong>${esc(s.user_handle)}</strong>
+            <span class="status-chip ${subStatus === 'APPROVED' ? 'status-LIVE' : subStatus === 'REJECTED' ? 'status-UPCOMING' : 'status-ENDED'}">${esc(subStatus)}</span>
+            <div class="admin-item-meta">${proofLink
+              ? `<a class="proof-link" href="${esc(proofLink)}" target="_blank" rel="noopener noreferrer">${esc(s.proof_url)}</a>`
+              : `<span class="proof-text">${esc(s.proof_url)}</span>`}</div>
+            ${s.proof_note ? `<div class="admin-item-meta">Note: ${esc(s.proof_note)}</div>` : ''}
+          </div>
+          ${subStatus === 'PENDING' ? `
+            <div class="admin-actions">
+              <button class="btn btn-lime btn-sm" onclick="reviewSub(${jsArg(s.id)},'APPROVED')">✓ Approve</button>
+              <button class="btn btn-coral btn-sm" onclick="reviewSub(${jsArg(s.id)},'REJECTED')">✕ Reject</button>
             </div>
           ` : ''}
-        </div>
-      `).join('') : '<p style="font-size:13px;color:var(--muted);">No submissions yet.</p>';
+        </div>`;
+      }).join('') : emptyHTML('QA queue is clear', 'No submissions yet — new proof will land here for review.');
 
-      document.getElementById('adminBriefList').innerHTML = (data.briefs || []).length ? data.briefs.map(b => `
-        <div class="task-row">
-          <div><strong>${b.company}</strong> (${b.email})<div style="font-size:12px;color:var(--muted);">${b.package_type} • ${b.budget} • ${b.goal}</div></div>
+      const briefs = data.briefs || [];
+      document.getElementById('adminBriefList').innerHTML = briefs.length ? briefs.map(b => `
+        <div class="admin-item">
+          <div class="admin-item-main">
+            <strong>${esc(b.company)}</strong>
+            <div class="admin-item-meta">${esc(b.email)} · ${esc(b.sector || '')}</div>
+            <div class="admin-item-meta">${esc(b.package_type)} · ${esc(b.budget)} · ${esc(b.timeline || '')}</div>
+            <div class="admin-item-meta">${esc(b.goal)}</div>
+          </div>
         </div>
-      `).join('') : '<p style="font-size:13px;color:var(--muted);">No brand briefs yet.</p>';
+      `).join('') : emptyHTML('No brand briefs yet', 'Campaign requests from the brands page will appear here.');
     }
 
+    async function updateQuestCapacity(id) {
+      const input = [...document.querySelectorAll('[data-capacity-for]')]
+        .find(el => el.dataset.capacityFor === String(id));
+      const raw = input ? input.value.trim() : '';
+      const maxParticipants = raw === '' ? null : Number(raw);
+      if (maxParticipants !== null && (!Number.isInteger(maxParticipants) || maxParticipants <= 0)) {
+        return showToast('Participants needed must be a positive whole number, or blank to clear the cap.');
+      }
+      try {
+        await api(`/api/admin/quests/${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ max_participants: maxParticipants })
+        });
+        showToast(maxParticipants === null ? 'Participant cap cleared.' : `Capacity set to ${maxParticipants.toLocaleString()} participants.`);
+        await bootstrap();
+        loadAdminOverview();
+      } catch (e) {
+        showToast(e.message);
+      }
+    }
     async function toggleQuestStatus(id, status) {
-      await api(`/api/admin/quests/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) });
-      await bootstrap();
-      loadAdminOverview();
+      try {
+        await api(`/api/admin/quests/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ status }) });
+        showToast(status === 'LIVE' ? 'Quest is live.' : 'Quest ended.');
+        await bootstrap();
+        loadAdminOverview();
+      } catch (e) {
+        showToast(e.message);
+      }
     }
     async function deleteQuest(id) {
-      await api(`/api/admin/quests/${id}`, { method: 'DELETE' });
-      await bootstrap();
-      loadAdminOverview();
+      if (!window.confirm('Delete this quest permanently? This cannot be undone.')) return;
+      try {
+        await api(`/api/admin/quests/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        showToast('Quest deleted.');
+        await bootstrap();
+        loadAdminOverview();
+      } catch (e) {
+        showToast(e.message);
+      }
     }
     async function reviewSub(id, status) {
-      await api(`/api/admin/submissions/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) });
-      showToast(`Submission ${status.toLowerCase()}.`);
-      await bootstrap();
-      loadAdminOverview();
+      try {
+        await api(`/api/admin/submissions/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ status }) });
+        showToast(`Submission ${status.toLowerCase()}.`);
+        await bootstrap();
+        loadAdminOverview();
+      } catch (e) {
+        showToast(e.message);
+      }
     }
 
+    setupCarousel();
     bootstrap();
   </script>
 </body>

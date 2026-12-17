@@ -253,6 +253,72 @@ function parseRewardXpPerParticipant(value, prizeXp, maxParticipants) {
   return { ok: true, value: num };
 }
 
+
+// ---------- Feature pack helpers: quest editing, images ----------
+function cleanText(value, max = 500) {
+  return String(value ?? '').trim().slice(0, max);
+}
+function cleanHighlights(value) {
+  if (!Array.isArray(value)) return null;
+  return value.map(v => cleanText(v, 160)).filter(Boolean).slice(0, 12);
+}
+function cleanTasks(value) {
+  if (!Array.isArray(value)) return null;
+  const tasks = [];
+  const seen = new Set();
+  for (const raw of value.slice(0, 40)) {
+    if (!raw || typeof raw !== 'object') continue;
+    const title = cleanText(raw.title, 200);
+    if (!title) continue;
+    let id = cleanText(raw.id, 80).replace(/[^a-zA-Z0-9_-]/g, '_');
+    if (!id || seen.has(id)) id = `t_${Date.now().toString(36)}_${tasks.length}`;
+    seen.add(id);
+    const urlRaw = cleanText(raw.url, 1000);
+    let url = '';
+    if (urlRaw.startsWith('#')) url = urlRaw.slice(0, 60);
+    else {
+      try {
+        const u = new URL(urlRaw);
+        if (u.protocol === 'http:' || u.protocol === 'https:') url = u.href;
+      } catch { url = ''; }
+    }
+    const xpNum = Number(raw.xp || 0);
+    const task = {
+      id,
+      title,
+      platform: cleanText(raw.platform || raw.type || 'Task', 80),
+      type: cleanText(raw.type || 'task', 60),
+      verifyMode: cleanText(raw.verifyMode || 'Scout QA', 80),
+      url,
+      xp: Number.isFinite(xpNum) && xpNum >= 0 ? Math.floor(xpNum) : 0
+    };
+    const keyword = cleanText(raw.keyword, 80);
+    if (keyword) task.keyword = keyword;
+    tasks.push(task);
+  }
+  return tasks;
+}
+function tasksFingerprint(tasks) {
+  return JSON.stringify((Array.isArray(tasks) ? tasks : []).map(t => ({
+    id: t.id || '', title: t.title || '', platform: t.platform || '', type: t.type || '',
+    verifyMode: t.verifyMode || '', url: t.url || '', xp: Number(t.xp || 0), keyword: t.keyword || ''
+  })));
+}
+function parseDataImage(value, maxBytes) {
+  if (value === undefined || value === null || value === '') return { ok: true, value: null };
+  const text = String(value);
+  const m = text.match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=\s]+)$/);
+  if (!m) return { ok: false, value: null };
+  const b64 = m[2].replace(/\s/g, '');
+  const bytes = Math.floor((b64.length * 3) / 4);
+  if (bytes > maxBytes) return { ok: false, value: null };
+  return { ok: true, value: `data:image/${m[1]};base64,${b64}` };
+}
+function questVersionOf(quest) {
+  const v = Number(quest?.tasks_version || 1);
+  return Number.isInteger(v) && v > 0 ? v : 1;
+}
+
 // ---------- Storage Layer (Postgres or Local JSON Fallback) ----------
 const usePg = Boolean(process.env.DATABASE_URL);
 let pool = null;
@@ -303,6 +369,20 @@ function loadLocalDb() {
       changed = true;
     }
   }
+  for (const quest of db.quests || []) {
+    if (!Number.isInteger(Number(quest.tasks_version)) || Number(quest.tasks_version) < 1) {
+      quest.tasks_version = 1; changed = true;
+    }
+  }
+  for (const sub of db.submissions || []) {
+    if (!Number.isInteger(Number(sub.quest_version)) || Number(sub.quest_version) < 1) {
+      sub.quest_version = 1; changed = true;
+    }
+    if (sub.proof_image === undefined) { sub.proof_image = null; changed = true; }
+  }
+  for (const user of db.users || []) {
+    if (user.avatar_url === undefined) { user.avatar_url = null; changed = true; }
+  }
   if (!Array.isArray(db.alpha_upvotes)) { db.alpha_upvotes = []; changed = true; }
   if (!Array.isArray(db.password_reset_tokens)) { db.password_reset_tokens = []; changed = true; }
   if (changed) fs.writeFileSync(DATA_FILE, JSON.stringify(db, null, 2));
@@ -331,8 +411,8 @@ async function initDb() {
   if (rows[0].count === 0) {
     for (const q of SEED_QUESTS) {
       await pool.query(
-        `INSERT INTO quests (id, title, brand, sector, status, prize_usd, prize_xp, participants, max_participants, reward_usd_per_participant, reward_xp_per_participant, approved_count, duration, nda_protected, accent, summary, highlights, tasks)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) ON CONFLICT (id) DO NOTHING`,
+        `INSERT INTO quests (id, title, brand, sector, status, prize_usd, prize_xp, participants, max_participants, reward_usd_per_participant, reward_xp_per_participant, approved_count, duration, nda_protected, accent, summary, highlights, tasks, tasks_version)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,1) ON CONFLICT (id) DO NOTHING`,
         [q.id, q.title, q.brand, q.sector, q.status, q.prize_usd, q.prize_xp, q.participants, q.max_participants ?? null, q.reward_usd_per_participant ?? 0, q.reward_xp_per_participant ?? 0, q.approved_count, q.duration, q.nda_protected, q.accent, q.summary, JSON.stringify(q.highlights), JSON.stringify(q.tasks)]
       );
     }
@@ -354,7 +434,7 @@ app.use(helmet({
   contentSecurityPolicy: false
 }));
 app.use(cors({ origin: true, credentials: true }));
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({ limit: '2mb' }));
 app.use(cookieParser());
 
 // Serverless (Vercel): make sure the database schema and seeds are ready before any request.
@@ -649,7 +729,7 @@ app.post('/api/auth/register', authLimiter, async (req, res) => {
     try {
       const { rows } = await pool.query(
         `INSERT INTO users (email, password_hash, display_name, handle) VALUES ($1,$2,$3,$4)
-         RETURNING id, email, display_name, handle, bio, xp, earned_usd, trust_tier, wallets, socials`,
+         RETURNING id, email, display_name, handle, bio, xp, earned_usd, trust_tier, wallets, socials, avatar_url`,
         [email, passwordHash, displayName, handle]
       );
       const user = rows[0];
@@ -676,6 +756,7 @@ app.post('/api/auth/register', authLimiter, async (req, res) => {
       trust_tier: 1,
       wallets: { baseUsdc: '', solana: '', fiatRail: '' },
       socials: { x: '', telegram: '', discord: '', whatsapp: '' },
+      avatar_url: null,
       created_at: new Date().toISOString()
     };
     db.users.push(user);
@@ -791,33 +872,47 @@ app.post('/api/auth/logout', (req, res) => {
 
 app.get('/api/auth/me', async (req, res) => {
   const session = getOptionalUser(req);
-  if (!session) return res.json({ user: null });
+  if (!session) return res.json({ user: null, my_submissions: [] });
   if (usePg) {
     const { rows } = await pool.query(
-      'SELECT id, email, display_name, handle, bio, xp, earned_usd, trust_tier, wallets, socials FROM users WHERE id = $1',
+      'SELECT id, email, display_name, handle, bio, xp, earned_usd, trust_tier, wallets, socials, avatar_url FROM users WHERE id = $1',
       [session.id]
     );
-    return res.json({ user: rows[0] || null });
+    const subs = rows[0] ? await pool.query(
+      `SELECT quest_id, status, quest_version, created_at FROM submissions
+       WHERE lower(user_handle) = lower($1) ORDER BY created_at DESC`,
+      [session.handle]
+    ) : { rows: [] };
+    return res.json({ user: rows[0] || null, my_submissions: subs.rows });
   }
   const db = loadLocalDb();
   const user = db.users.find(u => u.id === session.id);
-  if (!user) return res.json({ user: null });
+  if (!user) return res.json({ user: null, my_submissions: [] });
   const { password_hash, ...safeUser } = user;
-  res.json({ user: safeUser });
+  const my_submissions = (db.submissions || [])
+    .filter(x => String(x.user_handle || '').toLowerCase() === String(session.handle).toLowerCase())
+    .map(x => ({ quest_id: x.quest_id, status: x.status, quest_version: Number(x.quest_version || 1), created_at: x.created_at }));
+  res.json({ user: safeUser, my_submissions });
 });
 
 app.patch('/api/auth/profile', async (req, res) => {
   const session = getOptionalUser(req);
   if (!session) return res.status(401).json({ error: 'Sign in required' });
   const { display_name, bio, wallets, socials } = req.body;
+  const hasAvatar = Object.prototype.hasOwnProperty.call(req.body, 'avatar_url');
+  const avatar = hasAvatar ? parseDataImage(req.body.avatar_url, 200 * 1024) : null;
+  if (hasAvatar && req.body.avatar_url && !avatar.ok) {
+    return res.status(400).json({ error: 'Profile picture must be a JPEG, PNG or WebP image under 200KB.' });
+  }
 
   if (usePg) {
     const { rows } = await pool.query(
       `UPDATE users SET display_name = COALESCE($1, display_name), bio = COALESCE($2, bio),
-       wallets = COALESCE($3, wallets), socials = COALESCE($4, socials)
+       wallets = COALESCE($3, wallets), socials = COALESCE($4, socials),
+       avatar_url = CASE WHEN $6 THEN $7 ELSE avatar_url END
        WHERE id = $5
-       RETURNING id, email, display_name, handle, bio, xp, earned_usd, trust_tier, wallets, socials`,
-      [display_name, bio, wallets ? JSON.stringify(wallets) : null, socials ? JSON.stringify(socials) : null, session.id]
+       RETURNING id, email, display_name, handle, bio, xp, earned_usd, trust_tier, wallets, socials, avatar_url`,
+      [display_name, bio, wallets ? JSON.stringify(wallets) : null, socials ? JSON.stringify(socials) : null, session.id, hasAvatar, hasAvatar ? avatar.value : null]
     );
     return res.json({ user: rows[0] });
   }
@@ -828,6 +923,7 @@ app.patch('/api/auth/profile', async (req, res) => {
   if (bio !== undefined) user.bio = bio;
   if (wallets) user.wallets = { ...user.wallets, ...wallets };
   if (socials) user.socials = { ...user.socials, ...socials };
+  if (hasAvatar) user.avatar_url = avatar.value;
   saveLocalDb(db);
   const { password_hash, ...safeUser } = user;
   res.json({ user: safeUser });
@@ -835,11 +931,27 @@ app.patch('/api/auth/profile', async (req, res) => {
 
 // ---------- Quests Routes ----------
 app.get('/api/quests', async (req, res) => {
+  const session = getOptionalUser(req);
   if (usePg) {
     const { rows } = await pool.query('SELECT * FROM quests ORDER BY created_at DESC');
-    return res.json({ quests: rows });
+    let my_submissions = [];
+    if (session) {
+      const subs = await pool.query(
+        `SELECT quest_id, status, quest_version, created_at FROM submissions
+         WHERE lower(user_handle) = lower($1) ORDER BY created_at DESC`,
+        [session.handle]
+      );
+      my_submissions = subs.rows;
+    }
+    return res.json({ quests: rows, my_submissions });
   }
-  res.json({ quests: loadLocalDb().quests });
+  const db = loadLocalDb();
+  const my_submissions = session
+    ? (db.submissions || [])
+        .filter(x => String(x.user_handle || '').toLowerCase() === String(session.handle).toLowerCase())
+        .map(x => ({ quest_id: x.quest_id, status: x.status, quest_version: Number(x.quest_version || 1), created_at: x.created_at }))
+    : [];
+  res.json({ quests: db.quests, my_submissions });
 });
 
 app.post('/api/admin/quests', requireAdmin, async (req, res) => {
@@ -872,17 +984,18 @@ app.post('/api/admin/quests', requireAdmin, async (req, res) => {
     approved_count: Number(q.approved_count || 0),
     duration: String(q.duration || '7 Days'),
     nda_protected: Boolean(q.nda_protected),
-    accent: String(q.accent || '#38BDF8'),
+    accent: /^#[0-9a-fA-F]{6}$/.test(String(q.accent || '')) ? String(q.accent) : '#38BDF8',
     summary: String(q.summary || ''),
-    highlights: Array.isArray(q.highlights) ? q.highlights : [],
-    tasks: Array.isArray(q.tasks) ? q.tasks : []
+    highlights: cleanHighlights(q.highlights) || [],
+    tasks: cleanTasks(q.tasks) || [],
+    tasks_version: 1
   };
 
   if (usePg) {
     await pool.query(
-      `INSERT INTO quests (id, title, brand, sector, status, prize_usd, prize_xp, participants, max_participants, reward_usd_per_participant, reward_xp_per_participant, approved_count, duration, nda_protected, accent, summary, highlights, tasks)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)`,
-      [quest.id, quest.title, quest.brand, quest.sector, quest.status, quest.prize_usd, quest.prize_xp, quest.participants, quest.max_participants, quest.reward_usd_per_participant, quest.reward_xp_per_participant, quest.approved_count, quest.duration, quest.nda_protected, quest.accent, quest.summary, JSON.stringify(quest.highlights), JSON.stringify(quest.tasks)]
+      `INSERT INTO quests (id, title, brand, sector, status, prize_usd, prize_xp, participants, max_participants, reward_usd_per_participant, reward_xp_per_participant, approved_count, duration, nda_protected, accent, summary, highlights, tasks, tasks_version)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)`,
+      [quest.id, quest.title, quest.brand, quest.sector, quest.status, quest.prize_usd, quest.prize_xp, quest.participants, quest.max_participants, quest.reward_usd_per_participant, quest.reward_xp_per_participant, quest.approved_count, quest.duration, quest.nda_protected, quest.accent, quest.summary, JSON.stringify(quest.highlights), JSON.stringify(quest.tasks), quest.tasks_version]
     );
   } else {
     const db = loadLocalDb();
@@ -894,50 +1007,114 @@ app.post('/api/admin/quests', requireAdmin, async (req, res) => {
 
 app.patch('/api/admin/quests/:id', requireAdmin, async (req, res) => {
   const { id } = req.params;
-  const { status } = req.body;
-  const hasCapacity = Object.prototype.hasOwnProperty.call(req.body, 'max_participants');
-  const capacity = hasCapacity ? parseMaxParticipants(req.body.max_participants) : null;
-  if (hasCapacity && !capacity.ok) {
-    return res.status(400).json({ error: 'Participants needed (max_participants) must be a positive whole number, or empty to clear the cap.' });
-  }
-  const hasReward = Object.prototype.hasOwnProperty.call(req.body, 'reward_usd_per_participant');
-  const rewardPatch = hasReward ? parseRewardPerParticipant(req.body.reward_usd_per_participant, 0, null) : null;
-  if (hasReward && (req.body.reward_usd_per_participant === '' || req.body.reward_usd_per_participant === null || !rewardPatch.ok)) {
-    return res.status(400).json({ error: 'Reward $ per approved participant must be 0 or more.' });
-  }
-  const hasRewardXp = Object.prototype.hasOwnProperty.call(req.body, 'reward_xp_per_participant');
-  const rewardXpPatch = hasRewardXp ? parseRewardXpPerParticipant(req.body.reward_xp_per_participant, 0, null) : null;
-  if (hasRewardXp && (req.body.reward_xp_per_participant === '' || req.body.reward_xp_per_participant === null || !rewardXpPatch.ok)) {
-    return res.status(400).json({ error: 'Reward XP per approved participant must be a whole number, 0 or more.' });
-  }
-  if (status !== undefined && !['LIVE', 'ENDED', 'UPCOMING'].includes(status)) {
+  const body = req.body || {};
+  const has = (k) => Object.prototype.hasOwnProperty.call(body, k);
+
+  if (has('status') && !['LIVE', 'ENDED', 'UPCOMING'].includes(body.status)) {
     return res.status(400).json({ error: 'Status must be LIVE, ENDED or UPCOMING.' });
   }
+  let capacity = null;
+  if (has('max_participants')) {
+    capacity = parseMaxParticipants(body.max_participants);
+    if (!capacity.ok) return res.status(400).json({ error: 'Participants needed (max_participants) must be a positive whole number, or empty to clear the cap.' });
+  }
+  let reward = null;
+  if (has('reward_usd_per_participant')) {
+    if (body.reward_usd_per_participant === '' || body.reward_usd_per_participant === null) {
+      return res.status(400).json({ error: 'Reward $ per approved participant must be 0 or more.' });
+    }
+    reward = parseRewardPerParticipant(body.reward_usd_per_participant, 0, null);
+    if (!reward.ok) return res.status(400).json({ error: 'Reward $ per approved participant must be 0 or more.' });
+  }
+  let rewardXp = null;
+  if (has('reward_xp_per_participant')) {
+    if (body.reward_xp_per_participant === '' || body.reward_xp_per_participant === null) {
+      return res.status(400).json({ error: 'Reward XP per approved participant must be a whole number, 0 or more.' });
+    }
+    rewardXp = parseRewardXpPerParticipant(body.reward_xp_per_participant, 0, null);
+    if (!rewardXp.ok) return res.status(400).json({ error: 'Reward XP per approved participant must be a whole number, 0 or more.' });
+  }
+  for (const k of ['prize_usd', 'prize_xp']) {
+    if (has(k)) {
+      const n = Number(body[k]);
+      if (!Number.isFinite(n) || n < 0) return res.status(400).json({ error: `${k} must be 0 or more.` });
+    }
+  }
+  if (has('title') && !cleanText(body.title, 200)) {
+    return res.status(400).json({ error: 'Campaign title cannot be empty.' });
+  }
+  let highlights = null;
+  if (has('highlights')) {
+    highlights = cleanHighlights(body.highlights);
+    if (!highlights) return res.status(400).json({ error: 'Highlights must be a list of text lines.' });
+  }
+  let tasks = null;
+  if (has('tasks')) {
+    tasks = cleanTasks(body.tasks);
+    if (!tasks) return res.status(400).json({ error: 'Tasks must be a list.' });
+  }
+  if (has('accent') && body.accent && !/^#[0-9a-fA-F]{6}$/.test(String(body.accent))) {
+    return res.status(400).json({ error: 'Accent must be a hex colour like #38BDF8.' });
+  }
+
+  // Build the patch from an allow-list; tasks_version bumps ONLY if tasks change.
+  const applyPatch = (current) => {
+    const next = { ...current };
+    if (has('title')) next.title = cleanText(body.title, 200);
+    if (has('brand')) next.brand = cleanText(body.brand, 120) || next.brand;
+    if (has('sector')) next.sector = cleanText(body.sector, 80) || next.sector;
+    if (has('status')) next.status = body.status;
+    if (has('summary')) next.summary = cleanText(body.summary, 2000);
+    if (has('duration')) next.duration = cleanText(body.duration, 60) || next.duration;
+    if (has('prize_usd')) next.prize_usd = Math.round(Number(body.prize_usd) * 100) / 100;
+    if (has('prize_xp')) next.prize_xp = Math.floor(Number(body.prize_xp));
+    if (has('max_participants')) next.max_participants = capacity.value;
+    if (has('reward_usd_per_participant')) next.reward_usd_per_participant = reward.value;
+    if (has('reward_xp_per_participant')) next.reward_xp_per_participant = rewardXp.value;
+    if (has('nda_protected')) next.nda_protected = Boolean(body.nda_protected);
+    if (has('accent') && body.accent) next.accent = String(body.accent);
+    if (has('highlights')) next.highlights = highlights;
+    let versionBumped = false;
+    if (has('tasks')) {
+      const currentTasks = Array.isArray(current.tasks) ? current.tasks : [];
+      if (tasksFingerprint(tasks) !== tasksFingerprint(currentTasks)) {
+        next.tasks = tasks;
+        next.tasks_version = questVersionOf(current) + 1;
+        versionBumped = true;
+      } else {
+        next.tasks = currentTasks;
+        next.tasks_version = questVersionOf(current);
+      }
+    }
+    return { next, versionBumped };
+  };
+
   if (usePg) {
+    const cur = await pool.query('SELECT * FROM quests WHERE id = $1', [id]);
+    if (!cur.rows[0]) return res.status(404).json({ error: 'Quest not found.' });
+    const { next, versionBumped } = applyPatch(cur.rows[0]);
     const { rows } = await pool.query(
-      `UPDATE quests
-       SET status = COALESCE($1, status),
-           max_participants = CASE WHEN $3 THEN $2 ELSE max_participants END,
-           reward_usd_per_participant = CASE WHEN $6 THEN $5 ELSE reward_usd_per_participant END,
-           reward_xp_per_participant = CASE WHEN $8 THEN $7 ELSE reward_xp_per_participant END
-       WHERE id = $4
-       RETURNING *`,
-      [status ?? null, hasCapacity ? capacity.value : null, hasCapacity, id,
-       hasReward ? rewardPatch.value : null, hasReward,
-       hasRewardXp ? rewardXpPatch.value : null, hasRewardXp]
+      `UPDATE quests SET title=$1, brand=$2, sector=$3, status=$4, summary=$5, duration=$6,
+         prize_usd=$7, prize_xp=$8, max_participants=$9, reward_usd_per_participant=$10,
+         reward_xp_per_participant=$11, nda_protected=$12, accent=$13, highlights=$14,
+         tasks=$15, tasks_version=$16
+       WHERE id=$17 RETURNING *`,
+      [next.title, next.brand, next.sector, next.status, next.summary, next.duration,
+       next.prize_usd, next.prize_xp, next.max_participants ?? null,
+       next.reward_usd_per_participant ?? 0, next.reward_xp_per_participant ?? 0,
+       Boolean(next.nda_protected), next.accent || '#38BDF8',
+       JSON.stringify(next.highlights || []), JSON.stringify(next.tasks || []),
+       questVersionOf(next), id]
     );
-    if (!rows[0]) return res.status(404).json({ error: 'Quest not found.' });
-    return res.json({ ok: true, quest: rows[0] });
+    return res.json({ ok: true, quest: rows[0], tasks_version: questVersionOf(rows[0]), version_bumped: versionBumped });
   }
   const db = loadLocalDb();
   const target = db.quests.find(q => q.id === id);
   if (!target) return res.status(404).json({ error: 'Quest not found.' });
-  if (status) target.status = status;
-  if (hasCapacity) target.max_participants = capacity.value;
-  if (hasReward) target.reward_usd_per_participant = rewardPatch.value;
-  if (hasRewardXp) target.reward_xp_per_participant = rewardXpPatch.value;
+  const { next, versionBumped } = applyPatch(target);
+  Object.assign(target, next);
   saveLocalDb(db);
-  res.json({ ok: true, quest: target });
+  res.json({ ok: true, quest: target, tasks_version: questVersionOf(target), version_bumped: versionBumped });
 });
 
 app.delete('/api/admin/quests/:id', requireAdmin, async (req, res) => {
@@ -959,80 +1136,101 @@ app.post('/api/submissions', submissionLimiter, async (req, res) => {
   if (!(await guardSpam(req, res, 'submission'))) return;
   const { quest_id, proof_url, proof_note, completed_task_ids } = req.body;
   if (!quest_id) return res.status(400).json({ error: 'Campaign is required.' });
-  if (!String(proof_url || '').trim()) return res.status(400).json({ error: 'Enter a proof link first.' });
+  const proofImage = parseDataImage(req.body.proof_image, 700 * 1024);
+  if (req.body.proof_image && !proofImage.ok) {
+    return res.status(400).json({ error: 'Screenshot must be a JPEG, PNG or WebP image under 700KB.' });
+  }
+  if (!String(proof_url || '').trim() && !proofImage.value) {
+    return res.status(400).json({ error: 'Enter a proof link or upload a screenshot first.' });
+  }
 
-  const entry = {
+  const makeEntry = (questVersion) => ({
     id: crypto.randomUUID(),
     quest_id,
     user_id: session.id,
     user_handle: session.handle,
     proof_url: String(proof_url || '').trim(),
     proof_note: String(proof_note || '').trim(),
-    completed_task_ids: Array.isArray(completed_task_ids) ? completed_task_ids : [],
+    proof_image: proofImage.value,
+    completed_task_ids: Array.isArray(completed_task_ids) ? completed_task_ids.slice(0, 40) : [],
     status: 'PENDING',
     rewarded: false,
+    quest_version: questVersion,
     created_at: new Date().toISOString()
-  };
+  });
+  const dupError = (status) => status === 'APPROVED'
+    ? 'You already completed this quest. New tasks will reopen it for you.'
+    : 'You already have a submission in review for this quest. Scout QA will update you soon.';
 
   if (usePg) {
+    const qRes = await pool.query('SELECT * FROM quests WHERE id = $1', [quest_id]);
+    const quest = qRes.rows[0];
+    if (!quest) return res.status(404).json({ error: 'Quest not found.' });
+    const version = questVersionOf(quest);
     const dup = await pool.query(
       `SELECT id, status FROM submissions
-       WHERE quest_id = $1 AND lower(user_handle) = lower($2) AND status IN ('PENDING', 'APPROVED')
+       WHERE quest_id = $1 AND lower(user_handle) = lower($2)
+         AND status IN ('PENDING', 'APPROVED') AND COALESCE(quest_version, 1) >= $3
        LIMIT 1`,
+      [quest_id, session.handle, version]
+    );
+    if (dup.rows[0]) return res.status(409).json({ error: dupError(dup.rows[0].status) });
+    const prior = await pool.query(
+      `SELECT id FROM submissions WHERE quest_id = $1 AND lower(user_handle) = lower($2) LIMIT 1`,
       [quest_id, session.handle]
     );
-    if (dup.rows[0]) {
-      return res.status(409).json({
-        error: dup.rows[0].status === 'APPROVED'
-          ? 'You already have an approved submission for this sprint.'
-          : 'You already have a submission in review for this sprint. Scout QA will update you soon.'
-      });
-    }
-    // Claim a spot atomically: only increment while under capacity, so two
-    // simultaneous submissions cannot both take the last spot.
-    const claim = await pool.query(
-      `UPDATE quests SET participants = participants + 1
-       WHERE id = $1 AND (max_participants IS NULL OR participants < max_participants)
-       RETURNING id`,
-      [quest_id]
-    );
-    if (!claim.rows[0]) {
-      const { rows } = await pool.query('SELECT id FROM quests WHERE id = $1', [quest_id]);
-      if (!rows[0]) return res.status(404).json({ error: 'Quest not found.' });
-      return res.status(409).json({ error: 'This sprint is full — all participant spots have been taken.' });
+    const returning = Boolean(prior.rows[0]);
+    const entry = makeEntry(version);
+    if (!returning) {
+      // Claim a spot atomically; returning participants already hold a spot,
+      // so a full sprint never blocks them from new-task submissions.
+      const claim = await pool.query(
+        `UPDATE quests SET participants = participants + 1
+         WHERE id = $1 AND (max_participants IS NULL OR participants < max_participants)
+         RETURNING id`,
+        [quest_id]
+      );
+      if (!claim.rows[0]) {
+        return res.status(409).json({ error: 'This sprint is full — all participant spots have been taken.' });
+      }
     }
     try {
       await pool.query(
-        `INSERT INTO submissions (id, quest_id, user_handle, proof_url, proof_note, completed_task_ids) VALUES ($1,$2,$3,$4,$5,$6)`,
-        [entry.id, entry.quest_id, entry.user_handle, entry.proof_url, entry.proof_note, JSON.stringify(entry.completed_task_ids)]
+        `INSERT INTO submissions (id, quest_id, user_handle, proof_url, proof_note, completed_task_ids, quest_version, proof_image)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+        [entry.id, entry.quest_id, entry.user_handle, entry.proof_url, entry.proof_note,
+         JSON.stringify(entry.completed_task_ids), entry.quest_version, entry.proof_image]
       );
     } catch (err) {
-      await pool.query('UPDATE quests SET participants = GREATEST(participants - 1, 0) WHERE id = $1', [quest_id]);
+      if (!returning) {
+        await pool.query('UPDATE quests SET participants = GREATEST(participants - 1, 0) WHERE id = $1', [quest_id]);
+      }
       throw err;
     }
-  } else {
-    const db = loadLocalDb();
-    const q = db.quests.find(x => x.id === quest_id);
-    if (!q) return res.status(404).json({ error: 'Quest not found.' });
-    const dup = db.submissions.find(x =>
-      x.quest_id === quest_id &&
-      String(x.user_handle || '').toLowerCase() === String(session.handle).toLowerCase() &&
-      ['PENDING', 'APPROVED'].includes(String(x.status || '').toUpperCase())
-    );
-    if (dup) {
-      return res.status(409).json({
-        error: String(dup.status).toUpperCase() === 'APPROVED'
-          ? 'You already have an approved submission for this sprint.'
-          : 'You already have a submission in review for this sprint. Scout QA will update you soon.'
-      });
-    }
-    if (questIsFull(q)) {
-      return res.status(409).json({ error: 'This sprint is full — all participant spots have been taken.' });
-    }
-    db.submissions.unshift(entry);
-    q.participants = Number(q.participants || 0) + 1;
-    saveLocalDb(db);
+    return res.status(201).json({ submission: entry });
   }
+
+  const db = loadLocalDb();
+  const q = db.quests.find(x => x.id === quest_id);
+  if (!q) return res.status(404).json({ error: 'Quest not found.' });
+  const version = questVersionOf(q);
+  const mine = (db.submissions || []).filter(x =>
+    x.quest_id === quest_id &&
+    String(x.user_handle || '').toLowerCase() === String(session.handle).toLowerCase()
+  );
+  const dup = mine.find(x =>
+    ['PENDING', 'APPROVED'].includes(String(x.status || '').toUpperCase()) &&
+    Number(x.quest_version || 1) >= version
+  );
+  if (dup) return res.status(409).json({ error: dupError(String(dup.status).toUpperCase()) });
+  const returning = mine.length > 0;
+  if (!returning && questIsFull(q)) {
+    return res.status(409).json({ error: 'This sprint is full — all participant spots have been taken.' });
+  }
+  const entry = makeEntry(version);
+  db.submissions.unshift(entry);
+  if (!returning) q.participants = Number(q.participants || 0) + 1;
+  saveLocalDb(db);
   res.status(201).json({ submission: entry });
 });
 
@@ -1076,7 +1274,7 @@ async function loadAdminDataset() {
   if (usePg) {
     const [users, quests, submissions] = await Promise.all([
       pool.query(
-        `SELECT id, email, display_name, handle, bio, xp, earned_usd, trust_tier, wallets, socials, created_at
+        `SELECT id, email, display_name, handle, bio, xp, earned_usd, trust_tier, wallets, socials, avatar_url, created_at
          FROM users ORDER BY created_at ASC`
       ),
       pool.query(
@@ -1084,7 +1282,7 @@ async function loadAdminDataset() {
          FROM quests ORDER BY created_at DESC`
       ),
       pool.query(
-        `SELECT id, quest_id, user_handle, proof_url, proof_note, completed_task_ids, status, rewarded, created_at
+        `SELECT id, quest_id, user_handle, proof_url, proof_note, completed_task_ids, status, rewarded, quest_version, (proof_image IS NOT NULL) AS has_proof_image, created_at
          FROM submissions ORDER BY created_at ASC`
       )
     ]);
@@ -1097,10 +1295,12 @@ async function loadAdminDataset() {
       id: u.id, email: u.email, display_name: u.display_name, handle: u.handle,
       bio: u.bio || '', xp: u.xp || 0, earned_usd: u.earned_usd || 0,
       trust_tier: u.trust_tier ?? 1, wallets: safeJsonObject(u.wallets),
-      socials: safeJsonObject(u.socials), created_at: u.created_at || null
+      socials: safeJsonObject(u.socials), avatar_url: u.avatar_url || null, created_at: u.created_at || null
     })),
     quests: db.quests || [],
-    submissions: db.submissions || []
+    submissions: (db.submissions || []).map(({ proof_image, ...rest }) => ({
+      ...rest, has_proof_image: Boolean(proof_image)
+    }))
   };
 }
 
@@ -1135,6 +1335,7 @@ function adminUserPayload(user, stats) {
     trust_tier: user.trust_tier ?? 1,
     wallets: safeJsonObject(user.wallets),
     socials: safeJsonObject(user.socials),
+    avatar_url: user.avatar_url || null,
     created_at: user.created_at || null,
     wallet_status: walletStatusOf(user),
     submissions_total: s ? s.total : 0,
@@ -1205,7 +1406,7 @@ const CAMPAIGN_EXPORT_HEADERS = [
   'x', 'telegram', 'discord', 'whatsapp',
   'user_xp', 'user_earned_usd', 'trust_tier', 'wallet_status',
   'submission_status', 'latest_submission_status', 'submission_count',
-  'proof_urls', 'proof_notes', 'completed_task_ids',
+  'proof_urls', 'proof_notes', 'completed_task_ids', 'proof_image',
   'first_submission_date', 'last_submission_date'
 ];
 
@@ -1256,6 +1457,7 @@ function campaignParticipantRows(quest, users, submissions, approvedOnly) {
       user ? (user.trust_tier ?? 1) : '', walletStatusOf(user),
       bestStatus, String(latest.status || 'PENDING').toUpperCase(), subs.length,
       proofUrls.join(' | '), proofNotes.join(' | '), taskIds.join(' | '),
+      subs.some(x => x.has_proof_image || x.proof_image) ? 'yes' : 'no',
       dates[0] ? new Date(dates[0]).toISOString() : '',
       dates[dates.length - 1] ? new Date(dates[dates.length - 1]).toISOString() : ''
     ]);
@@ -1405,11 +1607,12 @@ app.get('/api/alpha', async (req, res) => {
   const session = getOptionalUser(req);
   if (usePg) {
     const { rows } = await pool.query(
-      `SELECT p.*,
+      `SELECT p.*, u.avatar_url AS author_avatar_url,
               CASE WHEN $1::uuid IS NULL THEN FALSE
                    ELSE EXISTS (SELECT 1 FROM alpha_upvotes u WHERE u.alpha_post_id = p.id AND u.user_id = $1)
               END AS upvoted_by_me
-       FROM alpha_posts p ORDER BY p.created_at DESC LIMIT 50`,
+       FROM alpha_posts p LEFT JOIN users u ON lower(u.handle) = lower(p.author_handle)
+       ORDER BY p.created_at DESC LIMIT 50`,
       [session?.id || null]
     );
     return res.json({ posts: rows });
@@ -1420,7 +1623,12 @@ app.get('/api/alpha', async (req, res) => {
       .filter(u => session && String(u.user_id) === String(session.id))
       .map(u => String(u.alpha_post_id))
   );
-  res.json({ posts: db.alpha_posts.map(a => ({ ...a, upvoted_by_me: mine.has(String(a.id)) })) });
+  const avatarByHandle = new Map((db.users || []).map(u => [String(u.handle || '').toLowerCase(), u.avatar_url || null]));
+  res.json({ posts: db.alpha_posts.map(a => ({
+    ...a,
+    author_avatar_url: avatarByHandle.get(String(a.author_handle || '').toLowerCase()) || null,
+    upvoted_by_me: mine.has(String(a.id))
+  })) });
 });
 
 app.post('/api/alpha', alphaLimiter, async (req, res) => {

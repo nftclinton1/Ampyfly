@@ -448,13 +448,20 @@ app.use(express.json({ limit: '2mb' }));
 app.use(cookieParser());
 
 // Serverless (Vercel): make sure the database schema and seeds are ready before any request.
-const dbReady = initDb().catch((err) => {
-  console.error('[AMPYFLY] Database init failed:', err.message);
-  throw err;
-});
+let dbReady = null;
+function ensureDb() {
+  if (!dbReady) {
+    dbReady = initDb().catch((err) => {
+      console.error('[AMPYFLY] Database init failed:', err.message);
+      dbReady = null; // allow the next request to retry (transient Neon resets)
+      throw err;
+    });
+  }
+  return dbReady;
+}
 app.use(async (req, res, next) => {
   try {
-    await dbReady;
+    await ensureDb();
     next();
   } catch (err) {
     res.status(500).json({ error: 'Database unavailable. Check DATABASE_URL.' });

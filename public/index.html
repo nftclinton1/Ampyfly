@@ -919,6 +919,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
             </select></div>
           <div class="field"><label for="socUrl">Project URL</label><input id="socUrl" placeholder="https://x.com/project" inputmode="url" /></div>
         </div>
+        <label class="check-row" style="display:flex;gap:8px;align-items:center;margin:0 0 12px;"><input type="checkbox" id="socScreenshot" /> 📸 Screenshot Proof — user must upload a screenshot for this task</label>
         <button type="button" class="btn btn-primary" onclick="addSocialAutoTask()">YES — Add Follow &amp; Verify Task</button>
       </div>
 
@@ -938,6 +939,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
               <option value="quiz">Auto-Graded Knowledge Quiz</option>
               <option value="secret_keyword">Secret Keyword Gate</option>
               <option value="ugc_proof">UGC Video / Thread Submission</option>
+              <option value="screenshot_proof">📸 Screenshot Proof (user must upload a screenshot)</option>
               <option value="onchain_check">On-Chain Wallet Verification</option>
             </select></div>
           <div class="field"><label for="modTitle">Task Label</label><input id="modTitle" placeholder="e.g. Reach Level 5 &amp; submit UID" /></div>
@@ -1780,6 +1782,12 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
           );
     }
 
+    function isScreenshotTask(t) {
+      return /screenshot/i.test(`${t.type || ''} ${t.verifyMode || ''}`);
+    }
+    function questRequiresScreenshot(q) {
+      return (Array.isArray(q?.tasks) ? q.tasks : []).some(isScreenshotTask);
+    }
     function isAlphaTask(t) {
       return /alpha/i.test(`${t.type || ''} ${t.platform || ''} ${t.title || ''}`);
     }
@@ -1796,10 +1804,12 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
     }
     function taskRowHTML(q, t, status) {
       const progress = taskProgressFor(q.id, t.id);
-      const isDone = Boolean(progress.done);
+      let isDone = Boolean(progress.done);
       const link = safeUrl(t.url);
       const keyword = keywordForTask(t);
       const alphaTask = isAlphaTask(t);
+      const screenshotTask = isScreenshotTask(t);
+      const screenshotDone = screenshotTask && Boolean(state.proofImage);
       const referralTask = isReferralTask(t);
       const live = status === 'LIVE';
       let actions = '';
@@ -1807,6 +1817,10 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         actions = `<span class="stamp status-${status}">${status}</span>`;
       } else if (isDone) {
         actions = `<button class="btn btn-secondary btn-sm" disabled>Done ✓ (Scout QA will check)</button>`;
+      } else if (screenshotTask) {
+        actions = screenshotDone
+          ? `<button class="btn btn-secondary btn-sm" disabled>Done ✓ Screenshot attached</button>`
+          : `<button class="btn btn-primary btn-sm" onclick="triggerScreenshotUpload()">📸 Upload Screenshot</button>`;
       } else if (keyword) {
         actions = `<span class="task-note">Enter the keyword to complete this check.</span>`;
       } else if (alphaTask) {
@@ -1820,12 +1834,13 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         ? `${window.location.origin}${window.location.pathname}?ref=${encodeURIComponent(String(state.user.handle || '').replace(/^@/, ''))}`
         : '';
       return `
-        <div class="task-row ${isDone ? 'done' : ''}">
+        <div class="task-row ${(isDone || screenshotDone) ? 'done' : ''}" data-task-id="${esc(t.id)}">
           <div class="task-main">
             <div class="task-title">${esc(t.title)}</div>
             <div class="task-meta">${esc(t.platform || t.type || 'Task')} · ${esc(t.verifyMode || 'Scout QA')}</div>
             ${link && !alphaTask ? `<a class="task-link" href="${esc(link)}" target="_blank" rel="noopener noreferrer" onclick="noteTaskLinkOpened(${jsArg(q.id)},${jsArg(t.id)})">Open task link ↗</a>` : ''}
-            ${link && !alphaTask && !isDone ? `<div class="task-note">We can't auto-check external follows yet — open the link, do the task, then mark it done. Scout QA reviews your proof before rewards.</div>` : ''}
+            ${screenshotTask && live ? `<div class="task-note">📸 Screenshot Proof required — attach a screenshot in the proof form below and this task marks done.</div>` : ''}
+            ${link && !alphaTask && !screenshotTask && !isDone ? `<div class="task-note">We can't auto-check external follows yet — open the link, do the task, then mark it done. Scout QA reviews your proof before rewards.</div>` : ''}
             ${keyword && live && !isDone ? `
               <div class="keyword-row">
                 <input id="keyword-${esc(t.id)}" placeholder="Enter keyword" autocomplete="off" aria-label="Keyword for ${esc(t.title)}" />
@@ -1897,9 +1912,9 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         ` : status === 'LIVE' ? `
           <div class="proof-panel">
             <h4>Submit your proof</h4>
-            <p>Drop the link that proves you did the work, upload a screenshot, or both. Scout QA reviews every submission before rewards are approved.</p>
+            <p>${questRequiresScreenshot(q) ? '📸 This quest has a Screenshot Proof task — a screenshot is required to submit. You can add a proof link too.' : 'Drop the link that proves you did the work, upload a screenshot, or both.'} Scout QA reviews every submission before rewards are approved.</p>
             <div class="field"><label for="subProofUrl">Proof Link / Post URL</label><input id="subProofUrl" placeholder="https://x.com/yourhandle/status/..." inputmode="url" /></div>
-            <div class="field proof-upload"><label for="subProofImage">Screenshot Proof (optional)</label>
+            <div class="field proof-upload" id="proofUploadField"><label for="subProofImage">${questRequiresScreenshot(q) ? '📸 Screenshot Proof (required)' : 'Screenshot Proof (optional)'}</label>
               <input id="subProofImage" type="file" accept="image/*" onchange="onProofImageChange(event)" />
               <div id="proofImagePreview"></div>
             </div>
@@ -1995,6 +2010,28 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       switchView('quests');
       openQuestModal(qId);
     }
+    function triggerScreenshotUpload() {
+      const input = document.getElementById('subProofImage');
+      if (!input) return showToast('Sign in and open the proof form first to upload your screenshot.');
+      document.getElementById('proofUploadField')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      window.setTimeout(() => input.click(), 250);
+    }
+    function syncScreenshotTasks(attached) {
+      const q = state.activeQuest;
+      if (!q) return;
+      for (const t of (Array.isArray(q.tasks) ? q.tasks : [])) {
+        if (!isScreenshotTask(t)) continue;
+        setTaskProgress(q.id, t.id, { done: attached, opened: attached });
+        const row = document.querySelector(`.task-row[data-task-id="${CSS.escape(String(t.id))}"]`);
+        if (row) {
+          row.classList.toggle('done', attached);
+          const actions = row.querySelector('.task-actions');
+          if (actions) actions.innerHTML = attached
+            ? '<button class="btn btn-secondary btn-sm" disabled>Done ✓ Screenshot attached</button>'
+            : '<button class="btn btn-primary btn-sm" onclick="triggerScreenshotUpload()">📸 Upload Screenshot</button>';
+        }
+      }
+    }
     async function onProofImageChange(event) {
       const file = event.target.files?.[0];
       const preview = document.getElementById('proofImagePreview');
@@ -2015,7 +2052,8 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
               <button type="button" class="btn btn-secondary btn-sm" onclick="clearProofImage()">Remove Screenshot</button>
             </div>`;
         }
-        showToast('Screenshot attached.');
+        syncScreenshotTasks(true);
+        showToast('Screenshot attached — Screenshot Proof task done ✓');
       } catch (e) {
         state.proofImage = null;
         showToast(e.message || 'Could not read that image.');
@@ -2027,6 +2065,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       if (input) input.value = '';
       const preview = document.getElementById('proofImagePreview');
       if (preview) preview.innerHTML = '';
+      syncScreenshotTasks(false);
     }
 
     async function submitQuestProof(qId) {
@@ -2038,6 +2077,11 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       }
       const proof_url = document.getElementById('subProofUrl').value.trim();
       const proof_note = document.getElementById('subProofNote').value.trim();
+      const activeQ = state.quests.find(x => String(x.id) === String(qId)) || state.activeQuest;
+      if (questRequiresScreenshot(activeQ) && !state.proofImage) {
+        triggerScreenshotUpload();
+        return showToast('📸 Screenshot Proof required — upload a screenshot to submit this quest.');
+      }
       if (!proof_url && !state.proofImage) return showToast('Enter a proof link or upload a screenshot first.');
       try {
         await api('/api/submissions', {
@@ -2470,15 +2514,17 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       const platform = document.getElementById('socPlatform').value;
       const url = document.getElementById('socUrl').value.trim();
       if (!url) return showToast('Enter a project URL first.');
+      const screenshot = Boolean(document.getElementById('socScreenshot')?.checked);
       state.builderTasks.push({
         id: 't_' + Date.now().toString(36),
-        type: 'social_follow',
+        type: screenshot ? 'screenshot_proof' : 'social_follow',
         platform,
-        title: `Follow & Verify on ${platform}`,
+        title: screenshot ? `Follow on ${platform} & Upload Screenshot Proof` : `Follow & Verify on ${platform}`,
         url,
         xp: 500,
-        verifyMode: 'Follow & Verify'
+        verifyMode: screenshot ? 'Screenshot Proof' : 'Follow & Verify'
       });
+      if (document.getElementById('socScreenshot')) document.getElementById('socScreenshot').checked = false;
       document.getElementById('socUrl').value = '';
       renderBuilderTasks();
     }
@@ -2494,12 +2540,12 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       state.builderTasks.push({
         id: 'm_' + Date.now().toString(36),
         type,
-        platform: platform || type.replace(/_/g, ' ').toUpperCase(),
+        platform: platform || (type === 'screenshot_proof' ? 'Screenshot Proof' : type.replace(/_/g, ' ').toUpperCase()),
         title,
         url: meta.startsWith('http') ? meta : '',
         keyword: !meta.startsWith('http') ? meta : '',
         xp,
-        verifyMode: verifyMode || 'Modular Audit'
+        verifyMode: verifyMode || (type === 'screenshot_proof' ? 'Screenshot Proof' : 'Modular Audit')
       });
       document.getElementById('modTitle').value = '';
       document.getElementById('modMeta').value = '';
@@ -2522,6 +2568,9 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
     function updateBuilderTask(idx, field, value) {
       if (!state.builderTasks[idx]) return;
       state.builderTasks[idx][field] = field === 'xp' ? Number(value || 0) : value;
+      if (field === 'type' && value === 'screenshot_proof') state.builderTasks[idx].verifyMode = 'Screenshot Proof';
+      if (field === 'verifyMode' && value === 'Screenshot Proof') state.builderTasks[idx].type = 'screenshot_proof';
+      if (field === 'type' || field === 'verifyMode') renderBuilderTasks();
     }
 
     function renderBuilderTasks() {
@@ -2539,9 +2588,15 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
             <div class="field"><label>Platform</label>
               <input value="${esc(t.platform || '')}" oninput="updateBuilderTask(${idx},'platform',this.value)" aria-label="Task ${idx + 1} platform" /></div>
             <div class="field"><label>Type</label>
-              <input value="${esc(t.type || '')}" oninput="updateBuilderTask(${idx},'type',this.value)" aria-label="Task ${idx + 1} type" /></div>
+              <select onchange="updateBuilderTask(${idx},'type',this.value)" aria-label="Task ${idx + 1} type">
+                ${['social_follow','social_engage','alpha_post','clan_referral','secret_keyword','app_download','ugc_proof','screenshot_proof','voting_poll','site_visit','quiz','onchain_check','task'].map(v => `<option value="${v}" ${t.type === v ? 'selected' : ''}>${v === 'screenshot_proof' ? '📸 Screenshot Proof' : v}</option>`).join('')}
+                ${t.type && !['social_follow','social_engage','alpha_post','clan_referral','secret_keyword','app_download','ugc_proof','screenshot_proof','voting_poll','site_visit','quiz','onchain_check','task'].includes(t.type) ? `<option value="${esc(t.type)}" selected>${esc(t.type)}</option>` : ''}
+              </select></div>
             <div class="field"><label>Verify Mode</label>
-              <input value="${esc(t.verifyMode || '')}" oninput="updateBuilderTask(${idx},'verifyMode',this.value)" aria-label="Task ${idx + 1} verify mode" /></div>
+              <select onchange="updateBuilderTask(${idx},'verifyMode',this.value)" aria-label="Task ${idx + 1} verify mode">
+                ${['Follow & Verify','Post URL Proof','Screenshot Proof','Scout QA','Auto-Checked','Referral Code','Instant Check','Modular Audit'].map(v => `<option value="${v}" ${t.verifyMode === v ? 'selected' : ''}>${v === 'Screenshot Proof' ? '📸 Screenshot Proof' : v}</option>`).join('')}
+                ${t.verifyMode && !['Follow & Verify','Post URL Proof','Screenshot Proof','Scout QA','Auto-Checked','Referral Code','Instant Check','Modular Audit'].includes(t.verifyMode) ? `<option value="${esc(t.verifyMode)}" selected>${esc(t.verifyMode)}</option>` : ''}
+              </select></div>
             <div class="field"><label>XP</label>
               <input type="number" min="0" step="1" value="${Number(t.xp || 0)}" oninput="updateBuilderTask(${idx},'xp',this.value)" aria-label="Task ${idx + 1} XP" /></div>
             <div class="field wide"><label>Task URL</label>

@@ -292,6 +292,10 @@ function cleanTasks(value) {
       url,
       xp: Number.isFinite(xpNum) && xpNum >= 0 ? Math.floor(xpNum) : 0
     };
+    if (task.type === 'screenshot_proof' || /screenshot/i.test(task.verifyMode)) {
+      task.type = 'screenshot_proof';
+      task.verifyMode = 'Screenshot Proof';
+    }
     const keyword = cleanText(raw.keyword, 80);
     if (keyword) task.keyword = keyword;
     tasks.push(task);
@@ -303,6 +307,12 @@ function tasksFingerprint(tasks) {
     id: t.id || '', title: t.title || '', platform: t.platform || '', type: t.type || '',
     verifyMode: t.verifyMode || '', url: t.url || '', xp: Number(t.xp || 0), keyword: t.keyword || ''
   })));
+}
+function questRequiresScreenshot(quest) {
+  let tasks = quest?.tasks;
+  if (typeof tasks === 'string') { try { tasks = JSON.parse(tasks); } catch { tasks = []; } }
+  return (Array.isArray(tasks) ? tasks : []).some(task =>
+    task && (task.type === 'screenshot_proof' || /screenshot/i.test(String(task.verifyMode || ''))));
 }
 function parseDataImage(value, maxBytes) {
   if (value === undefined || value === null || value === '') return { ok: true, value: null };
@@ -1166,6 +1176,9 @@ app.post('/api/submissions', submissionLimiter, async (req, res) => {
     const qRes = await pool.query('SELECT * FROM quests WHERE id = $1', [quest_id]);
     const quest = qRes.rows[0];
     if (!quest) return res.status(404).json({ error: 'Quest not found.' });
+    if (questRequiresScreenshot(quest) && !proofImage.value) {
+      return res.status(400).json({ error: '📸 Screenshot Proof required — upload a screenshot to submit this quest.' });
+    }
     const version = questVersionOf(quest);
     const dup = await pool.query(
       `SELECT id, status FROM submissions
@@ -1213,6 +1226,9 @@ app.post('/api/submissions', submissionLimiter, async (req, res) => {
   const db = loadLocalDb();
   const q = db.quests.find(x => x.id === quest_id);
   if (!q) return res.status(404).json({ error: 'Quest not found.' });
+  if (questRequiresScreenshot(q) && !proofImage.value) {
+    return res.status(400).json({ error: '📸 Screenshot Proof required — upload a screenshot to submit this quest.' });
+  }
   const version = questVersionOf(q);
   const mine = (db.submissions || []).filter(x =>
     x.quest_id === quest_id &&

@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS quests (
   prize_xp INTEGER DEFAULT 0,
   participants INTEGER DEFAULT 0,
   max_participants INTEGER CHECK (max_participants IS NULL OR max_participants > 0),
+  reward_usd_per_participant NUMERIC(10, 2) DEFAULT 0,
   approved_count INTEGER DEFAULT 0,
   duration TEXT NOT NULL,
   nda_protected BOOLEAN DEFAULT FALSE,
@@ -101,3 +102,33 @@ UPDATE quests SET max_participants = 300  WHERE id = 'kgen-yoruba-clan'      AND
 -- under the old code, so mark them rewarded to prevent double-counting.
 ALTER TABLE submissions ADD COLUMN IF NOT EXISTS rewarded BOOLEAN NOT NULL DEFAULT FALSE;
 UPDATE submissions SET rewarded = TRUE WHERE status = 'APPROVED' AND rewarded = FALSE;
+
+-- Pre-launch fix pack (all idempotent; server runs this file on startup).
+
+-- Earned-$ crediting: reward per approved participant.
+ALTER TABLE quests ADD COLUMN IF NOT EXISTS reward_usd_per_participant NUMERIC(10, 2);
+UPDATE quests
+SET reward_usd_per_participant = ROUND(prize_usd / max_participants, 2)
+WHERE reward_usd_per_participant IS NULL
+  AND prize_usd > 0 AND max_participants IS NOT NULL AND max_participants > 0;
+UPDATE quests SET reward_usd_per_participant = 0 WHERE reward_usd_per_participant IS NULL;
+ALTER TABLE quests ALTER COLUMN reward_usd_per_participant SET DEFAULT 0;
+
+-- One upvote per user per Alpha post.
+CREATE TABLE IF NOT EXISTS alpha_upvotes (
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  alpha_post_id UUID NOT NULL REFERENCES alpha_posts(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  PRIMARY KEY (user_id, alpha_post_id)
+);
+
+-- Password reset tokens (SHA-256 hash only, single-use, short expiry).
+CREATE TABLE IF NOT EXISTS password_reset_tokens (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  token_hash TEXT NOT NULL UNIQUE,
+  expires_at TIMESTAMPTZ NOT NULL,
+  used_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS password_reset_tokens_user_idx ON password_reset_tokens(user_id);

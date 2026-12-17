@@ -4,7 +4,20 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>AMPYFLY — Amplify Your Reach. Mobilize Your Crowd.</title>
-<meta name="description" content="AMPYFLY is the human-powered user acquisition, UGC and quest engine for Gaming, AI, Web3 and Fintech." />
+<meta name="description" content="AMPYFLY is the human-powered user acquisition, UGC and quest engine for Gaming, AI, Web3 and Fintech. Real humans. Real momentum." />
+<meta name="theme-color" content="#051221" />
+<link rel="canonical" href="https://ampyfly.vercel.app/" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpolygon points='4,4 78,4 96,22 96,96 22,96 4,78' fill='%2307192D' stroke='%2338BDF8' stroke-width='5'/%3E%3Cpath d='M54 14 L26 54 L46 54 L38 86 L74 42 L52 42 Z' fill='%23A3E635'/%3E%3C/svg%3E" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="AMPYFLY" />
+<meta property="og:title" content="AMPYFLY — Real humans. Real momentum." />
+<meta property="og:description" content="The human-powered user acquisition, UGC and quest engine for Gaming, AI, Web3 and Fintech. Amplify your reach. Mobilize your crowd." />
+<meta property="og:url" content="https://ampyfly.vercel.app/" />
+<meta property="og:image" content="https://ampyfly.vercel.app/og-image.svg" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="AMPYFLY — Real humans. Real momentum." />
+<meta name="twitter:description" content="Verified human growth sprints for Gaming, AI, Web3 and Fintech — audited proof on every action." />
+<meta name="twitter:image" content="https://ampyfly.vercel.app/og-image.svg" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
@@ -375,6 +388,29 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
 .admin-user-stats{display:flex;flex-wrap:wrap;gap:7px 16px;margin-top:11px;font-size:12.5px;color:var(--muted)}
 .admin-user-stats strong{color:#fff}
 
+.honeypot{position:absolute!important;left:-9999px!important;top:auto;width:1px;height:1px;opacity:0;pointer-events:none}
+.turnstile-slot{margin:4px 0 14px;min-height:0}
+.turnstile-slot:empty{display:none}
+.auth-links{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:14px}
+.text-link{background:none;border:0;padding:6px 2px;color:var(--cyan);font-weight:800;font-size:13.5px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.text-link:hover{color:#fff}
+.signin-prompt{margin-top:18px;background:rgba(56,189,248,.1);border:1.5px dashed rgba(56,189,248,.55);clip-path:var(--clip-sm);padding:19px}
+.signin-prompt h4{font-family:'Anton',sans-serif;font-size:22px;letter-spacing:.03em;text-transform:uppercase;margin-bottom:6px}
+.signin-prompt p{font-size:14px;color:#C7D8EA;line-height:1.6;margin-bottom:14px}
+.upvote-btn.upvoted{background:rgba(163,230,53,.2);border-color:rgba(163,230,53,.65);color:var(--lime)}
+.earn-line{display:block;margin-top:5px;font-size:12.5px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;color:var(--lime)}
+.ticket-bottom .earn-line{color:#65A30D}
+.legal-copy{max-width:820px}
+.legal-copy h3{font-size:24px;margin:26px 0 8px}
+.legal-copy p,.legal-copy li{color:#C7D8EA;font-size:15px;line-height:1.75}
+.legal-copy ul{margin:8px 0 8px 20px;display:grid;gap:6px}
+.legal-copy a{color:var(--cyan);font-weight:800}
+.setup-notice{margin-bottom:18px;background:rgba(255,87,51,.13);border:1.5px dashed rgba(255,87,51,.65);clip-path:var(--clip-sm);padding:16px 18px;font-size:14px;line-height:1.65;color:#FFE3D9}
+.setup-notice strong{color:#fff}
+.setup-notice code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:var(--cream)}
+.reset-panel{max-width:560px;margin:24px auto}
+.auth-note{font-size:13.5px;color:var(--muted);line-height:1.65;margin-bottom:14px}
+
 /* ---------- Footer / dock ---------- */
 .site-footer{max-width:1180px;margin:44px auto 0;padding:28px 18px 34px;border-top:2px solid rgba(56,189,248,.25);display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:20px;color:var(--muted);font-size:13px}
 .footer-brand p{margin-top:9px;line-height:1.6}
@@ -627,16 +663,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
     <span class="stamp verified-chip">Verified human</span>
   </div>
   <div class="alpha-layout">
-    <div class="panel alpha-composer">
-      <h3 style="margin-bottom:6px;">Drop your alpha</h3>
-      <p class="muted small" style="margin-bottom:16px;">Early, specific and useful wins. Links and sources help the community verify your call.</p>
-      <div class="field"><label for="alphaSector">Sector</label>
-        <select id="alphaSector"><option>Gaming</option><option>AI</option><option>Web3</option><option>Fintech</option></select></div>
-      <div class="field"><label for="alphaHandle">Your Handle</label><input id="alphaHandle" placeholder="@yourhandle" autocomplete="off" /></div>
-      <div class="field"><label for="alphaInput">Drop High-Signal Alpha</label>
-        <textarea id="alphaInput" rows="4" placeholder="Share an early opportunity, beta test, or creator insight..."></textarea></div>
-      <button class="btn btn-primary" style="width:100%;" onclick="publishAlpha()">Publish Alpha (+50 XP)</button>
-    </div>
+    <div class="panel alpha-composer" id="alphaComposer"></div>
     <div id="alphaList" aria-live="polite"><div class="loading-state">Loading alpha…</div></div>
   </div>
 </section>
@@ -705,9 +732,90 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         <div class="field"><label for="bTimeline">Target Timeline</label><input id="bTimeline" required placeholder="e.g. Next 7 days" /></div>
       </div>
       <div class="field"><label for="bGoal">Campaign KPI &amp; Goal</label><textarea id="bGoal" rows="4" required placeholder="Tell us the verified actions, signups, or creator deliverables you need..."></textarea></div>
+      <input class="honeypot" id="bWebsite" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+      <div class="turnstile-slot" data-turnstile-action="brand-brief"></div>
       <button type="submit" class="btn btn-coral" style="min-height:54px;">Send Brief to AMPYFLY →</button>
       <p class="muted small" style="margin-top:12px;">Prefer to talk first? Send the brief with your goal and we will reply to your work email.</p>
     </form>
+  </div>
+</section>
+
+<!-- VIEW: TERMS -->
+<section id="view-terms" class="view">
+  <div class="section-head" style="margin-top:6px;">
+    <div><span class="eyebrow">The fine print, in plain English</span><h2 class="page-title">Terms of Use</h2></div>
+  </div>
+  <div class="panel legal-copy">
+    <p>By using AMPYFLY you agree to these terms. Last updated December 2026.</p>
+    <h3>How sprints and rewards work</h3>
+    <ul>
+      <li>Rewards (XP and any cash amount shown per approved participant) are only credited after Scout QA approves your proof. Submitting proof does not guarantee approval or payment.</li>
+      <li>Campaigns have limited spots. When a sprint is full or ended, submissions close.</li>
+      <li>Reward pools, per-participant amounts, tasks and timelines may change or be cancelled by AMPYFLY or the sponsoring brand, including for fraud, error or budget reasons. Approved rewards already credited to your account will be honoured where reasonably possible.</li>
+      <li>Payouts are released to the wallet or payout details saved on your profile. You are responsible for keeping those details accurate — payments sent to details you provided cannot usually be reversed.</li>
+    </ul>
+    <h3>Fair play</h3>
+    <ul>
+      <li>One account per person. Do not create multiple accounts, share accounts, automate actions, submit fake or borrowed proof, or misrepresent your identity or results.</li>
+      <li>We may reject submissions, remove Alpha posts, withhold rewards, or suspend accounts that break these rules.</li>
+      <li>Alpha posts must be your own views. Do not post spam, scams, or content that is illegal or abusive.</li>
+    </ul>
+    <h3>Accounts</h3>
+    <ul>
+      <li>Keep your password private. You are responsible for activity on your account.</li>
+      <li>Brand briefs do not create a contract until AMPYFLY confirms a sprint in writing.</li>
+    </ul>
+    <h3>Contact</h3>
+    <p>Questions about these terms or a reward? Email <a href="mailto:ampyflybusiness@gmail.com">ampyflybusiness@gmail.com</a>.</p>
+  </div>
+</section>
+
+<!-- VIEW: PRIVACY -->
+<section id="view-privacy" class="view">
+  <div class="section-head" style="margin-top:6px;">
+    <div><span class="eyebrow">Your data, handled with care</span><h2 class="page-title">Privacy Policy</h2></div>
+  </div>
+  <div class="panel legal-copy">
+    <p>This policy explains what AMPYFLY collects and why. Last updated December 2026.</p>
+    <h3>What we collect</h3>
+    <ul>
+      <li>Account details: email, display name, handle and a securely hashed password (we never store or can see your actual password).</li>
+      <li>Profile details you add: bio, payout wallet addresses / payout IDs, and social handles.</li>
+      <li>Activity: campaign submissions and proof links, Alpha posts and upvotes, XP and rewards.</li>
+      <li>Brand briefs: company, work email and campaign details submitted through the brands form.</li>
+      <li>Basic technical data needed to run and secure the site, including bot-verification checks.</li>
+    </ul>
+    <h3>How we use it</h3>
+    <ul>
+      <li>To run campaigns, review proof, credit rewards and release payouts.</li>
+      <li>To show your public handle, Alpha posts and campaign participation where the product displays them.</li>
+      <li>To respond to brand briefs and support requests, and to prevent fraud and abuse.</li>
+    </ul>
+    <h3>Who can see it</h3>
+    <ul>
+      <li>User data exports are admin-only and used for operations and payouts. We do not sell personal data.</li>
+      <li>Sponsoring brands may receive campaign results and proof for their own sprints.</li>
+      <li>Service providers that host our site, database, email and bot verification process data only to provide those services.</li>
+    </ul>
+    <h3>Your choices</h3>
+    <p>You can update your profile and payout details in Settings at any time. To ask about, correct or delete your data, email <a href="mailto:ampyflybusiness@gmail.com">ampyflybusiness@gmail.com</a>.</p>
+  </div>
+</section>
+
+<!-- VIEW: RESET PASSWORD (via /#reset-password?token=...) -->
+<section id="view-reset-password" class="view">
+  <div class="panel reset-panel">
+    <span class="eyebrow">Account recovery</span>
+    <h2 style="font-size:38px;margin:10px 0 8px;">Set a new password</h2>
+    <p class="auth-note">Choose a new password for your AMPYFLY account. Reset links expire after 1 hour and can only be used once.</p>
+    <form onsubmit="submitResetPassword(event)">
+      <div class="field"><label for="resetNewPass">New Password (8+ characters)</label><input id="resetNewPass" type="password" required minlength="8" autocomplete="new-password" placeholder="New password" /></div>
+      <div class="field"><label for="resetConfirmPass">Confirm New Password</label><input id="resetConfirmPass" type="password" required minlength="8" autocomplete="new-password" placeholder="Repeat new password" /></div>
+      <button type="submit" class="btn btn-primary" style="width:100%;min-height:52px;">Reset Password →</button>
+    </form>
+    <div class="auth-links">
+      <button type="button" class="text-link" onclick="switchView('profile'); openSettings();">Back to sign in</button>
+    </div>
   </div>
 </section>
 
@@ -738,6 +846,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       </div>
     </div>
 
+    <div class="setup-notice" id="turnstileSetupNotice" style="display:none;"></div>
     <div class="panel admin-panel">
       <div class="admin-section-head"><span class="admin-num">01</span><div><h3>Campaign &amp; Task Builder</h3><p class="muted small">Build the mission, stack the tasks, publish it live.</p></div></div>
       <div class="grid-2">
@@ -748,6 +857,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         <div class="field"><label for="qUsd">Prize Pool (USD, 0 for XP-only)</label><input id="qUsd" type="number" value="500" /></div>
         <div class="field"><label for="qXp">XP Reward</label><input id="qXp" type="number" value="2000" /></div>
         <div class="field"><label for="qMaxParticipants">Participants Needed (capacity)</label><input id="qMaxParticipants" type="number" value="100" min="1" step="1" inputmode="numeric" placeholder="e.g. 500 — blank for no cap" /></div>
+        <div class="field"><label for="qRewardPerParticipant">Reward $ per approved participant</label><input id="qRewardPerParticipant" type="number" value="5" min="0" step="0.01" inputmode="decimal" placeholder="Auto: pool ÷ capacity" /></div>
         <div class="field"><label for="qDuration">Duration</label><input id="qDuration" value="7 Days" /></div>
         <div class="field"><label for="qNda">NDA Protected?</label><select id="qNda"><option value="false">No</option><option value="true">Yes (Undisclosed)</option></select></div>
       </div>
@@ -833,6 +943,10 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       <div class="field user-search"><label for="adminUserSearch">Search users</label><input id="adminUserSearch" placeholder="Search name, handle, email or wallet…" oninput="renderAdminUsers()" /></div>
       <div id="adminUserList" class="admin-user-list"><div class="loading-state">Loading users…</div></div>
     </div>
+    <div class="panel admin-panel" style="margin-top:18px;">
+      <div class="admin-section-head"><span class="admin-num">06</span><div><h3>Alpha Moderation</h3><p class="muted small">Remove spam or test posts from the community feed.</p></div></div>
+      <div id="adminAlphaList"><div class="loading-state">Loading alpha posts…</div></div>
+    </div>
   </div>
 </section>
 </main>
@@ -847,6 +961,8 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
     <button onclick="switchView('alpha')">Alpha</button>
     <button onclick="switchView('brands')">For Brands</button>
     <button onclick="switchView('profile')">Profile</button>
+    <button onclick="switchView('terms')">Terms</button>
+    <button onclick="switchView('privacy')">Privacy</button>
   </nav>
   <a class="x-link" href="https://x.com/AMPYFLY" target="_blank" rel="noopener noreferrer">
     <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
@@ -922,7 +1038,10 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       builderTasks: [],
       adminUsers: [],
       adminUserSummary: null,
-      isAdmin: false
+      isAdmin: false,
+      config: { turnstileSiteKey: null, turnstileEnabled: false },
+      resetToken: '',
+      authMode: 'login'
     };
 
     /* ---------- Safety helpers ---------- */
@@ -980,12 +1099,83 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
     }
 
+    /* ---------- Cloudflare Turnstile (free, env-gated) ---------- */
+    let turnstileScriptPromise = null;
+    function loadTurnstileScript() {
+      if (!state.config.turnstileEnabled || !state.config.turnstileSiteKey) return Promise.resolve(false);
+      if (window.turnstile) return Promise.resolve(true);
+      if (!turnstileScriptPromise) {
+        turnstileScriptPromise = new Promise((resolve) => {
+          const script = document.createElement('script');
+          script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+          script.async = true;
+          script.defer = true;
+          script.onload = () => resolve(true);
+          script.onerror = () => resolve(false);
+          document.head.appendChild(script);
+        });
+      }
+      return turnstileScriptPromise;
+    }
+    async function renderTurnstileWidgets(root = document) {
+      if (!state.config.turnstileEnabled) return;
+      const ready = await loadTurnstileScript();
+      if (!ready || !window.turnstile) return;
+      root.querySelectorAll('.turnstile-slot[data-turnstile-action]').forEach(slot => {
+        if (slot.dataset.widgetId) return;
+        try {
+          slot.dataset.widgetId = window.turnstile.render(slot, {
+            sitekey: state.config.turnstileSiteKey,
+            action: slot.dataset.turnstileAction,
+            theme: 'dark'
+          });
+        } catch { /* widget retries on next render */ }
+      });
+    }
+    function turnstileToken(action) {
+      if (!state.config.turnstileEnabled || !window.turnstile) return '';
+      const slot = document.querySelector(`.turnstile-slot[data-turnstile-action="${action}"]`);
+      if (!slot || !slot.dataset.widgetId) return '';
+      try { return window.turnstile.getResponse(slot.dataset.widgetId) || ''; } catch { return ''; }
+    }
+    function resetTurnstile(action) {
+      if (!window.turnstile) return;
+      document.querySelectorAll(`.turnstile-slot[data-turnstile-action="${action}"]`).forEach(slot => {
+        if (slot.dataset.widgetId) {
+          try { window.turnstile.reset(slot.dataset.widgetId); } catch {}
+        }
+      });
+    }
+    function spamFields(action, honeypotId) {
+      return {
+        website: honeypotId ? (document.getElementById(honeypotId)?.value || '') : '',
+        'cf-turnstile-response': turnstileToken(action)
+      };
+    }
+    function honeypotHTML(id) {
+      return `<input class="honeypot" id="${id}" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />`;
+    }
+    function turnstileSlotHTML(action) {
+      return state.config.turnstileEnabled
+        ? `<div class="turnstile-slot" data-turnstile-action="${action}"></div>` : '';
+    }
+
     function formatReward(q) {
       const usd = Number(q.prize_usd || 0);
       const xp = Number(q.prize_xp || 0);
       if (usd > 0 && xp > 0) return `$${usd.toLocaleString()} + ${xp.toLocaleString()} XP`;
       if (usd > 0) return `$${usd.toLocaleString()}`;
       return `${xp.toLocaleString()} XP`;
+    }
+
+    function rewardPerParticipant(q) {
+      const value = Number(q?.reward_usd_per_participant || 0);
+      return Number.isFinite(value) && value > 0 ? value : 0;
+    }
+    function earnLineHTML(q) {
+      const reward = rewardPerParticipant(q);
+      if (!reward) return '';
+      return `<span class="earn-line">Earn ${formatUSD(reward)} + ${Number(q.prize_xp || 0).toLocaleString()} XP</span>`;
     }
 
     /* ---------- Participant capacity: currently in / total needed ---------- */
@@ -1040,13 +1230,25 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       if (name !== 'ops' && window.location.hash === '#ops') {
         history.replaceState(null, '', window.location.pathname + window.location.search);
       }
+      if (name !== 'reset-password' && window.location.hash.startsWith('#reset-password')) {
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
       window.scrollTo({ top: 0, behavior: 'auto' });
       if (name === 'ops') checkAdminSession();
     }
 
     function checkHashRoute() {
-      if (window.location.hash === '#ops') {
+      const hash = window.location.hash || '';
+      if (hash === '#ops') {
         switchView('ops');
+      } else if (hash.startsWith('#reset-password')) {
+        const query = hash.includes('?') ? hash.slice(hash.indexOf('?') + 1) : '';
+        state.resetToken = new URLSearchParams(query).get('token') || '';
+        switchView('reset-password');
+      } else if (hash === '#terms') {
+        switchView('terms');
+      } else if (hash === '#privacy') {
+        switchView('privacy');
       }
     }
     window.addEventListener('hashchange', checkHashRoute);
@@ -1068,11 +1270,18 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
     }
 
     async function bootstrap() {
-      const [meRes, qRes, aRes] = await Promise.allSettled([
+      const [meRes, qRes, aRes, cRes] = await Promise.allSettled([
         api('/api/auth/me'),
         api('/api/quests'),
-        api('/api/alpha')
+        api('/api/alpha'),
+        api('/api/config')
       ]);
+      if (cRes.status === 'fulfilled') {
+        state.config = {
+          turnstileSiteKey: cRes.value.turnstileSiteKey || null,
+          turnstileEnabled: Boolean(cRes.value.turnstileEnabled)
+        };
+      }
       if (meRes.status === 'fulfilled') state.user = meRes.value.user || null;
       else console.warn('Session unavailable:', meRes.reason?.message);
       if (qRes.status === 'fulfilled') state.quests = qRes.value.quests || [];
@@ -1098,9 +1307,24 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       renderTotals();
       renderDeck();
       renderQuestGrids();
+      renderAlphaComposer();
       renderAlpha();
       renderProfile();
       renderSettingsContent();
+      renderTurnstileSetupNotice();
+      renderTurnstileWidgets();
+    }
+
+    function renderTurnstileSetupNotice() {
+      const el = document.getElementById('turnstileSetupNotice');
+      if (!el) return;
+      if (state.config.turnstileEnabled) {
+        el.style.display = 'none';
+        el.innerHTML = '';
+        return;
+      }
+      el.style.display = 'block';
+      el.innerHTML = `<strong>Bot verification is not switched on yet.</strong> Create a free Cloudflare Turnstile widget for <code>ampyfly.vercel.app</code> (add your future custom domain too), then set <code>TURNSTILE_SITE_KEY</code> and <code>TURNSTILE_SECRET_KEY</code> in Vercel environment variables and redeploy. Until then, honeypot + rate limits + login-required actions still protect the forms.`;
     }
 
     function sortedQuests() {
@@ -1184,6 +1408,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
           <span class="card-foot">
             <span class="card-price-label">Reward pool</span>
             <span class="card-price">${esc(formatReward(q))}</span>
+            ${earnLineHTML(q)}
             <span class="card-meta">${esc(q.duration)} sprint</span>
             ${capacityHTML(q, 'card')}
             <span class="card-open${status === 'LIVE' && isQuestFull(q) ? ' is-full' : ''}">${status === 'LIVE' ? (isQuestFull(q) ? 'Sprint Full' : 'Enter Live Sprint') : status === 'ENDED' ? 'View Audit Proof' : 'Preview Upcoming'} →</span>
@@ -1325,6 +1550,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
               <div>
                 <div class="reward-label">Reward pool</div>
                 <div class="reward-big">${esc(formatReward(q))}</div>
+                ${earnLineHTML(q)}
               </div>
               <div class="ticket-sub">${esc(q.duration)}<br/>sprint</div>
             </div>
@@ -1372,7 +1598,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
             <span class="status-chip status-${status}">${status === 'LIVE' ? '● ' : ''}${status}</span>
             <span class="ticket-sector" style="margin-left:8px;">${esc(q.sector)}${q.brand ? ` · ${esc(q.brand)}` : ''}</span>
             <h2>${esc(q.title)}</h2>
-            <p class="modal-reward">${esc(formatReward(q))} · ${esc(q.duration)} sprint</p>
+            <p class="modal-reward">${esc(formatReward(q))} · ${esc(q.duration)} sprint${rewardPerParticipant(q) ? ` · Earn ${formatUSD(rewardPerParticipant(q))} + ${Number(q.prize_xp || 0).toLocaleString()} XP when approved` : ''}</p>
           </div>
           <button class="btn btn-secondary modal-close" onclick="closeQuestModal()" aria-label="Close quest details">✕</button>
         </div>
@@ -1406,12 +1632,20 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
             <p>${esc(participantsLabel(q))} — this sprint has reached its participant capacity, so proof submissions are closed. Check the Quest Arena for the next open mission.</p>
             <button class="btn btn-secondary" style="margin-top:14px;" onclick="closeQuestModal(); switchView('quests');">Browse Open Quests →</button>
           </div>
+        ` : status === 'LIVE' && !state.user ? `
+          <div class="signin-prompt">
+            <h4>Sign in to enter this sprint</h4>
+            <p>Create your free AMPYFLY pass or sign in first — submissions are tied to your account so rewards land in the right wallet.</p>
+            <button class="btn btn-primary" onclick="closeQuestModal(); openSettings();">Sign In / Create Account →</button>
+          </div>
         ` : status === 'LIVE' ? `
           <div class="proof-panel">
             <h4>Submit your proof</h4>
             <p>Drop the link that proves you did the work. Scout QA reviews every submission before rewards are approved.</p>
             <div class="field"><label for="subProofUrl">Proof Link / Post URL</label><input id="subProofUrl" placeholder="https://x.com/yourhandle/status/..." inputmode="url" /></div>
             <div class="field"><label for="subProofNote">Notes / Referral Handle</label><input id="subProofNote" placeholder="Optional clan ID or note..." /></div>
+            ${honeypotHTML('subWebsite')}
+            ${turnstileSlotHTML('submission')}
             <button class="btn btn-coral" style="width:100%;min-height:52px;" onclick="submitQuestProof(${jsArg(q.id)})">Submit Sprint Proof for Audit</button>
           </div>
         ` : `
@@ -1423,6 +1657,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       `;
       document.getElementById('questModal').classList.add('open');
       setScrollLock();
+      renderTurnstileWidgets(document.getElementById('questModalBody'));
     }
 
     function closeQuestModal() {
@@ -1442,6 +1677,12 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
     }
 
     async function submitQuestProof(qId) {
+      if (!state.user) {
+        showToast('Sign in first to submit proof.');
+        closeQuestModal();
+        openSettings();
+        return;
+      }
       const proof_url = document.getElementById('subProofUrl').value.trim();
       const proof_note = document.getElementById('subProofNote').value.trim();
       if (!proof_url) return showToast('Enter a proof link first.');
@@ -1453,18 +1694,43 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
             proof_url,
             proof_note,
             completed_task_ids: state.completedTasks[qId] || [],
-            user_handle: state.user?.handle || '@guest'
+            ...spamFields('submission', 'subWebsite')
           })
         });
         showToast('Proof submitted to AMP Scout QA queue!');
         closeQuestModal();
         bootstrap();
       } catch (e) {
+        resetTurnstile('submission');
         showToast(e.message);
       }
     }
 
     // Alpha Feed
+    function renderAlphaComposer() {
+      const el = document.getElementById('alphaComposer');
+      if (!el) return;
+      if (!state.user) {
+        el.innerHTML = `
+          <h3 style="margin-bottom:6px;">Drop your alpha</h3>
+          <p class="muted small" style="margin-bottom:16px;">Sign in to publish Alpha, earn +50 XP per post, and signal the best calls.</p>
+          <button class="btn btn-primary" style="width:100%;" onclick="openSettings()">Sign In / Create Account →</button>`;
+        return;
+      }
+      const existing = document.getElementById('alphaInput')?.value || '';
+      el.innerHTML = `
+        <h3 style="margin-bottom:6px;">Drop your alpha</h3>
+        <p class="muted small" style="margin-bottom:16px;">Early, specific and useful wins. Posting as <strong>${esc(state.user.display_name || state.user.handle)}</strong> (${esc(state.user.handle)}).</p>
+        <div class="field"><label for="alphaSector">Sector</label>
+          <select id="alphaSector"><option>Gaming</option><option>AI</option><option>Web3</option><option>Fintech</option></select></div>
+        <div class="field"><label for="alphaHandle">Your Handle</label><input id="alphaHandle" value="${esc(state.user.handle)}" readonly autocomplete="off" /></div>
+        <div class="field"><label for="alphaInput">Drop High-Signal Alpha</label>
+          <textarea id="alphaInput" rows="4" placeholder="Share an early opportunity, beta test, or creator insight...">${esc(existing)}</textarea></div>
+        ${honeypotHTML('alphaWebsite')}
+        ${turnstileSlotHTML('alpha-post')}
+        <button class="btn btn-primary" style="width:100%;" onclick="publishAlpha()">Publish Alpha (+50 XP)</button>`;
+      renderTurnstileWidgets(el);
+    }
     function alphaCardHTML(a) {
       return `
         <article class="alpha-card">
@@ -1476,7 +1742,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
             <span class="status-chip status-LIVE">${esc(a.sector)}</span>
           </div>
           <p class="alpha-content">${esc(a.content)}</p>
-          <button class="upvote-btn" onclick="upvoteAlpha(${jsArg(a.id)})" aria-label="Upvote this alpha post">▲ ${Number(a.upvotes || 0).toLocaleString()} Signal</button>
+          <button class="upvote-btn${a.upvoted_by_me ? ' upvoted' : ''}" onclick="upvoteAlpha(${jsArg(a.id)})" aria-label="Upvote this alpha post" aria-pressed="${a.upvoted_by_me ? 'true' : 'false'}">${a.upvoted_by_me ? '✓' : '▲'} ${Number(a.upvotes || 0).toLocaleString()} Signal</button>
         </article>
       `;
     }
@@ -1493,28 +1759,41 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
     }
 
     async function publishAlpha() {
+      if (!state.user) {
+        showToast('Sign in first to publish Alpha.');
+        openSettings();
+        return;
+      }
       const content = document.getElementById('alphaInput').value.trim();
       const sector = document.getElementById('alphaSector').value;
-      const author_handle = document.getElementById('alphaHandle').value.trim() || state.user?.handle || '@explorer';
       if (content.length < 8) return showToast('Write at least 8 characters of Alpha.');
       try {
         await api('/api/alpha', {
           method: 'POST',
-          body: JSON.stringify({ sector, content, author_name: state.user?.display_name || author_handle, author_handle })
+          body: JSON.stringify({ sector, content, ...spamFields('alpha-post', 'alphaWebsite') })
         });
         document.getElementById('alphaInput').value = '';
         showToast('Alpha published (+50 XP)!');
         bootstrap();
       } catch (e) {
+        resetTurnstile('alpha-post');
         showToast(e.message);
       }
     }
 
     async function upvoteAlpha(id) {
+      if (!state.user) {
+        showToast('Sign in to signal Alpha posts.');
+        openSettings();
+        return;
+      }
       try {
-        await api(`/api/alpha/${encodeURIComponent(id)}/upvote`, { method: 'POST' });
+        const res = await api(`/api/alpha/${encodeURIComponent(id)}/upvote`, { method: 'POST' });
+        if (res.alreadyUpvoted) showToast('You already signalled this post.');
         bootstrap();
-      } catch {}
+      } catch (e) {
+        showToast(e.message);
+      }
     }
 
     // Profile View
@@ -1573,11 +1852,17 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
           <div class="field"><label for="uEmail">Email</label><input id="uEmail" type="email" placeholder="you@email.com" autocomplete="email" /></div>
           <div class="field"><label for="uPass">Password</label><input id="uPass" type="password" placeholder="6+ characters" autocomplete="current-password" /></div>
           <div class="field"><label for="uName">Display Name (New Accounts)</label><input id="uName" placeholder="Your Name" autocomplete="name" /></div>
+          ${honeypotHTML('uWebsite')}
+          ${turnstileSlotHTML('auth')}
           <div style="display:flex;gap:10px;flex-wrap:wrap;">
             <button class="btn btn-primary" style="flex:1;" onclick="userAuth('login')">Sign In</button>
             <button class="btn btn-secondary" style="flex:1;" onclick="userAuth('register')">Register</button>
           </div>
+          <div class="auth-links">
+            <button type="button" class="text-link" onclick="showForgotPassword()">Forgot password?</button>
+          </div>
         `;
+        renderTurnstileWidgets(authBox);
       } else {
         authBox.innerHTML = `<div class="signed-in-as"><span class="stamp verified-chip" style="margin-bottom:9px;">Signed in</span><br/>Signed in as <strong>${esc(u.display_name)}</strong> (${esc(u.email)})</div>`;
         formWrap.style.display = 'block';
@@ -1601,13 +1886,70 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       try {
         const res = await api(`/api/auth/${mode}`, {
           method: 'POST',
-          body: JSON.stringify({ email, password, displayName })
+          body: JSON.stringify({ email, password, displayName, ...spamFields('auth', 'uWebsite') })
         });
         state.user = res.user;
         showToast(mode === 'login' ? 'Welcome back!' : 'Account created!');
         renderAll();
       } catch (e) {
+        resetTurnstile('auth');
         showToast(e.message);
+      }
+    }
+
+    function showForgotPassword() {
+      const authBox = document.getElementById('authBox');
+      const existingEmail = document.getElementById('uEmail')?.value || '';
+      authBox.innerHTML = `
+        <h4 class="drawer-subhead">Reset Your Password</h4>
+        <p class="auth-note">Enter your account email and we will send a one-time reset link (expires in 1 hour).</p>
+        <form onsubmit="submitForgotPassword(event)">
+          <div class="field"><label for="forgotEmail">Email</label><input id="forgotEmail" type="email" required value="${esc(existingEmail)}" placeholder="you@email.com" autocomplete="email" /></div>
+          ${honeypotHTML('forgotWebsite')}
+          ${turnstileSlotHTML('forgot-password')}
+          <button type="submit" class="btn btn-primary" style="width:100%;">Send Reset Link →</button>
+        </form>
+        <div class="auth-links">
+          <button type="button" class="text-link" onclick="renderSettingsContent()">Back to sign in</button>
+        </div>`;
+      renderTurnstileWidgets(authBox);
+    }
+
+    async function submitForgotPassword(e) {
+      e.preventDefault();
+      const email = document.getElementById('forgotEmail').value.trim();
+      try {
+        const res = await api('/api/auth/forgot-password', {
+          method: 'POST',
+          body: JSON.stringify({ email, ...spamFields('forgot-password', 'forgotWebsite') })
+        });
+        showToast(res.message || 'If an account exists for that email, a reset link is on its way.');
+        renderSettingsContent();
+      } catch (err) {
+        resetTurnstile('forgot-password');
+        showToast(err.message);
+      }
+    }
+
+    async function submitResetPassword(e) {
+      e.preventDefault();
+      const password = document.getElementById('resetNewPass').value;
+      const confirm = document.getElementById('resetConfirmPass').value;
+      if (!state.resetToken) return showToast('This reset link is missing its token. Request a new link from sign in.');
+      if (password.length < 8) return showToast('New password must be at least 8 characters.');
+      if (password !== confirm) return showToast('Passwords do not match.');
+      try {
+        await api('/api/auth/reset-password', {
+          method: 'POST',
+          body: JSON.stringify({ token: state.resetToken, password })
+        });
+        state.resetToken = '';
+        e.target.reset();
+        showToast('Password reset! Sign in with your new password.');
+        switchView('profile');
+        openSettings();
+      } catch (err) {
+        showToast(err.message);
       }
     }
 
@@ -1655,18 +1997,16 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         package_type: document.getElementById('bPkg').value,
         budget: document.getElementById('bBudget').value.trim(),
         timeline: document.getElementById('bTimeline').value.trim(),
-        goal: document.getElementById('bGoal').value.trim()
+        goal: document.getElementById('bGoal').value.trim(),
+        ...spamFields('brand-brief', 'bWebsite')
       };
       try {
         await api('/api/briefs', { method: 'POST', body: JSON.stringify(payload) });
-        fetch('https://formsubmit.co/ajax/ampyflybusiness@gmail.com', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify({ _subject: `AMPYFLY Brief: ${payload.company}`, ...payload })
-        }).catch(() => {});
         e.target.reset();
+        resetTurnstile('brand-brief');
         showToast('Campaign brief sent — we will be in touch!');
       } catch (err) {
+        resetTurnstile('brand-brief');
         showToast(err.message);
       }
     }
@@ -1781,6 +2121,11 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       if (maxParticipants !== null && (!Number.isInteger(maxParticipants) || maxParticipants <= 0)) {
         return showToast('Participants needed must be a positive whole number, or blank for no cap.');
       }
+      const rewardRaw = document.getElementById('qRewardPerParticipant').value.trim();
+      const rewardPerParticipant = rewardRaw === '' ? null : Number(rewardRaw);
+      if (rewardPerParticipant !== null && (!Number.isFinite(rewardPerParticipant) || rewardPerParticipant < 0)) {
+        return showToast('Reward $ per approved participant must be 0 or more.');
+      }
       try {
         await api('/api/admin/quests', {
           method: 'POST',
@@ -1792,6 +2137,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
             prize_usd: Number(document.getElementById('qUsd').value || 0),
             prize_xp: Number(document.getElementById('qXp').value || 0),
             max_participants: maxParticipants,
+            reward_usd_per_participant: rewardPerParticipant,
             duration: document.getElementById('qDuration').value.trim() || '7 Days',
             nda_protected: document.getElementById('qNda').value === 'true',
             summary: document.getElementById('qSummary').value.trim() || 'Verified AMPYFLY growth sprint.',
@@ -1932,6 +2278,10 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
             <span><strong>${Number(u.campaigns_joined || 0).toLocaleString()}</strong> campaigns</span>
             <span>Submissions <strong>${Number(u.submissions_total || 0)}</strong> · Approved <strong>${Number(u.submissions_approved || 0)}</strong> · Pending <strong>${Number(u.submissions_pending || 0)}</strong> · Rejected <strong>${Number(u.submissions_rejected || 0)}</strong></span>
           </div>
+          <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="adminResetLink(${jsArg(u.id)})">Reset Link</button>
+            <span class="muted small">One-time link, expires in 1 hour — send it to the user yourself.</span>
+          </div>
         </div>`;
       }).join('');
     }
@@ -1994,6 +2344,48 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       );
     }
 
+    async function adminResetLink(userId) {
+      try {
+        const res = await api(`/api/admin/users/${encodeURIComponent(userId)}/reset-link`, { method: 'POST' });
+        await copyAdminValue(res.resetUrl);
+        showToast('Reset link copied — it expires in 1 hour. Send it to the user directly.');
+      } catch (e) {
+        showToast(e.message);
+      }
+    }
+
+    function renderAdminAlpha(posts) {
+      const el = document.getElementById('adminAlphaList');
+      if (!el) return;
+      const list = Array.isArray(posts) ? posts : state.alpha;
+      el.innerHTML = list.length ? list.map(a => `
+        <div class="admin-item">
+          <div class="admin-item-main">
+            <strong>${esc(a.author_name || 'AMP Member')}</strong>
+            <span class="muted">${esc(a.author_handle || '')}</span>
+            <span class="status-chip status-LIVE">${esc(a.sector || '')}</span>
+            <div class="admin-item-meta">${esc(a.content || '')}</div>
+            <div class="admin-item-meta">▲ ${Number(a.upvotes || 0).toLocaleString()} Signal${a.created_at ? ` · ${esc(new Date(a.created_at).toLocaleString())}` : ''}</div>
+          </div>
+          <div class="admin-actions">
+            <button class="btn btn-coral btn-sm" onclick="deleteAlphaPost(${jsArg(a.id)})">Delete</button>
+          </div>
+        </div>`).join('')
+        : emptyHTML('No alpha posts', 'Community posts will appear here for moderation.');
+    }
+
+    async function deleteAlphaPost(id) {
+      if (!window.confirm('Delete this Alpha post permanently? This cannot be undone.')) return;
+      try {
+        await api(`/api/admin/alpha/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        showToast('Alpha post deleted.');
+        await bootstrap();
+        loadAdminOverview();
+      } catch (e) {
+        showToast(e.message);
+      }
+    }
+
     async function loadAdminOverview() {
       renderExportQuestOptions();
       loadAdminUsers();
@@ -2010,7 +2402,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         <div class="admin-item">
           <div class="admin-item-main">
             <strong>${esc(q.title)}</strong>
-            <div class="admin-item-meta"><span class="status-chip status-${status}">${status}</span> ${esc(q.brand || '')} · ${esc(formatReward(q))} · ${esc(participantsLabel(q))}</div>
+            <div class="admin-item-meta"><span class="status-chip status-${status}">${status}</span> ${esc(q.brand || '')} · ${esc(formatReward(q))}${rewardPerParticipant(q) ? ` · Earn ${formatUSD(rewardPerParticipant(q))}/approved` : ''} · ${esc(participantsLabel(q))}</div>
             ${capacityHTML(q, 'admin')}
             <div class="admin-capacity-edit">
               <label for="capInput-${esc(q.id)}">Participants needed</label>
@@ -2049,6 +2441,8 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
           ` : ''}
         </div>`;
       }).join('') : emptyHTML('QA queue is clear', 'No submissions yet — new proof will land here for review.');
+
+      renderAdminAlpha(data.alpha || state.alpha);
 
       const briefs = data.briefs || [];
       document.getElementById('adminBriefList').innerHTML = briefs.length ? briefs.map(b => `
@@ -2114,6 +2508,23 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         showToast(e.message);
       }
     }
+
+    (function setupRewardSuggestion() {
+      const pool = document.getElementById('qUsd');
+      const cap = document.getElementById('qMaxParticipants');
+      const reward = document.getElementById('qRewardPerParticipant');
+      if (!pool || !cap || !reward) return;
+      const suggest = () => {
+        if (reward.dataset.touched === '1') return;
+        const p = Number(pool.value || 0);
+        const c = Number(cap.value || 0);
+        reward.value = p > 0 && c > 0 ? (Math.round((p / c) * 100) / 100).toFixed(2) : '0';
+      };
+      pool.addEventListener('input', suggest);
+      cap.addEventListener('input', suggest);
+      reward.addEventListener('input', () => { reward.dataset.touched = '1'; });
+      suggest();
+    })();
 
     setupCarousel();
     bootstrap();

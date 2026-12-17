@@ -23,6 +23,10 @@ const JWT_SECRET = process.env.JWT_SECRET || crypto.randomBytes(32).toString('he
 const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'ampyflybusiness@gmail.com').toLowerCase();
 const ADMIN_PASSWORD_HASH = process.env.ADMIN_PASSWORD_HASH || '';
 const BRIEF_TO_EMAIL = process.env.BRIEF_TO_EMAIL || 'ampyflybusiness@gmail.com';
+const TURNSTILE_SITE_KEY = process.env.TURNSTILE_SITE_KEY || '';
+const TURNSTILE_SECRET_KEY = process.env.TURNSTILE_SECRET_KEY || '';
+const APP_URL = (process.env.APP_URL || '').replace(/\/$/, '');
+const EMAIL_FROM = process.env.EMAIL_FROM || 'AMPYFLY <onboarding@resend.dev>';
 
 // ---------- Default Seed Data ----------
 const SEED_QUESTS = [
@@ -36,6 +40,7 @@ const SEED_QUESTS = [
     prize_xp: 7000,
     participants: 342,
     max_participants: 500,
+    reward_usd_per_participant: 0,
     approved_count: 298,
     duration: '14 Days',
     nda_protected: false,
@@ -60,6 +65,7 @@ const SEED_QUESTS = [
     prize_xp: 1000,
     participants: 282,
     max_participants: 300,
+    reward_usd_per_participant: 2.67,
     approved_count: 205,
     duration: '12 Days',
     nda_protected: false,
@@ -81,6 +87,7 @@ const SEED_QUESTS = [
     prize_xp: 3000,
     participants: 205,
     max_participants: 250,
+    reward_usd_per_participant: 1.76,
     approved_count: 205,
     duration: '5 Days',
     nda_protected: false,
@@ -102,6 +109,7 @@ const SEED_QUESTS = [
     prize_xp: 1000,
     participants: 120,
     max_participants: 150,
+    reward_usd_per_participant: 5.33,
     approved_count: 120,
     duration: '3 Weeks',
     nda_protected: false,
@@ -123,6 +131,7 @@ const SEED_QUESTS = [
     prize_xp: 2000,
     participants: 2000,
     max_participants: 2000,
+    reward_usd_per_participant: 0.30,
     approved_count: 1910,
     duration: '4 Days',
     nda_protected: true,
@@ -144,6 +153,7 @@ const SEED_QUESTS = [
     prize_xp: 1500,
     participants: 1500,
     max_participants: 1500,
+    reward_usd_per_participant: 0.43,
     approved_count: 1435,
     duration: '7 Days',
     nda_protected: true,
@@ -165,6 +175,7 @@ const SEED_QUESTS = [
     prize_xp: 2500,
     participants: 0,
     max_participants: 300,
+    reward_usd_per_participant: 4.00,
     approved_count: 0,
     duration: '7 Days',
     nda_protected: false,
@@ -213,6 +224,17 @@ function questIsFull(quest) {
   return cap !== null && cap !== undefined && Number(quest.participants || 0) >= Number(cap);
 }
 
+function parseRewardPerParticipant(value, prizeUsd, maxParticipants) {
+  if (value === undefined || value === null || value === '') {
+    const pool = Number(prizeUsd || 0);
+    const cap = Number(maxParticipants || 0);
+    return { ok: true, value: pool > 0 && cap > 0 ? Math.round((pool / cap) * 100) / 100 : 0 };
+  }
+  const num = Number(value);
+  if (!Number.isFinite(num) || num < 0) return { ok: false, value: 0 };
+  return { ok: true, value: Math.round(num * 100) / 100 };
+}
+
 // ---------- Storage Layer (Postgres or Local JSON Fallback) ----------
 const usePg = Boolean(process.env.DATABASE_URL);
 let pool = null;
@@ -223,7 +245,7 @@ const DATA_FILE = path.join(DATA_DIR, 'db.json');
 function loadLocalDb() {
   if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
   if (!fs.existsSync(DATA_FILE)) {
-    const initial = { users: [], quests: SEED_QUESTS, submissions: [], alpha_posts: SEED_ALPHA, brand_briefs: [] };
+    const initial = { users: [], quests: SEED_QUESTS, submissions: [], alpha_posts: SEED_ALPHA, alpha_upvotes: [], password_reset_tokens: [], brand_briefs: [] };
     fs.writeFileSync(DATA_FILE, JSON.stringify(initial, null, 2));
     return initial;
   }
@@ -245,6 +267,17 @@ function loadLocalDb() {
       changed = true;
     }
   }
+  for (const quest of db.quests || []) {
+    if (quest.reward_usd_per_participant === undefined || quest.reward_usd_per_participant === null) {
+      const seed = SEED_QUESTS.find(q => q.id === quest.id);
+      quest.reward_usd_per_participant = seed
+        ? seed.reward_usd_per_participant
+        : parseRewardPerParticipant(null, quest.prize_usd, quest.max_participants).value;
+      changed = true;
+    }
+  }
+  if (!Array.isArray(db.alpha_upvotes)) { db.alpha_upvotes = []; changed = true; }
+  if (!Array.isArray(db.password_reset_tokens)) { db.password_reset_tokens = []; changed = true; }
   if (changed) fs.writeFileSync(DATA_FILE, JSON.stringify(db, null, 2));
   return db;
 }
@@ -271,9 +304,9 @@ async function initDb() {
   if (rows[0].count === 0) {
     for (const q of SEED_QUESTS) {
       await pool.query(
-        `INSERT INTO quests (id, title, brand, sector, status, prize_usd, prize_xp, participants, max_participants, approved_count, duration, nda_protected, accent, summary, highlights, tasks)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) ON CONFLICT (id) DO NOTHING`,
-        [q.id, q.title, q.brand, q.sector, q.status, q.prize_usd, q.prize_xp, q.participants, q.max_participants ?? null, q.approved_count, q.duration, q.nda_protected, q.accent, q.summary, JSON.stringify(q.highlights), JSON.stringify(q.tasks)]
+        `INSERT INTO quests (id, title, brand, sector, status, prize_usd, prize_xp, participants, max_participants, reward_usd_per_participant, approved_count, duration, nda_protected, accent, summary, highlights, tasks)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) ON CONFLICT (id) DO NOTHING`,
+        [q.id, q.title, q.brand, q.sector, q.status, q.prize_usd, q.prize_xp, q.participants, q.max_participants ?? null, q.reward_usd_per_participant ?? 0, q.approved_count, q.duration, q.nda_protected, q.accent, q.summary, JSON.stringify(q.highlights), JSON.stringify(q.tasks)]
       );
     }
     for (const a of SEED_ALPHA) {
@@ -328,6 +361,148 @@ const publicApiLimiter = rateLimit({
 
 app.use('/api', publicApiLimiter);
 
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: 'draft-8', legacyHeaders: false,
+  message: { error: 'Too many attempts. Please wait a few minutes and try again.' }
+});
+const forgotPasswordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, limit: 5, standardHeaders: 'draft-8', legacyHeaders: false,
+  message: { error: 'Too many password reset requests. Please wait a few minutes.' }
+});
+const submissionLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, limit: 20, standardHeaders: 'draft-8', legacyHeaders: false,
+  message: { error: 'Too many submissions. Please wait before submitting more proof.' }
+});
+const alphaLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, limit: 20, standardHeaders: 'draft-8', legacyHeaders: false,
+  message: { error: 'Too many Alpha posts. Please wait before posting again.' }
+});
+const briefLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, limit: 10, standardHeaders: 'draft-8', legacyHeaders: false,
+  message: { error: 'Too many briefs submitted. Please wait before sending another.' }
+});
+
+const turnstileEnabled = () => Boolean(TURNSTILE_SITE_KEY && TURNSTILE_SECRET_KEY);
+const emailConfigured = () => Boolean(
+  process.env.RESEND_API_KEY ||
+  (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS)
+);
+
+// Honeypot: real users never fill the hidden "website" field.
+function honeypotTripped(req) {
+  return Boolean(String(req.body?.website || '').trim());
+}
+
+// Cloudflare Turnstile (free). Env-gated: passes when not configured so the
+// site keeps working before keys are set in Vercel.
+async function verifyTurnstile(req, action) {
+  if (!TURNSTILE_SECRET_KEY) return { ok: true };
+  const token = String(req.body?.['cf-turnstile-response'] || req.body?.turnstileToken || '').trim();
+  if (!token) return { ok: false, status: 400, error: 'Please complete the human verification check and try again.' };
+  try {
+    const form = new URLSearchParams();
+    form.set('secret', TURNSTILE_SECRET_KEY);
+    form.set('response', token);
+    if (req.ip) form.set('remoteip', req.ip);
+    const verifyUrl = process.env.TURNSTILE_VERIFY_URL || 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
+    const res = await fetch(verifyUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: form,
+      signal: AbortSignal.timeout(8000)
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!data.success) {
+      return { ok: false, status: 403, error: 'Human verification failed. Please retry the check and submit again.' };
+    }
+    if (action && data.action && data.action !== action) {
+      return { ok: false, status: 403, error: 'Human verification failed. Please retry the check and submit again.' };
+    }
+    return { ok: true };
+  } catch (err) {
+    console.error('[AMPYFLY] Turnstile verification error:', err.message);
+    return { ok: false, status: 403, error: 'Human verification could not be completed. Please try again.' };
+  }
+}
+
+async function guardSpam(req, res, action) {
+  if (honeypotTripped(req)) {
+    res.status(400).json({ error: 'Spam check failed. Please reload the page and try again.' });
+    return false;
+  }
+  const check = await verifyTurnstile(req, action);
+  if (!check.ok) {
+    res.status(check.status || 403).json({ error: check.error });
+    return false;
+  }
+  return true;
+}
+
+async function sendEmail({ to, subject, text }) {
+  if (process.env.RESEND_API_KEY) {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ from: EMAIL_FROM, to: [to], subject, text })
+    });
+    if (!res.ok) throw new Error(`Resend responded ${res.status}`);
+    return true;
+  }
+  if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
+    const transporter = nodemailer.createTransport({
+      host: process.env.SMTP_HOST,
+      port: Number(process.env.SMTP_PORT || 587),
+      secure: Number(process.env.SMTP_PORT) === 465,
+      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
+    });
+    await transporter.sendMail({ from: EMAIL_FROM, to, subject, text });
+    return true;
+  }
+  return false;
+}
+
+function appBaseUrl(req) {
+  if (APP_URL) return APP_URL;
+  const proto = req.headers['x-forwarded-proto'] || req.protocol || 'https';
+  const host = req.headers['x-forwarded-host'] || req.headers.host;
+  return host ? `${proto}://${host}` : 'https://ampyfly.vercel.app';
+}
+
+const RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
+
+async function createPasswordResetLink(user, req) {
+  const token = crypto.randomBytes(32).toString('hex');
+  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+  const expiresAt = new Date(Date.now() + RESET_TOKEN_TTL_MS);
+  if (usePg) {
+    await pool.query(
+      'UPDATE password_reset_tokens SET used_at = NOW() WHERE user_id = $1 AND used_at IS NULL',
+      [user.id]
+    );
+    await pool.query(
+      'INSERT INTO password_reset_tokens (user_id, token_hash, expires_at) VALUES ($1,$2,$3)',
+      [user.id, tokenHash, expiresAt]
+    );
+  } else {
+    const db = loadLocalDb();
+    for (const t of db.password_reset_tokens) {
+      if (t.user_id === user.id && !t.used_at) t.used_at = new Date().toISOString();
+    }
+    db.password_reset_tokens.push({
+      id: crypto.randomUUID(), user_id: user.id, token_hash: tokenHash,
+      expires_at: expiresAt.toISOString(), used_at: null, created_at: new Date().toISOString()
+    });
+    saveLocalDb(db);
+  }
+  return {
+    resetUrl: `${appBaseUrl(req)}/#reset-password?token=${token}`,
+    expiresAt: expiresAt.toISOString()
+  };
+}
+
 const COOKIE_OPTS = {
   httpOnly: true,
   secure: IS_PROD,
@@ -357,6 +532,40 @@ function getOptionalUser(req) {
     return null;
   }
 }
+
+function requireUser(req, res) {
+  const session = getOptionalUser(req);
+  if (!session) {
+    res.status(401).json({ error: 'Sign in required. Please sign in or create an account first.' });
+    return null;
+  }
+  return session;
+}
+
+// ---------- Public config / health / SEO ----------
+app.get('/api/config', (req, res) => {
+  res.json({
+    turnstileSiteKey: turnstileEnabled() ? TURNSTILE_SITE_KEY : null,
+    turnstileEnabled: turnstileEnabled()
+  });
+});
+
+app.get('/api/health', (req, res) => {
+  res.json({ ok: true, db: usePg ? 'pg' : 'local', turnstile: turnstileEnabled(), email: emailConfigured() });
+});
+
+app.get('/robots.txt', (req, res) => {
+  res.type('text/plain').send('User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: https://ampyfly.vercel.app/sitemap.xml\n');
+});
+
+app.get('/sitemap.xml', (req, res) => {
+  res.type('application/xml').send(
+    '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    '  <url><loc>https://ampyfly.vercel.app/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>\n' +
+    '</urlset>\n'
+  );
+});
 
 // ---------- Admin Auth Routes (Hidden — No Public Links) ----------
 app.post('/api/admin/login', adminLoginLimiter, async (req, res) => {
@@ -395,7 +604,8 @@ app.post('/api/admin/logout', (req, res) => {
 });
 
 // ---------- User Auth & Profile Routes ----------
-app.post('/api/auth/register', async (req, res) => {
+app.post('/api/auth/register', authLimiter, async (req, res) => {
+  if (!(await guardSpam(req, res, 'auth'))) return;
   const email = String(req.body.email || '').trim().toLowerCase();
   const password = String(req.body.password || '');
   const displayName = String(req.body.displayName || '').trim() || 'AMP Explorer';
@@ -450,7 +660,8 @@ app.post('/api/auth/register', async (req, res) => {
   }
 });
 
-app.post('/api/auth/login', async (req, res) => {
+app.post('/api/auth/login', authLimiter, async (req, res) => {
+  if (!(await guardSpam(req, res, 'auth'))) return;
   const email = String(req.body.email || '').trim().toLowerCase();
   const password = String(req.body.password || '');
 
@@ -471,6 +682,79 @@ app.post('/api/auth/login', async (req, res) => {
   res.cookie('ampyfly_user', token, COOKIE_OPTS);
   const { password_hash, ...safeUser } = user;
   res.json({ user: safeUser });
+});
+
+app.post('/api/auth/forgot-password', forgotPasswordLimiter, async (req, res) => {
+  if (!(await guardSpam(req, res, 'forgot-password'))) return;
+  const email = String(req.body.email || '').trim().toLowerCase();
+  // Always generic success: never reveal whether an account exists.
+  try {
+    let user = null;
+    if (email) {
+      if (usePg) {
+        const { rows } = await pool.query('SELECT id, email, display_name FROM users WHERE email = $1', [email]);
+        user = rows[0] || null;
+      } else {
+        user = loadLocalDb().users.find(u => u.email === email) || null;
+      }
+    }
+    if (user) {
+      const { resetUrl } = await createPasswordResetLink(user, req);
+      const sent = await sendEmail({
+        to: user.email,
+        subject: 'Reset your AMPYFLY password',
+        text: `Hi ${user.display_name || 'there'},\n\nUse this link to reset your AMPYFLY password. It expires in 1 hour and can be used once:\n\n${resetUrl}\n\nIf you did not request this, you can ignore this email.`
+      }).catch((err) => {
+        console.error('[AMPYFLY] Password reset email failed:', err.message);
+        return false;
+      });
+      if (!sent) {
+        console.warn('[AMPYFLY] Password reset requested but no email provider is configured (set RESEND_API_KEY + EMAIL_FROM, or SMTP_HOST/SMTP_USER/SMTP_PASS). Admin can generate a reset link from User Data & Exports.');
+      }
+    }
+  } catch (err) {
+    console.error('[AMPYFLY] Forgot-password error:', err.message);
+  }
+  res.json({ ok: true, message: 'If an account exists for that email, a password reset link is on its way.' });
+});
+
+app.post('/api/auth/reset-password', authLimiter, async (req, res) => {
+  const token = String(req.body.token || '').trim();
+  const password = String(req.body.password || '');
+  if (!token) return res.status(400).json({ error: 'Reset link is missing its token. Please request a new link.' });
+  if (password.length < 8) return res.status(400).json({ error: 'New password must be at least 8 characters.' });
+  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+  const passwordHash = await bcrypt.hash(password, 10);
+
+  if (usePg) {
+    const claim = await pool.query(
+      `UPDATE password_reset_tokens SET used_at = NOW()
+       WHERE token_hash = $1 AND used_at IS NULL AND expires_at > NOW()
+       RETURNING user_id`,
+      [tokenHash]
+    );
+    const row = claim.rows[0];
+    if (!row) return res.status(400).json({ error: 'This reset link is invalid, expired, or already used. Please request a new one.' });
+    await pool.query('UPDATE users SET password_hash = $1 WHERE id = $2', [passwordHash, row.user_id]);
+    await pool.query(
+      'UPDATE password_reset_tokens SET used_at = NOW() WHERE user_id = $1 AND used_at IS NULL',
+      [row.user_id]
+    );
+    return res.json({ ok: true });
+  }
+  const db = loadLocalDb();
+  const record = db.password_reset_tokens.find(t => t.token_hash === tokenHash);
+  if (!record || record.used_at || new Date(record.expires_at).getTime() <= Date.now()) {
+    return res.status(400).json({ error: 'This reset link is invalid, expired, or already used. Please request a new one.' });
+  }
+  const user = db.users.find(u => u.id === record.user_id);
+  if (!user) return res.status(400).json({ error: 'This reset link is invalid, expired, or already used. Please request a new one.' });
+  user.password_hash = passwordHash;
+  for (const t of db.password_reset_tokens) {
+    if (t.user_id === user.id && !t.used_at) t.used_at = new Date().toISOString();
+  }
+  saveLocalDb(db);
+  res.json({ ok: true });
 });
 
 app.post('/api/auth/logout', (req, res) => {
@@ -537,6 +821,10 @@ app.post('/api/admin/quests', requireAdmin, async (req, res) => {
   if (!capacity.ok) {
     return res.status(400).json({ error: 'Participants needed (max_participants) must be a positive whole number, or left empty for no cap.' });
   }
+  const reward = parseRewardPerParticipant(q.reward_usd_per_participant, q.prize_usd, capacity.value);
+  if (!reward.ok) {
+    return res.status(400).json({ error: 'Reward $ per approved participant must be 0 or more.' });
+  }
   const id = q.id || `${String(q.title || 'quest').toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString(36)}`;
   const quest = {
     id,
@@ -548,6 +836,7 @@ app.post('/api/admin/quests', requireAdmin, async (req, res) => {
     prize_xp: Number(q.prize_xp || 1000),
     participants: Number(q.participants || 0),
     max_participants: capacity.value,
+    reward_usd_per_participant: reward.value,
     approved_count: Number(q.approved_count || 0),
     duration: String(q.duration || '7 Days'),
     nda_protected: Boolean(q.nda_protected),
@@ -559,9 +848,9 @@ app.post('/api/admin/quests', requireAdmin, async (req, res) => {
 
   if (usePg) {
     await pool.query(
-      `INSERT INTO quests (id, title, brand, sector, status, prize_usd, prize_xp, participants, max_participants, approved_count, duration, nda_protected, accent, summary, highlights, tasks)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
-      [quest.id, quest.title, quest.brand, quest.sector, quest.status, quest.prize_usd, quest.prize_xp, quest.participants, quest.max_participants, quest.approved_count, quest.duration, quest.nda_protected, quest.accent, quest.summary, JSON.stringify(quest.highlights), JSON.stringify(quest.tasks)]
+      `INSERT INTO quests (id, title, brand, sector, status, prize_usd, prize_xp, participants, max_participants, reward_usd_per_participant, approved_count, duration, nda_protected, accent, summary, highlights, tasks)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)`,
+      [quest.id, quest.title, quest.brand, quest.sector, quest.status, quest.prize_usd, quest.prize_xp, quest.participants, quest.max_participants, quest.reward_usd_per_participant, quest.approved_count, quest.duration, quest.nda_protected, quest.accent, quest.summary, JSON.stringify(quest.highlights), JSON.stringify(quest.tasks)]
     );
   } else {
     const db = loadLocalDb();
@@ -579,6 +868,11 @@ app.patch('/api/admin/quests/:id', requireAdmin, async (req, res) => {
   if (hasCapacity && !capacity.ok) {
     return res.status(400).json({ error: 'Participants needed (max_participants) must be a positive whole number, or empty to clear the cap.' });
   }
+  const hasReward = Object.prototype.hasOwnProperty.call(req.body, 'reward_usd_per_participant');
+  const rewardPatch = hasReward ? parseRewardPerParticipant(req.body.reward_usd_per_participant, 0, null) : null;
+  if (hasReward && (req.body.reward_usd_per_participant === '' || req.body.reward_usd_per_participant === null || !rewardPatch.ok)) {
+    return res.status(400).json({ error: 'Reward $ per approved participant must be 0 or more.' });
+  }
   if (status !== undefined && !['LIVE', 'ENDED', 'UPCOMING'].includes(status)) {
     return res.status(400).json({ error: 'Status must be LIVE, ENDED or UPCOMING.' });
   }
@@ -586,10 +880,12 @@ app.patch('/api/admin/quests/:id', requireAdmin, async (req, res) => {
     const { rows } = await pool.query(
       `UPDATE quests
        SET status = COALESCE($1, status),
-           max_participants = CASE WHEN $3 THEN $2 ELSE max_participants END
+           max_participants = CASE WHEN $3 THEN $2 ELSE max_participants END,
+           reward_usd_per_participant = CASE WHEN $6 THEN $5 ELSE reward_usd_per_participant END
        WHERE id = $4
        RETURNING *`,
-      [status ?? null, hasCapacity ? capacity.value : null, hasCapacity, id]
+      [status ?? null, hasCapacity ? capacity.value : null, hasCapacity, id,
+       hasReward ? rewardPatch.value : null, hasReward]
     );
     if (!rows[0]) return res.status(404).json({ error: 'Quest not found.' });
     return res.json({ ok: true, quest: rows[0] });
@@ -599,6 +895,7 @@ app.patch('/api/admin/quests/:id', requireAdmin, async (req, res) => {
   if (!target) return res.status(404).json({ error: 'Quest not found.' });
   if (status) target.status = status;
   if (hasCapacity) target.max_participants = capacity.value;
+  if (hasReward) target.reward_usd_per_participant = rewardPatch.value;
   saveLocalDb(db);
   res.json({ ok: true, quest: target });
 });
@@ -616,15 +913,19 @@ app.delete('/api/admin/quests/:id', requireAdmin, async (req, res) => {
 });
 
 // ---------- Proof Submissions & Admin QA ----------
-app.post('/api/submissions', async (req, res) => {
-  const session = getOptionalUser(req);
-  const { quest_id, proof_url, proof_note, completed_task_ids, user_handle } = req.body;
-  const handle = session?.handle || user_handle || '@guest';
+app.post('/api/submissions', submissionLimiter, async (req, res) => {
+  const session = requireUser(req, res);
+  if (!session) return;
+  if (!(await guardSpam(req, res, 'submission'))) return;
+  const { quest_id, proof_url, proof_note, completed_task_ids } = req.body;
+  if (!quest_id) return res.status(400).json({ error: 'Campaign is required.' });
+  if (!String(proof_url || '').trim()) return res.status(400).json({ error: 'Enter a proof link first.' });
 
   const entry = {
     id: crypto.randomUUID(),
     quest_id,
-    user_handle: handle,
+    user_id: session.id,
+    user_handle: session.handle,
     proof_url: String(proof_url || '').trim(),
     proof_note: String(proof_note || '').trim(),
     completed_task_ids: Array.isArray(completed_task_ids) ? completed_task_ids : [],
@@ -634,6 +935,19 @@ app.post('/api/submissions', async (req, res) => {
   };
 
   if (usePg) {
+    const dup = await pool.query(
+      `SELECT id, status FROM submissions
+       WHERE quest_id = $1 AND lower(user_handle) = lower($2) AND status IN ('PENDING', 'APPROVED')
+       LIMIT 1`,
+      [quest_id, session.handle]
+    );
+    if (dup.rows[0]) {
+      return res.status(409).json({
+        error: dup.rows[0].status === 'APPROVED'
+          ? 'You already have an approved submission for this sprint.'
+          : 'You already have a submission in review for this sprint. Scout QA will update you soon.'
+      });
+    }
     // Claim a spot atomically: only increment while under capacity, so two
     // simultaneous submissions cannot both take the last spot.
     const claim = await pool.query(
@@ -660,6 +974,18 @@ app.post('/api/submissions', async (req, res) => {
     const db = loadLocalDb();
     const q = db.quests.find(x => x.id === quest_id);
     if (!q) return res.status(404).json({ error: 'Quest not found.' });
+    const dup = db.submissions.find(x =>
+      x.quest_id === quest_id &&
+      String(x.user_handle || '').toLowerCase() === String(session.handle).toLowerCase() &&
+      ['PENDING', 'APPROVED'].includes(String(x.status || '').toUpperCase())
+    );
+    if (dup) {
+      return res.status(409).json({
+        error: String(dup.status).toUpperCase() === 'APPROVED'
+          ? 'You already have an approved submission for this sprint.'
+          : 'You already have a submission in review for this sprint. Scout QA will update you soon.'
+      });
+    }
     if (questIsFull(q)) {
       return res.status(409).json({ error: 'This sprint is full — all participant spots have been taken.' });
     }
@@ -672,14 +998,15 @@ app.post('/api/submissions', async (req, res) => {
 
 app.get('/api/admin/overview', requireAdmin, async (req, res) => {
   if (usePg) {
-    const [subs, briefs] = await Promise.all([
+    const [subs, briefs, alpha] = await Promise.all([
       pool.query('SELECT * FROM submissions ORDER BY created_at DESC LIMIT 100'),
-      pool.query('SELECT * FROM brand_briefs ORDER BY created_at DESC LIMIT 100')
+      pool.query('SELECT * FROM brand_briefs ORDER BY created_at DESC LIMIT 100'),
+      pool.query('SELECT * FROM alpha_posts ORDER BY created_at DESC LIMIT 100')
     ]);
-    return res.json({ submissions: subs.rows, briefs: briefs.rows });
+    return res.json({ submissions: subs.rows, briefs: briefs.rows, alpha: alpha.rows });
   }
   const db = loadLocalDb();
-  res.json({ submissions: db.submissions, briefs: db.brand_briefs });
+  res.json({ submissions: db.submissions, briefs: db.brand_briefs, alpha: db.alpha_posts });
 });
 
 // ---------- Admin User Data & Exports (never exposes password_hash) ----------
@@ -713,7 +1040,7 @@ async function loadAdminDataset() {
          FROM users ORDER BY created_at ASC`
       ),
       pool.query(
-        `SELECT id, title, brand, sector, status, prize_usd, prize_xp, participants, max_participants, approved_count, duration, created_at
+        `SELECT id, title, brand, sector, status, prize_usd, prize_xp, participants, max_participants, reward_usd_per_participant, approved_count, duration, created_at
          FROM quests ORDER BY created_at DESC`
       ),
       pool.query(
@@ -832,7 +1159,7 @@ function userExportRow(user, stats) {
 
 const CAMPAIGN_EXPORT_HEADERS = [
   'campaign_id', 'campaign_title', 'brand', 'campaign_status',
-  'prize_usd_pool', 'prize_xp', 'capacity_max_participants', 'participants_in',
+  'prize_usd_pool', 'prize_xp', 'reward_usd_per_participant', 'capacity_max_participants', 'participants_in',
   'participant_name', 'participant_handle', 'participant_email',
   'base_usdc_wallet', 'solana_wallet', 'fiat_rail',
   'x', 'telegram', 'discord', 'whatsapp',
@@ -880,6 +1207,7 @@ function campaignParticipantRows(quest, users, submissions, approvedOnly) {
     rows.push([
       quest.id, quest.title, quest.brand, quest.status,
       Number(quest.prize_usd || 0), Number(quest.prize_xp || 0),
+      Number(quest.reward_usd_per_participant || 0),
       quest.max_participants ?? '', Number(quest.participants || 0),
       user ? user.display_name : '', handle, user ? user.email : '',
       wallets.baseUsdc || '', wallets.solana || '', wallets.fiatRail || '',
@@ -894,6 +1222,38 @@ function campaignParticipantRows(quest, users, submissions, approvedOnly) {
   }
   return rows;
 }
+
+app.post('/api/admin/users/:id/reset-link', requireAdmin, async (req, res) => {
+  noStore(res);
+  let user = null;
+  if (usePg) {
+    const { rows } = await pool.query('SELECT id, email, display_name FROM users WHERE id = $1', [req.params.id])
+      .catch(() => ({ rows: [] }));
+    user = rows[0] || null;
+  } else {
+    user = loadLocalDb().users.find(u => String(u.id) === String(req.params.id)) || null;
+  }
+  if (!user) return res.status(404).json({ error: 'User not found.' });
+  const { resetUrl, expiresAt } = await createPasswordResetLink(user, req);
+  res.json({ ok: true, resetUrl, expiresAt });
+});
+
+app.delete('/api/admin/alpha/:id', requireAdmin, async (req, res) => {
+  noStore(res);
+  if (usePg) {
+    const { rows } = await pool.query('DELETE FROM alpha_posts WHERE id = $1 RETURNING id', [req.params.id])
+      .catch(() => ({ rows: [] }));
+    if (!rows[0]) return res.status(404).json({ error: 'Alpha post not found.' });
+    return res.json({ ok: true });
+  }
+  const db = loadLocalDb();
+  const before = db.alpha_posts.length;
+  db.alpha_posts = db.alpha_posts.filter(a => String(a.id) !== String(req.params.id));
+  if (db.alpha_posts.length === before) return res.status(404).json({ error: 'Alpha post not found.' });
+  db.alpha_upvotes = (db.alpha_upvotes || []).filter(u => String(u.alpha_post_id) !== String(req.params.id));
+  saveLocalDb(db);
+  res.json({ ok: true });
+});
 
 app.get('/api/admin/users', requireAdmin, async (req, res) => {
   noStore(res);
@@ -962,11 +1322,14 @@ app.patch('/api/admin/submissions/:id', requireAdmin, async (req, res) => {
       const sub = claim.rows[0];
       if (sub) {
         rewardedNow = true;
-        const qRes = await pool.query('SELECT prize_xp FROM quests WHERE id = $1', [sub.quest_id]);
+        const qRes = await pool.query('SELECT prize_xp, reward_usd_per_participant FROM quests WHERE id = $1', [sub.quest_id]);
         const q = qRes.rows[0];
         if (q) {
           await pool.query('UPDATE quests SET approved_count = approved_count + 1 WHERE id = $1', [sub.quest_id]);
-          await pool.query('UPDATE users SET xp = xp + $1 WHERE handle = $2', [q.prize_xp || 0, sub.user_handle]);
+          await pool.query(
+            'UPDATE users SET xp = xp + $1, earned_usd = earned_usd + $2 WHERE handle = $3',
+            [q.prize_xp || 0, Number(q.reward_usd_per_participant || 0), sub.user_handle]
+          );
         }
       } else {
         // Already rewarded (or unknown id): update status only, never recount.
@@ -986,7 +1349,10 @@ app.patch('/api/admin/submissions/:id', requireAdmin, async (req, res) => {
         const q = db.quests.find(x => x.id === sub.quest_id);
         if (q) q.approved_count = Number(q.approved_count || 0) + 1;
         const u = db.users.find(x => x.handle === sub.user_handle);
-        if (u && q) u.xp = Number(u.xp || 0) + Number(q.prize_xp || 0);
+        if (u && q) {
+          u.xp = Number(u.xp || 0) + Number(q.prize_xp || 0);
+          u.earned_usd = Math.round((Number(u.earned_usd || 0) + Number(q.reward_usd_per_participant || 0)) * 100) / 100;
+        }
       }
       saveLocalDb(db);
     }
@@ -996,26 +1362,51 @@ app.patch('/api/admin/submissions/:id', requireAdmin, async (req, res) => {
 
 // ---------- Alpha Feed Routes ----------
 app.get('/api/alpha', async (req, res) => {
+  const session = getOptionalUser(req);
   if (usePg) {
-    const { rows } = await pool.query('SELECT * FROM alpha_posts ORDER BY created_at DESC LIMIT 50');
+    const { rows } = await pool.query(
+      `SELECT p.*,
+              CASE WHEN $1::uuid IS NULL THEN FALSE
+                   ELSE EXISTS (SELECT 1 FROM alpha_upvotes u WHERE u.alpha_post_id = p.id AND u.user_id = $1)
+              END AS upvoted_by_me
+       FROM alpha_posts p ORDER BY p.created_at DESC LIMIT 50`,
+      [session?.id || null]
+    );
     return res.json({ posts: rows });
   }
-  res.json({ posts: loadLocalDb().alpha_posts });
+  const db = loadLocalDb();
+  const mine = new Set(
+    (db.alpha_upvotes || [])
+      .filter(u => session && String(u.user_id) === String(session.id))
+      .map(u => String(u.alpha_post_id))
+  );
+  res.json({ posts: db.alpha_posts.map(a => ({ ...a, upvoted_by_me: mine.has(String(a.id)) })) });
 });
 
-app.post('/api/alpha', async (req, res) => {
-  const session = getOptionalUser(req);
-  const { sector, content, author_name, author_handle } = req.body;
+app.post('/api/alpha', alphaLimiter, async (req, res) => {
+  const session = requireUser(req, res);
+  if (!session) return;
+  if (!(await guardSpam(req, res, 'alpha-post'))) return;
+  const { sector, content } = req.body;
   if (!content || String(content).trim().length < 8) {
     return res.status(400).json({ error: 'Alpha post must be at least 8 characters.' });
   }
+  let displayName = session.handle;
+  if (usePg) {
+    const { rows } = await pool.query('SELECT display_name FROM users WHERE id = $1', [session.id]);
+    if (rows[0]?.display_name) displayName = rows[0].display_name;
+  } else {
+    const u = loadLocalDb().users.find(x => x.id === session.id);
+    if (u?.display_name) displayName = u.display_name;
+  }
   const post = {
     id: crypto.randomUUID(),
-    author_name: author_name || session?.handle || 'AMP Member',
-    author_handle: session?.handle || author_handle || '@member',
+    author_name: displayName,
+    author_handle: session.handle,
     sector: String(sector || 'Gaming'),
     content: String(content).trim(),
     upvotes: 1,
+    upvoted_by_me: false,
     created_at: new Date().toISOString()
   };
 
@@ -1024,34 +1415,56 @@ app.post('/api/alpha', async (req, res) => {
       `INSERT INTO alpha_posts (id, author_name, author_handle, sector, content, upvotes) VALUES ($1,$2,$3,$4,$5,1)`,
       [post.id, post.author_name, post.author_handle, post.sector, post.content]
     );
-    if (session) await pool.query('UPDATE users SET xp = xp + 50 WHERE id = $1', [session.id]);
+    await pool.query('UPDATE users SET xp = xp + 50 WHERE id = $1', [session.id]);
   } else {
     const db = loadLocalDb();
     db.alpha_posts.unshift(post);
-    if (session) {
-      const u = db.users.find(x => x.id === session.id);
-      if (u) u.xp += 50;
-    }
+    const u = db.users.find(x => x.id === session.id);
+    if (u) u.xp = Number(u.xp || 0) + 50;
     saveLocalDb(db);
   }
   res.status(201).json({ post });
 });
 
 app.post('/api/alpha/:id/upvote', async (req, res) => {
+  const session = requireUser(req, res);
+  if (!session) return;
   const { id } = req.params;
   if (usePg) {
-    await pool.query('UPDATE alpha_posts SET upvotes = upvotes + 1 WHERE id = $1', [id]);
-  } else {
-    const db = loadLocalDb();
-    const p = db.alpha_posts.find(x => x.id === id);
-    if (p) p.upvotes += 1;
-    saveLocalDb(db);
+    const inserted = await pool.query(
+      `INSERT INTO alpha_upvotes (user_id, alpha_post_id) VALUES ($1, $2)
+       ON CONFLICT (user_id, alpha_post_id) DO NOTHING RETURNING user_id`,
+      [session.id, id]
+    ).catch(() => ({ rows: [] }));
+    if (!inserted.rows[0]) {
+      const { rows } = await pool.query('SELECT upvotes FROM alpha_posts WHERE id = $1', [id])
+        .catch(() => ({ rows: [] }));
+      if (!rows[0]) return res.status(404).json({ error: 'Alpha post not found.' });
+      return res.json({ ok: true, upvoted: true, alreadyUpvoted: true, upvotes: rows[0].upvotes });
+    }
+    const { rows } = await pool.query(
+      'UPDATE alpha_posts SET upvotes = upvotes + 1 WHERE id = $1 RETURNING upvotes', [id]
+    );
+    return res.json({ ok: true, upvoted: true, alreadyUpvoted: false, upvotes: rows[0]?.upvotes ?? null });
   }
-  res.json({ ok: true });
+  const db = loadLocalDb();
+  const post = db.alpha_posts.find(x => String(x.id) === String(id));
+  if (!post) return res.status(404).json({ error: 'Alpha post not found.' });
+  const already = (db.alpha_upvotes || []).some(
+    u => String(u.user_id) === String(session.id) && String(u.alpha_post_id) === String(id)
+  );
+  if (already) {
+    return res.json({ ok: true, upvoted: true, alreadyUpvoted: true, upvotes: post.upvotes });
+  }
+  db.alpha_upvotes.push({ user_id: session.id, alpha_post_id: id, created_at: new Date().toISOString() });
+  post.upvotes = Number(post.upvotes || 0) + 1;
+  saveLocalDb(db);
+  res.json({ ok: true, upvoted: true, alreadyUpvoted: false, upvotes: post.upvotes });
 });
 
 // ---------- Brand Campaign Brief -> ampyflybusiness@gmail.com ----------
-app.post('/api/briefs', async (req, res) => {
+app.post('/api/briefs', briefLimiter, async (req, res) => {
+  if (!(await guardSpam(req, res, 'brand-brief'))) return;
   const { company, email, sector, package_type, budget, timeline, goal } = req.body;
   if (!company || !email || !goal) {
     return res.status(400).json({ error: 'Company, email, and goal are required.' });
@@ -1079,24 +1492,15 @@ app.post('/api/briefs', async (req, res) => {
     saveLocalDb(db);
   }
 
-  if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
-    try {
-      const transporter = nodemailer.createTransport({
-        host: process.env.SMTP_HOST,
-        port: Number(process.env.SMTP_PORT || 587),
-        secure: Number(process.env.SMTP_PORT) === 465,
-        auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
-      });
-      await transporter.sendMail({
-        from: `"AMPYFLY Brief Intake" <${process.env.SMTP_USER}>`,
-        to: BRIEF_TO_EMAIL,
-        replyTo: brief.email,
-        subject: `[AMPYFLY Brief] ${brief.company} — ${brief.package_type}`,
-        text: `Company: ${brief.company}\nEmail: ${brief.email}\nSector: ${brief.sector}\nPackage: ${brief.package_type}\nBudget: ${brief.budget}\nTimeline: ${brief.timeline}\n\nGoal:\n${brief.goal}`
-      });
-    } catch (err) {
-      console.error('[AMPYFLY] SMTP forwarding error:', err.message);
-    }
+  try {
+    const sent = await sendEmail({
+      to: BRIEF_TO_EMAIL,
+      subject: `[AMPYFLY Brief] ${brief.company} \u2014 ${brief.package_type}`,
+      text: `Company: ${brief.company}\nEmail: ${brief.email}\nSector: ${brief.sector}\nPackage: ${brief.package_type}\nBudget: ${brief.budget}\nTimeline: ${brief.timeline}\n\nGoal:\n${brief.goal}`
+    });
+    if (!sent) console.warn('[AMPYFLY] Brand brief saved but no email provider configured (set RESEND_API_KEY + EMAIL_FROM, or SMTP_*).');
+  } catch (err) {
+    console.error('[AMPYFLY] Brief email forwarding error:', err.message);
   }
 
   res.status(201).json({ ok: true, brief, forwardedTo: BRIEF_TO_EMAIL });

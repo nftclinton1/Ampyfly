@@ -350,6 +350,31 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
 .proof-link{color:var(--cyan);font-weight:700;word-break:break-all}
 .proof-text{word-break:break-all}
 
+.export-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px;margin-bottom:16px}
+.export-stat{background:rgba(5,18,33,.78);border:1px solid var(--line-soft);border-left:5px solid var(--lime);clip-path:var(--clip-sm);padding:14px 16px}
+.export-stat strong{display:block;font-family:'Anton',sans-serif;font-size:32px;line-height:1;color:#fff}
+.export-stat span{display:block;margin-top:5px;font-size:11px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.export-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:14px}
+.export-controls .field{margin:0;flex:1 1 240px}
+.export-controls .btn{min-height:46px}
+.user-search{margin-bottom:14px}
+.admin-user-list{display:grid;gap:10px}
+.admin-user-card{background:rgba(5,18,33,.78);border:1px solid var(--line-soft);border-left:5px solid var(--cyan);clip-path:var(--clip-sm);padding:15px 16px;min-width:0}
+.admin-user-top{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:10px}
+.admin-user-name{font-weight:900;font-size:16px;overflow-wrap:anywhere}
+.admin-user-meta{font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.55;overflow-wrap:anywhere}
+.wallet-badge{display:inline-flex;align-items:center;min-height:26px;padding:3px 9px;border:1.5px solid currentColor;font-size:10px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+.wallet-badge.ready{color:var(--lime)}
+.wallet-badge.missing{color:#FFC4B2}
+.wallet-badge.dupe{color:var(--cream)}
+.wallet-rows{display:grid;gap:7px;margin-top:11px}
+.wallet-row{display:flex;align-items:center;gap:9px;min-width:0;font-size:12.5px}
+.wallet-row b{flex:0 0 92px;color:var(--muted);font-size:11px;letter-spacing:.07em;text-transform:uppercase}
+.wallet-row code{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;color:#DCEBFA;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+.copy-btn{flex:0 0 auto;min-height:34px;padding:5px 11px}
+.admin-user-stats{display:flex;flex-wrap:wrap;gap:7px 16px;margin-top:11px;font-size:12.5px;color:var(--muted)}
+.admin-user-stats strong{color:#fff}
+
 /* ---------- Footer / dock ---------- */
 .site-footer{max-width:1180px;margin:44px auto 0;padding:28px 18px 34px;border-top:2px solid rgba(56,189,248,.25);display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:20px;color:var(--muted);font-size:13px}
 .footer-brand p{margin-top:9px;line-height:1.6}
@@ -790,6 +815,24 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         <div id="adminBriefList"><div class="loading-state">Loading briefs…</div></div>
       </div>
     </div>
+    <div class="panel admin-panel" style="margin-top:18px;">
+      <div class="admin-section-head"><span class="admin-num">05</span><div><h3>User Data &amp; Exports</h3><p class="muted small">Everyone who signed up, their wallets for payouts, and spreadsheet exports. Passwords are never shown or exported.</p></div></div>
+      <div class="export-stats" id="adminUserStats">
+        <div class="export-stat"><strong>—</strong><span>Total users</span></div>
+        <div class="export-stat"><strong>—</strong><span>Payout-ready</span></div>
+        <div class="export-stat"><strong>—</strong><span>Missing wallet</span></div>
+        <div class="export-stat"><strong>—</strong><span>Approved submissions</span></div>
+      </div>
+      <div class="export-controls">
+        <button type="button" class="btn btn-lime" onclick="downloadAdminExport('/api/admin/export/users.csv','ampyfly-users.csv')">⬇ Export All Users (CSV)</button>
+        <button type="button" class="btn btn-secondary" onclick="downloadAdminExport('/api/admin/export/payouts.csv','ampyfly-payouts-approved.csv')">⬇ All Approved Payouts (CSV)</button>
+        <div class="field"><label for="exportQuestSelect">Campaign</label><select id="exportQuestSelect"></select></div>
+        <button type="button" class="btn btn-primary" onclick="exportSelectedCampaign(false)">⬇ Campaign Users</button>
+        <button type="button" class="btn btn-coral" onclick="exportSelectedCampaign(true)">⬇ Approved Payout List</button>
+      </div>
+      <div class="field user-search"><label for="adminUserSearch">Search users</label><input id="adminUserSearch" placeholder="Search name, handle, email or wallet…" oninput="renderAdminUsers()" /></div>
+      <div id="adminUserList" class="admin-user-list"><div class="loading-state">Loading users…</div></div>
+    </div>
   </div>
 </section>
 </main>
@@ -877,6 +920,8 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       activeQuest: null,
       completedTasks: {},
       builderTasks: [],
+      adminUsers: [],
+      adminUserSummary: null,
       isAdmin: false
     };
 
@@ -1764,7 +1809,194 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       }
     }
 
+    /* ---------- Admin user data & exports ---------- */
+    function walletValues(u) {
+      const w = u.wallets || {};
+      return [
+        ['Base USDC', w.baseUsdc || ''],
+        ['Solana', w.solana || ''],
+        ['Fiat rail', w.fiatRail || '']
+      ];
+    }
+
+    function renderExportQuestOptions() {
+      const select = document.getElementById('exportQuestSelect');
+      if (!select) return;
+      const previous = select.value;
+      select.innerHTML = state.quests.length
+        ? state.quests.map(q => `<option value="${esc(q.id)}">${esc(q.title)} (${esc(statusOf(q))})</option>`).join('')
+        : '<option value="">No campaigns yet</option>';
+      if (previous && state.quests.some(q => String(q.id) === previous)) select.value = previous;
+    }
+
+    async function loadAdminUsers() {
+      const list = document.getElementById('adminUserList');
+      if (list && !state.adminUsers.length) list.innerHTML = '<div class="loading-state">Loading users…</div>';
+      try {
+        const data = await api('/api/admin/users');
+        state.adminUsers = data.users || [];
+        state.adminUserSummary = data.summary || null;
+      } catch (e) {
+        state.adminUsers = [];
+        state.adminUserSummary = null;
+        if (list) list.innerHTML = emptyHTML('Could not load users', e.message || 'Please sign in again and retry.');
+        renderAdminUserStats();
+        return;
+      }
+      renderAdminUsers();
+    }
+
+    function renderAdminUserStats() {
+      const el = document.getElementById('adminUserStats');
+      if (!el) return;
+      const users = state.adminUsers || [];
+      const summary = state.adminUserSummary || {};
+      const ready = summary.payout_ready ?? users.filter(u => u.wallet_status === 'Ready').length;
+      const missing = summary.missing_wallet ?? users.filter(u => u.wallet_status !== 'Ready').length;
+      const approved = summary.approved_submissions
+        ?? users.reduce((sum, u) => sum + Number(u.submissions_approved || 0), 0);
+      el.innerHTML = `
+        <div class="export-stat"><strong>${Number(summary.total_users ?? users.length).toLocaleString()}</strong><span>Total users</span></div>
+        <div class="export-stat"><strong>${Number(ready).toLocaleString()}</strong><span>Payout-ready</span></div>
+        <div class="export-stat"><strong>${Number(missing).toLocaleString()}</strong><span>Missing wallet</span></div>
+        <div class="export-stat"><strong>${Number(approved).toLocaleString()}</strong><span>Approved submissions</span></div>`;
+    }
+
+    function renderAdminUsers() {
+      renderAdminUserStats();
+      const list = document.getElementById('adminUserList');
+      if (!list) return;
+      const users = state.adminUsers || [];
+      if (!users.length) {
+        list.innerHTML = emptyHTML('No users yet', 'Signed-up users will appear here with their payout wallets.');
+        return;
+      }
+      // Flag wallet addresses shared by more than one account.
+      const walletOwners = new Map();
+      for (const u of users) {
+        for (const [, value] of walletValues(u)) {
+          const key = String(value || '').trim().toLowerCase();
+          if (!key) continue;
+          if (!walletOwners.has(key)) walletOwners.set(key, new Set());
+          walletOwners.get(key).add(String(u.id));
+        }
+      }
+      const hasDuplicateWallet = u => walletValues(u).some(([, value]) => {
+        const owners = walletOwners.get(String(value || '').trim().toLowerCase());
+        return owners && owners.size > 1;
+      });
+
+      const query = (document.getElementById('adminUserSearch')?.value || '').trim().toLowerCase();
+      const filtered = query ? users.filter(u => {
+        const haystack = [
+          u.display_name, u.handle, u.email,
+          ...walletValues(u).map(([, v]) => v)
+        ].join(' ').toLowerCase();
+        return haystack.includes(query);
+      }) : users;
+      if (!filtered.length) {
+        list.innerHTML = emptyHTML('No matches', 'No user matches that search. Try a name, handle, email or wallet.');
+        return;
+      }
+
+      list.innerHTML = filtered.map(u => {
+        const socials = u.socials || {};
+        const socialLine = [
+          socials.x ? `X: ${socials.x}` : '',
+          socials.telegram ? `TG: ${socials.telegram}` : '',
+          socials.discord ? `Discord: ${socials.discord}` : '',
+          socials.whatsapp ? `WhatsApp: ${socials.whatsapp}` : ''
+        ].filter(Boolean).join(' · ');
+        const joined = u.created_at ? new Date(u.created_at).toLocaleDateString() : '—';
+        const ready = u.wallet_status === 'Ready';
+        return `
+        <div class="admin-user-card">
+          <div class="admin-user-top">
+            <div>
+              <div class="admin-user-name">${esc(u.display_name || 'AMP Member')} <span class="muted">${esc(u.handle || '')}</span></div>
+              <div class="admin-user-meta">${esc(u.email || '')} · Tier ${esc(u.trust_tier ?? 1)} · Joined ${esc(joined)}${u.bio ? `<br/>${esc(u.bio)}` : ''}${socialLine ? `<br/>${esc(socialLine)}` : ''}</div>
+            </div>
+            <div style="display:flex;gap:7px;flex-wrap:wrap;">
+              <span class="wallet-badge ${ready ? 'ready' : 'missing'}">${ready ? 'Payout-ready' : 'Missing wallet'}</span>
+              ${hasDuplicateWallet(u) ? '<span class="wallet-badge dupe">Shared wallet</span>' : ''}
+            </div>
+          </div>
+          <div class="wallet-rows">
+            ${walletValues(u).map(([label, value]) => `
+              <div class="wallet-row"><b>${esc(label)}</b><code>${esc(value || '— not added —')}</code>${value ? `<button type="button" class="btn btn-secondary btn-sm copy-btn" data-copy="${esc(value)}" onclick="copyAdminValue(this.dataset.copy)">Copy</button>` : ''}</div>
+            `).join('')}
+          </div>
+          <div class="admin-user-stats">
+            <span><strong>${Number(u.xp || 0).toLocaleString()}</strong> XP</span>
+            <span><strong>$${Number(u.earned_usd || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong> earned</span>
+            <span><strong>${Number(u.campaigns_joined || 0).toLocaleString()}</strong> campaigns</span>
+            <span>Submissions <strong>${Number(u.submissions_total || 0)}</strong> · Approved <strong>${Number(u.submissions_approved || 0)}</strong> · Pending <strong>${Number(u.submissions_pending || 0)}</strong> · Rejected <strong>${Number(u.submissions_rejected || 0)}</strong></span>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    async function copyAdminValue(value) {
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(String(value || ''));
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = String(value || '');
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+        }
+        showToast('Copied to clipboard.');
+      } catch {
+        showToast('Copy failed — select the wallet text manually.');
+      }
+    }
+
+    async function downloadAdminExport(url, fallbackFilename) {
+      try {
+        const res = await fetch(url, { credentials: 'include' });
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data.error || 'Export failed. Please sign in again and retry.');
+        }
+        const disposition = res.headers.get('Content-Disposition') || '';
+        const match = disposition.match(/filename="?([^";]+)"?/i);
+        const filename = match ? match[1] : fallbackFilename;
+        const blob = await res.blob();
+        const objectUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = objectUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.setTimeout(() => URL.revokeObjectURL(objectUrl), 4000);
+        showToast(`Export downloaded: ${filename}`);
+      } catch (e) {
+        showToast(e.message);
+      }
+    }
+
+    function exportSelectedCampaign(approvedOnly) {
+      const select = document.getElementById('exportQuestSelect');
+      const questId = select ? select.value : '';
+      if (!questId) return showToast('Publish a campaign first, then export its users.');
+      downloadCampaignExport(questId, approvedOnly);
+    }
+
+    function downloadCampaignExport(questId, approvedOnly) {
+      const suffix = approvedOnly ? '?status=APPROVED' : '';
+      downloadAdminExport(
+        `/api/admin/export/quests/${encodeURIComponent(questId)}/users.csv${suffix}`,
+        approvedOnly ? 'ampyfly-campaign-approved-users.csv' : 'ampyfly-campaign-users.csv'
+      );
+    }
+
     async function loadAdminOverview() {
+      renderExportQuestOptions();
+      loadAdminUsers();
       let data;
       try {
         data = await api('/api/admin/overview');
@@ -1788,6 +2020,8 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
           </div>
           <div class="admin-actions">
             <button class="btn ${status === 'LIVE' ? 'btn-secondary' : 'btn-lime'} btn-sm" onclick="toggleQuestStatus(${jsArg(q.id)},${jsArg(status === 'LIVE' ? 'ENDED' : 'LIVE')})">${status === 'LIVE' ? 'End Quest' : 'Go Live'}</button>
+            <button class="btn btn-secondary btn-sm" onclick="downloadCampaignExport(${jsArg(q.id)},false)">Export Users</button>
+            <button class="btn btn-lime btn-sm" onclick="downloadCampaignExport(${jsArg(q.id)},true)">Payout List</button>
             <button class="btn btn-coral btn-sm" onclick="deleteQuest(${jsArg(q.id)})">Delete</button>
           </div>
         </div>`;

@@ -43,6 +43,7 @@ CREATE TABLE IF NOT EXISTS submissions (
   proof_note TEXT DEFAULT '',
   completed_task_ids JSONB DEFAULT '[]'::jsonb,
   status TEXT NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED')),
+  rewarded BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
@@ -94,3 +95,9 @@ UPDATE quests SET max_participants = 2000 WHERE id = 'nda-social-growth'     AND
 UPDATE quests SET max_participants = 150  WHERE id = 'kgen-ai-testers'       AND max_participants IS NULL;
 UPDATE quests SET max_participants = 250  WHERE id = 'spike-gam3gg-vol2'     AND max_participants IS NULL;
 UPDATE quests SET max_participants = 300  WHERE id = 'kgen-yoruba-clan'      AND max_participants IS NULL;
+
+-- Payout integrity: a submission's XP/approved_count reward is granted once.
+-- Idempotent migration; existing approved submissions were already counted
+-- under the old code, so mark them rewarded to prevent double-counting.
+ALTER TABLE submissions ADD COLUMN IF NOT EXISTS rewarded BOOLEAN NOT NULL DEFAULT FALSE;
+UPDATE submissions SET rewarded = TRUE WHERE status = 'APPROVED' AND rewarded = FALSE;

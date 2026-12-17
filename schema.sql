@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS quests (
   participants INTEGER DEFAULT 0,
   max_participants INTEGER CHECK (max_participants IS NULL OR max_participants > 0),
   reward_usd_per_participant NUMERIC(10, 2) DEFAULT 0,
+  reward_xp_per_participant INTEGER DEFAULT 0,
   approved_count INTEGER DEFAULT 0,
   duration TEXT NOT NULL,
   nda_protected BOOLEAN DEFAULT FALSE,
@@ -113,6 +114,15 @@ WHERE reward_usd_per_participant IS NULL
   AND prize_usd > 0 AND max_participants IS NOT NULL AND max_participants > 0;
 UPDATE quests SET reward_usd_per_participant = 0 WHERE reward_usd_per_participant IS NULL;
 ALTER TABLE quests ALTER COLUMN reward_usd_per_participant SET DEFAULT 0;
+
+-- Earned-XP crediting: XP prize is a total pool, like dollars.
+ALTER TABLE quests ADD COLUMN IF NOT EXISTS reward_xp_per_participant INTEGER;
+UPDATE quests
+SET reward_xp_per_participant = FLOOR(prize_xp / max_participants)
+WHERE reward_xp_per_participant IS NULL
+  AND prize_xp > 0 AND max_participants IS NOT NULL AND max_participants > 0;
+UPDATE quests SET reward_xp_per_participant = 0 WHERE reward_xp_per_participant IS NULL;
+ALTER TABLE quests ALTER COLUMN reward_xp_per_participant SET DEFAULT 0;
 
 -- One upvote per user per Alpha post.
 CREATE TABLE IF NOT EXISTS alpha_upvotes (

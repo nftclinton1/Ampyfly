@@ -41,6 +41,7 @@ const SEED_QUESTS = [
     participants: 342,
     max_participants: 500,
     reward_usd_per_participant: 0,
+    reward_xp_per_participant: 14,
     approved_count: 298,
     duration: '14 Days',
     nda_protected: false,
@@ -66,6 +67,7 @@ const SEED_QUESTS = [
     participants: 282,
     max_participants: 300,
     reward_usd_per_participant: 2.67,
+    reward_xp_per_participant: 3,
     approved_count: 205,
     duration: '12 Days',
     nda_protected: false,
@@ -88,6 +90,7 @@ const SEED_QUESTS = [
     participants: 205,
     max_participants: 250,
     reward_usd_per_participant: 1.76,
+    reward_xp_per_participant: 12,
     approved_count: 205,
     duration: '5 Days',
     nda_protected: false,
@@ -110,6 +113,7 @@ const SEED_QUESTS = [
     participants: 120,
     max_participants: 150,
     reward_usd_per_participant: 5.33,
+    reward_xp_per_participant: 6,
     approved_count: 120,
     duration: '3 Weeks',
     nda_protected: false,
@@ -132,6 +136,7 @@ const SEED_QUESTS = [
     participants: 2000,
     max_participants: 2000,
     reward_usd_per_participant: 0.30,
+    reward_xp_per_participant: 1,
     approved_count: 1910,
     duration: '4 Days',
     nda_protected: true,
@@ -154,6 +159,7 @@ const SEED_QUESTS = [
     participants: 1500,
     max_participants: 1500,
     reward_usd_per_participant: 0.43,
+    reward_xp_per_participant: 1,
     approved_count: 1435,
     duration: '7 Days',
     nda_protected: true,
@@ -176,6 +182,7 @@ const SEED_QUESTS = [
     participants: 0,
     max_participants: 300,
     reward_usd_per_participant: 4.00,
+    reward_xp_per_participant: 8,
     approved_count: 0,
     duration: '7 Days',
     nda_protected: false,
@@ -235,6 +242,17 @@ function parseRewardPerParticipant(value, prizeUsd, maxParticipants) {
   return { ok: true, value: Math.round(num * 100) / 100 };
 }
 
+function parseRewardXpPerParticipant(value, prizeXp, maxParticipants) {
+  if (value === undefined || value === null || value === '') {
+    const pool = Number(prizeXp || 0);
+    const cap = Number(maxParticipants || 0);
+    return { ok: true, value: pool > 0 && cap > 0 ? Math.floor(pool / cap) : 0 };
+  }
+  const num = Number(value);
+  if (!Number.isInteger(num) || num < 0) return { ok: false, value: 0 };
+  return { ok: true, value: num };
+}
+
 // ---------- Storage Layer (Postgres or Local JSON Fallback) ----------
 const usePg = Boolean(process.env.DATABASE_URL);
 let pool = null;
@@ -276,6 +294,15 @@ function loadLocalDb() {
       changed = true;
     }
   }
+  for (const quest of db.quests || []) {
+    if (quest.reward_xp_per_participant === undefined || quest.reward_xp_per_participant === null) {
+      const seed = SEED_QUESTS.find(q => q.id === quest.id);
+      quest.reward_xp_per_participant = seed
+        ? seed.reward_xp_per_participant
+        : parseRewardXpPerParticipant(null, quest.prize_xp, quest.max_participants).value;
+      changed = true;
+    }
+  }
   if (!Array.isArray(db.alpha_upvotes)) { db.alpha_upvotes = []; changed = true; }
   if (!Array.isArray(db.password_reset_tokens)) { db.password_reset_tokens = []; changed = true; }
   if (changed) fs.writeFileSync(DATA_FILE, JSON.stringify(db, null, 2));
@@ -304,9 +331,9 @@ async function initDb() {
   if (rows[0].count === 0) {
     for (const q of SEED_QUESTS) {
       await pool.query(
-        `INSERT INTO quests (id, title, brand, sector, status, prize_usd, prize_xp, participants, max_participants, reward_usd_per_participant, approved_count, duration, nda_protected, accent, summary, highlights, tasks)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) ON CONFLICT (id) DO NOTHING`,
-        [q.id, q.title, q.brand, q.sector, q.status, q.prize_usd, q.prize_xp, q.participants, q.max_participants ?? null, q.reward_usd_per_participant ?? 0, q.approved_count, q.duration, q.nda_protected, q.accent, q.summary, JSON.stringify(q.highlights), JSON.stringify(q.tasks)]
+        `INSERT INTO quests (id, title, brand, sector, status, prize_usd, prize_xp, participants, max_participants, reward_usd_per_participant, reward_xp_per_participant, approved_count, duration, nda_protected, accent, summary, highlights, tasks)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) ON CONFLICT (id) DO NOTHING`,
+        [q.id, q.title, q.brand, q.sector, q.status, q.prize_usd, q.prize_xp, q.participants, q.max_participants ?? null, q.reward_usd_per_participant ?? 0, q.reward_xp_per_participant ?? 0, q.approved_count, q.duration, q.nda_protected, q.accent, q.summary, JSON.stringify(q.highlights), JSON.stringify(q.tasks)]
       );
     }
     for (const a of SEED_ALPHA) {
@@ -825,6 +852,10 @@ app.post('/api/admin/quests', requireAdmin, async (req, res) => {
   if (!reward.ok) {
     return res.status(400).json({ error: 'Reward $ per approved participant must be 0 or more.' });
   }
+  const rewardXp = parseRewardXpPerParticipant(q.reward_xp_per_participant, q.prize_xp, capacity.value);
+  if (!rewardXp.ok) {
+    return res.status(400).json({ error: 'Reward XP per approved participant must be a whole number, 0 or more.' });
+  }
   const id = q.id || `${String(q.title || 'quest').toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString(36)}`;
   const quest = {
     id,
@@ -837,6 +868,7 @@ app.post('/api/admin/quests', requireAdmin, async (req, res) => {
     participants: Number(q.participants || 0),
     max_participants: capacity.value,
     reward_usd_per_participant: reward.value,
+    reward_xp_per_participant: rewardXp.value,
     approved_count: Number(q.approved_count || 0),
     duration: String(q.duration || '7 Days'),
     nda_protected: Boolean(q.nda_protected),
@@ -848,9 +880,9 @@ app.post('/api/admin/quests', requireAdmin, async (req, res) => {
 
   if (usePg) {
     await pool.query(
-      `INSERT INTO quests (id, title, brand, sector, status, prize_usd, prize_xp, participants, max_participants, reward_usd_per_participant, approved_count, duration, nda_protected, accent, summary, highlights, tasks)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)`,
-      [quest.id, quest.title, quest.brand, quest.sector, quest.status, quest.prize_usd, quest.prize_xp, quest.participants, quest.max_participants, quest.reward_usd_per_participant, quest.approved_count, quest.duration, quest.nda_protected, quest.accent, quest.summary, JSON.stringify(quest.highlights), JSON.stringify(quest.tasks)]
+      `INSERT INTO quests (id, title, brand, sector, status, prize_usd, prize_xp, participants, max_participants, reward_usd_per_participant, reward_xp_per_participant, approved_count, duration, nda_protected, accent, summary, highlights, tasks)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)`,
+      [quest.id, quest.title, quest.brand, quest.sector, quest.status, quest.prize_usd, quest.prize_xp, quest.participants, quest.max_participants, quest.reward_usd_per_participant, quest.reward_xp_per_participant, quest.approved_count, quest.duration, quest.nda_protected, quest.accent, quest.summary, JSON.stringify(quest.highlights), JSON.stringify(quest.tasks)]
     );
   } else {
     const db = loadLocalDb();
@@ -873,6 +905,11 @@ app.patch('/api/admin/quests/:id', requireAdmin, async (req, res) => {
   if (hasReward && (req.body.reward_usd_per_participant === '' || req.body.reward_usd_per_participant === null || !rewardPatch.ok)) {
     return res.status(400).json({ error: 'Reward $ per approved participant must be 0 or more.' });
   }
+  const hasRewardXp = Object.prototype.hasOwnProperty.call(req.body, 'reward_xp_per_participant');
+  const rewardXpPatch = hasRewardXp ? parseRewardXpPerParticipant(req.body.reward_xp_per_participant, 0, null) : null;
+  if (hasRewardXp && (req.body.reward_xp_per_participant === '' || req.body.reward_xp_per_participant === null || !rewardXpPatch.ok)) {
+    return res.status(400).json({ error: 'Reward XP per approved participant must be a whole number, 0 or more.' });
+  }
   if (status !== undefined && !['LIVE', 'ENDED', 'UPCOMING'].includes(status)) {
     return res.status(400).json({ error: 'Status must be LIVE, ENDED or UPCOMING.' });
   }
@@ -881,11 +918,13 @@ app.patch('/api/admin/quests/:id', requireAdmin, async (req, res) => {
       `UPDATE quests
        SET status = COALESCE($1, status),
            max_participants = CASE WHEN $3 THEN $2 ELSE max_participants END,
-           reward_usd_per_participant = CASE WHEN $6 THEN $5 ELSE reward_usd_per_participant END
+           reward_usd_per_participant = CASE WHEN $6 THEN $5 ELSE reward_usd_per_participant END,
+           reward_xp_per_participant = CASE WHEN $8 THEN $7 ELSE reward_xp_per_participant END
        WHERE id = $4
        RETURNING *`,
       [status ?? null, hasCapacity ? capacity.value : null, hasCapacity, id,
-       hasReward ? rewardPatch.value : null, hasReward]
+       hasReward ? rewardPatch.value : null, hasReward,
+       hasRewardXp ? rewardXpPatch.value : null, hasRewardXp]
     );
     if (!rows[0]) return res.status(404).json({ error: 'Quest not found.' });
     return res.json({ ok: true, quest: rows[0] });
@@ -896,6 +935,7 @@ app.patch('/api/admin/quests/:id', requireAdmin, async (req, res) => {
   if (status) target.status = status;
   if (hasCapacity) target.max_participants = capacity.value;
   if (hasReward) target.reward_usd_per_participant = rewardPatch.value;
+  if (hasRewardXp) target.reward_xp_per_participant = rewardXpPatch.value;
   saveLocalDb(db);
   res.json({ ok: true, quest: target });
 });
@@ -1040,7 +1080,7 @@ async function loadAdminDataset() {
          FROM users ORDER BY created_at ASC`
       ),
       pool.query(
-        `SELECT id, title, brand, sector, status, prize_usd, prize_xp, participants, max_participants, reward_usd_per_participant, approved_count, duration, created_at
+        `SELECT id, title, brand, sector, status, prize_usd, prize_xp, participants, max_participants, reward_usd_per_participant, reward_xp_per_participant, approved_count, duration, created_at
          FROM quests ORDER BY created_at DESC`
       ),
       pool.query(
@@ -1159,7 +1199,7 @@ function userExportRow(user, stats) {
 
 const CAMPAIGN_EXPORT_HEADERS = [
   'campaign_id', 'campaign_title', 'brand', 'campaign_status',
-  'prize_usd_pool', 'prize_xp', 'reward_usd_per_participant', 'capacity_max_participants', 'participants_in',
+  'prize_usd_pool', 'prize_xp_pool', 'reward_usd_per_participant', 'reward_xp_per_participant', 'capacity_max_participants', 'participants_in',
   'participant_name', 'participant_handle', 'participant_email',
   'base_usdc_wallet', 'solana_wallet', 'fiat_rail',
   'x', 'telegram', 'discord', 'whatsapp',
@@ -1207,7 +1247,7 @@ function campaignParticipantRows(quest, users, submissions, approvedOnly) {
     rows.push([
       quest.id, quest.title, quest.brand, quest.status,
       Number(quest.prize_usd || 0), Number(quest.prize_xp || 0),
-      Number(quest.reward_usd_per_participant || 0),
+      Number(quest.reward_usd_per_participant || 0), Number(quest.reward_xp_per_participant || 0),
       quest.max_participants ?? '', Number(quest.participants || 0),
       user ? user.display_name : '', handle, user ? user.email : '',
       wallets.baseUsdc || '', wallets.solana || '', wallets.fiatRail || '',
@@ -1322,13 +1362,13 @@ app.patch('/api/admin/submissions/:id', requireAdmin, async (req, res) => {
       const sub = claim.rows[0];
       if (sub) {
         rewardedNow = true;
-        const qRes = await pool.query('SELECT prize_xp, reward_usd_per_participant FROM quests WHERE id = $1', [sub.quest_id]);
+        const qRes = await pool.query('SELECT reward_xp_per_participant, reward_usd_per_participant FROM quests WHERE id = $1', [sub.quest_id]);
         const q = qRes.rows[0];
         if (q) {
           await pool.query('UPDATE quests SET approved_count = approved_count + 1 WHERE id = $1', [sub.quest_id]);
           await pool.query(
             'UPDATE users SET xp = xp + $1, earned_usd = earned_usd + $2 WHERE handle = $3',
-            [q.prize_xp || 0, Number(q.reward_usd_per_participant || 0), sub.user_handle]
+            [Number(q.reward_xp_per_participant || 0), Number(q.reward_usd_per_participant || 0), sub.user_handle]
           );
         }
       } else {
@@ -1350,7 +1390,7 @@ app.patch('/api/admin/submissions/:id', requireAdmin, async (req, res) => {
         if (q) q.approved_count = Number(q.approved_count || 0) + 1;
         const u = db.users.find(x => x.handle === sub.user_handle);
         if (u && q) {
-          u.xp = Number(u.xp || 0) + Number(q.prize_xp || 0);
+          u.xp = Number(u.xp || 0) + Number(q.reward_xp_per_participant || 0);
           u.earned_usd = Math.round((Number(u.earned_usd || 0) + Number(q.reward_usd_per_participant || 0)) * 100) / 100;
         }
       }

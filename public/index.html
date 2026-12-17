@@ -855,9 +855,10 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         <div class="field"><label for="qSector">Sector</label><select id="qSector"><option>Gaming</option><option>AI</option><option>Web3</option><option>Fintech</option><option>Web2 Tech</option></select></div>
         <div class="field"><label for="qStatus">Status</label><select id="qStatus"><option>LIVE</option><option>UPCOMING</option><option>ENDED</option></select></div>
         <div class="field"><label for="qUsd">Prize Pool (USD, 0 for XP-only)</label><input id="qUsd" type="number" value="500" /></div>
-        <div class="field"><label for="qXp">XP Reward</label><input id="qXp" type="number" value="2000" /></div>
+        <div class="field"><label for="qXp">XP Prize Pool (total)</label><input id="qXp" type="number" value="2000" /></div>
         <div class="field"><label for="qMaxParticipants">Participants Needed (capacity)</label><input id="qMaxParticipants" type="number" value="100" min="1" step="1" inputmode="numeric" placeholder="e.g. 500 — blank for no cap" /></div>
         <div class="field"><label for="qRewardPerParticipant">Reward $ per approved participant</label><input id="qRewardPerParticipant" type="number" value="5" min="0" step="0.01" inputmode="decimal" placeholder="Auto: pool ÷ capacity" /></div>
+        <div class="field"><label for="qRewardXpPerParticipant">Reward XP per approved participant</label><input id="qRewardXpPerParticipant" type="number" value="20" min="0" step="1" inputmode="numeric" placeholder="Auto: XP pool ÷ capacity" /></div>
         <div class="field"><label for="qDuration">Duration</label><input id="qDuration" value="7 Days" /></div>
         <div class="field"><label for="qNda">NDA Protected?</label><select id="qNda"><option value="false">No</option><option value="true">Yes (Undisclosed)</option></select></div>
       </div>
@@ -1172,10 +1173,21 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       const value = Number(q?.reward_usd_per_participant || 0);
       return Number.isFinite(value) && value > 0 ? value : 0;
     }
+    function rewardXpPerParticipant(q) {
+      const value = Number(q?.reward_xp_per_participant || 0);
+      return Number.isInteger(value) && value > 0 ? value : 0;
+    }
+    function earnText(q) {
+      const usd = rewardPerParticipant(q);
+      const xp = rewardXpPerParticipant(q);
+      if (usd && xp) return `Earn ${formatUSD(usd)} + ${xp.toLocaleString()} XP`;
+      if (usd) return `Earn ${formatUSD(usd)}`;
+      if (xp) return `Earn ${xp.toLocaleString()} XP`;
+      return '';
+    }
     function earnLineHTML(q) {
-      const reward = rewardPerParticipant(q);
-      if (!reward) return '';
-      return `<span class="earn-line">Earn ${formatUSD(reward)} + ${Number(q.prize_xp || 0).toLocaleString()} XP</span>`;
+      const text = earnText(q);
+      return text ? `<span class="earn-line">${text}</span>` : '';
     }
 
     /* ---------- Participant capacity: currently in / total needed ---------- */
@@ -1598,7 +1610,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
             <span class="status-chip status-${status}">${status === 'LIVE' ? '● ' : ''}${status}</span>
             <span class="ticket-sector" style="margin-left:8px;">${esc(q.sector)}${q.brand ? ` · ${esc(q.brand)}` : ''}</span>
             <h2>${esc(q.title)}</h2>
-            <p class="modal-reward">${esc(formatReward(q))} · ${esc(q.duration)} sprint${rewardPerParticipant(q) ? ` · Earn ${formatUSD(rewardPerParticipant(q))} + ${Number(q.prize_xp || 0).toLocaleString()} XP when approved` : ''}</p>
+            <p class="modal-reward">Total reward pool: ${esc(formatReward(q))} · ${esc(q.duration)} sprint${earnText(q) ? `<br/>Per approved participant: ${esc(earnText(q).replace(/^Earn /, ''))} when approved` : ''}</p>
           </div>
           <button class="btn btn-secondary modal-close" onclick="closeQuestModal()" aria-label="Close quest details">✕</button>
         </div>
@@ -1613,7 +1625,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
             <div class="task-row ${isDone ? 'done' : ''}">
               <div class="task-main">
                 <div class="task-title">${esc(t.title)}</div>
-                <div class="task-meta">${esc(t.platform || t.type || 'Task')} · ${esc(t.verifyMode || 'Verified')} · +${Number(t.xp || 0).toLocaleString()} XP</div>
+                <div class="task-meta">${esc(t.platform || t.type || 'Task')} · ${esc(t.verifyMode || 'Verified')}</div>
                 ${link ? `<a class="task-link" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Open task link ↗</a>` : ''}
               </div>
               ${status === 'LIVE' && !isQuestFull(q) ? `
@@ -2126,6 +2138,11 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       if (rewardPerParticipant !== null && (!Number.isFinite(rewardPerParticipant) || rewardPerParticipant < 0)) {
         return showToast('Reward $ per approved participant must be 0 or more.');
       }
+      const rewardXpRaw = document.getElementById('qRewardXpPerParticipant').value.trim();
+      const rewardXpPerParticipant = rewardXpRaw === '' ? null : Number(rewardXpRaw);
+      if (rewardXpPerParticipant !== null && (!Number.isInteger(rewardXpPerParticipant) || rewardXpPerParticipant < 0)) {
+        return showToast('Reward XP per approved participant must be a whole number, 0 or more.');
+      }
       try {
         await api('/api/admin/quests', {
           method: 'POST',
@@ -2138,6 +2155,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
             prize_xp: Number(document.getElementById('qXp').value || 0),
             max_participants: maxParticipants,
             reward_usd_per_participant: rewardPerParticipant,
+            reward_xp_per_participant: rewardXpPerParticipant,
             duration: document.getElementById('qDuration').value.trim() || '7 Days',
             nda_protected: document.getElementById('qNda').value === 'true',
             summary: document.getElementById('qSummary').value.trim() || 'Verified AMPYFLY growth sprint.',
@@ -2402,7 +2420,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         <div class="admin-item">
           <div class="admin-item-main">
             <strong>${esc(q.title)}</strong>
-            <div class="admin-item-meta"><span class="status-chip status-${status}">${status}</span> ${esc(q.brand || '')} · ${esc(formatReward(q))}${rewardPerParticipant(q) ? ` · Earn ${formatUSD(rewardPerParticipant(q))}/approved` : ''} · ${esc(participantsLabel(q))}</div>
+            <div class="admin-item-meta"><span class="status-chip status-${status}">${status}</span> ${esc(q.brand || '')} · ${esc(formatReward(q))}${earnText(q) ? ` · ${esc(earnText(q))}/approved` : ''} · ${esc(participantsLabel(q))}</div>
             ${capacityHTML(q, 'admin')}
             <div class="admin-capacity-edit">
               <label for="capInput-${esc(q.id)}">Participants needed</label>
@@ -2510,20 +2528,24 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
     }
 
     (function setupRewardSuggestion() {
-      const pool = document.getElementById('qUsd');
       const cap = document.getElementById('qMaxParticipants');
-      const reward = document.getElementById('qRewardPerParticipant');
-      if (!pool || !cap || !reward) return;
-      const suggest = () => {
-        if (reward.dataset.touched === '1') return;
-        const p = Number(pool.value || 0);
-        const c = Number(cap.value || 0);
-        reward.value = p > 0 && c > 0 ? (Math.round((p / c) * 100) / 100).toFixed(2) : '0';
+      const wire = (poolId, rewardId, format) => {
+        const pool = document.getElementById(poolId);
+        const reward = document.getElementById(rewardId);
+        if (!pool || !cap || !reward) return;
+        const suggest = () => {
+          if (reward.dataset.touched === '1') return;
+          const p = Number(pool.value || 0);
+          const c = Number(cap.value || 0);
+          reward.value = p > 0 && c > 0 ? format(p / c) : '0';
+        };
+        pool.addEventListener('input', suggest);
+        cap.addEventListener('input', suggest);
+        reward.addEventListener('input', () => { reward.dataset.touched = '1'; });
+        suggest();
       };
-      pool.addEventListener('input', suggest);
-      cap.addEventListener('input', suggest);
-      reward.addEventListener('input', () => { reward.dataset.touched = '1'; });
-      suggest();
+      wire('qUsd', 'qRewardPerParticipant', v => (Math.round(v * 100) / 100).toFixed(2));
+      wire('qXp', 'qRewardXpPerParticipant', v => String(Math.floor(v)));
     })();
 
     setupCarousel();

@@ -35,18 +35,19 @@ const SEED_QUESTS = [
     prize_usd: 0,
     prize_xp: 7000,
     participants: 342,
+    max_participants: 500,
     approved_count: 298,
     duration: '14 Days',
     nda_protected: false,
     accent: '#38BDF8',
-    summary: 'Claim Founding Member status, verify your 4-Layer Human Pass, and drop your first sector Alpha to unlock Season 1 Tier 2 cash pools.',
-    highlights: ['7,000 XP Only Reward', 'Unlocks Tier 2 Cash Quests', '4-Layer Anti-Bot Verified'],
+    summary: 'Claim Founding Member status, build your Human Pass, and drop your first sector Alpha to unlock Season 1 Tier 2 cash pools.',
+    highlights: ['7,000 XP Only Reward', 'Unlocks Tier 2 Cash Quests', 'Scout QA Reviewed'],
     tasks: [
       { id: 't1', type: 'social_follow', platform: 'X (Twitter)', title: 'Follow @AMPYFLY on X', url: 'https://x.com/AMPYFLY', xp: 1200, verifyMode: 'Follow & Verify' },
       { id: 't2', type: 'social_engage', platform: 'X (Twitter)', title: 'Like & Repost Launch Thread', url: 'https://x.com/AMPYFLY', xp: 1400, verifyMode: 'Post URL Proof' },
       { id: 't3', type: 'alpha_post', platform: 'AMPYFLY Alpha', title: 'Publish 1 Verified Sector Alpha Post', url: '#alpha', xp: 1800, verifyMode: 'Auto-Checked' },
       { id: 't4', type: 'clan_referral', platform: 'Clan System', title: 'Invite 2 Verified Humans via Referral Link', url: '#profile', xp: 1600, verifyMode: 'Referral Code' },
-      { id: 't5', type: 'secret_keyword', platform: 'Anti-Bot Check', title: 'Enter Genesis Verification Keyword (AMPYFLY)', url: '', xp: 1000, keyword: 'AMPYFLY', verifyMode: 'Instant Check' }
+      { id: 't5', type: 'secret_keyword', platform: 'Verification Check', title: 'Enter Genesis Verification Keyword (AMPYFLY)', url: '', xp: 1000, keyword: 'AMPYFLY', verifyMode: 'Instant Check' }
     ]
   },
   {
@@ -58,6 +59,7 @@ const SEED_QUESTS = [
     prize_usd: 800,
     prize_xp: 1000,
     participants: 282,
+    max_participants: 300,
     approved_count: 205,
     duration: '12 Days',
     nda_protected: false,
@@ -78,6 +80,7 @@ const SEED_QUESTS = [
     prize_usd: 440,
     prize_xp: 3000,
     participants: 205,
+    max_participants: 250,
     approved_count: 205,
     duration: '5 Days',
     nda_protected: false,
@@ -98,6 +101,7 @@ const SEED_QUESTS = [
     prize_usd: 800,
     prize_xp: 1000,
     participants: 120,
+    max_participants: 150,
     approved_count: 120,
     duration: '3 Weeks',
     nda_protected: false,
@@ -118,6 +122,7 @@ const SEED_QUESTS = [
     prize_usd: 600,
     prize_xp: 2000,
     participants: 2000,
+    max_participants: 2000,
     approved_count: 1910,
     duration: '4 Days',
     nda_protected: true,
@@ -125,8 +130,8 @@ const SEED_QUESTS = [
     summary: 'High-velocity 96-hour social awareness and authentic engagement sprint mobilizing 2,000 verified human accounts under strict client NDA.',
     highlights: ['2,000 Verified Participants', '4-Day High-Velocity Sprint', 'NDA-Protected Audit'],
     tasks: [
-      { id: 'ns1', type: 'social_follow', platform: 'X / Socials', title: 'Follow & Engage Partner Launch Posts', url: '', xp: 1000, verifyMode: 'Social OAuth' },
-      { id: 'ns2', type: 'ugc_proof', platform: 'Community', title: 'Quote-Post with Organic Takeaway', url: '', xp: 1000, verifyMode: 'Anti-Bot Filter' }
+      { id: 'ns1', type: 'social_follow', platform: 'X / Socials', title: 'Follow & Engage Partner Launch Posts', url: '', xp: 1000, verifyMode: 'Link Audit' },
+      { id: 'ns2', type: 'ugc_proof', platform: 'Community', title: 'Quote-Post with Organic Takeaway', url: '', xp: 1000, verifyMode: 'Scout QA Audit' }
     ]
   },
   {
@@ -138,12 +143,13 @@ const SEED_QUESTS = [
     prize_usd: 650,
     prize_xp: 1500,
     participants: 1500,
+    max_participants: 1500,
     approved_count: 1435,
     duration: '7 Days',
     nda_protected: true,
     accent: '#06B6D4',
-    summary: '7-day mobile app install, verified signup, and community retention sprint delivering 1,500 real human installs with zero duplicate device clusters.',
-    highlights: ['1,500 Verified Installs', '7-Day Sprint Window', 'Device-Fingerprint Clean'],
+    summary: '7-day mobile app install, verified signup, and community retention sprint delivering 1,500 real human installs with proof reviewed for every install.',
+    highlights: ['1,500 Verified Installs', '7-Day Sprint Window', 'Proof Reviewed Per Install'],
     tasks: [
       { id: 'na1', type: 'app_download', platform: 'iOS / Android', title: 'Install App & Complete Onboarding', url: '', xp: 900, verifyMode: 'Install Proof' },
       { id: 'na2', type: 'social_follow', platform: 'Community Hub', title: 'Join Official Community & Verify Role', url: '', xp: 600, verifyMode: 'Role Check' }
@@ -158,6 +164,7 @@ const SEED_QUESTS = [
     prize_usd: 1200,
     prize_xp: 2500,
     participants: 0,
+    max_participants: 300,
     approved_count: 0,
     duration: '7 Days',
     nda_protected: false,
@@ -192,6 +199,20 @@ const SEED_ALPHA = [
   }
 ];
 
+// Participant capacity: null/omitted/'' = no cap; otherwise a positive integer.
+function parseMaxParticipants(value) {
+  if (value === undefined || value === null || value === '') return { ok: true, value: null };
+  const num = Number(value);
+  if (!Number.isInteger(num) || num <= 0) return { ok: false, value: null };
+  return { ok: true, value: num };
+}
+
+function questIsFull(quest) {
+  if (!quest) return false;
+  const cap = quest.max_participants;
+  return cap !== null && cap !== undefined && Number(quest.participants || 0) >= Number(cap);
+}
+
 // ---------- Storage Layer (Postgres or Local JSON Fallback) ----------
 const usePg = Boolean(process.env.DATABASE_URL);
 let pool = null;
@@ -206,7 +227,18 @@ function loadLocalDb() {
     fs.writeFileSync(DATA_FILE, JSON.stringify(initial, null, 2));
     return initial;
   }
-  return JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+  const db = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+  // Backfill seed capacities in older local DBs, without overwriting admin edits.
+  let changed = false;
+  for (const quest of db.quests || []) {
+    if (quest.max_participants === undefined) {
+      const seed = SEED_QUESTS.find(q => q.id === quest.id);
+      quest.max_participants = seed ? seed.max_participants : null;
+      changed = true;
+    }
+  }
+  if (changed) fs.writeFileSync(DATA_FILE, JSON.stringify(db, null, 2));
+  return db;
 }
 
 function saveLocalDb(db) {
@@ -231,9 +263,9 @@ async function initDb() {
   if (rows[0].count === 0) {
     for (const q of SEED_QUESTS) {
       await pool.query(
-        `INSERT INTO quests (id, title, brand, sector, status, prize_usd, prize_xp, participants, approved_count, duration, nda_protected, accent, summary, highlights, tasks)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) ON CONFLICT (id) DO NOTHING`,
-        [q.id, q.title, q.brand, q.sector, q.status, q.prize_usd, q.prize_xp, q.participants, q.approved_count, q.duration, q.nda_protected, q.accent, q.summary, JSON.stringify(q.highlights), JSON.stringify(q.tasks)]
+        `INSERT INTO quests (id, title, brand, sector, status, prize_usd, prize_xp, participants, max_participants, approved_count, duration, nda_protected, accent, summary, highlights, tasks)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) ON CONFLICT (id) DO NOTHING`,
+        [q.id, q.title, q.brand, q.sector, q.status, q.prize_usd, q.prize_xp, q.participants, q.max_participants ?? null, q.approved_count, q.duration, q.nda_protected, q.accent, q.summary, JSON.stringify(q.highlights), JSON.stringify(q.tasks)]
       );
     }
     for (const a of SEED_ALPHA) {
@@ -492,6 +524,10 @@ app.get('/api/quests', async (req, res) => {
 
 app.post('/api/admin/quests', requireAdmin, async (req, res) => {
   const q = req.body;
+  const capacity = parseMaxParticipants(q.max_participants);
+  if (!capacity.ok) {
+    return res.status(400).json({ error: 'Participants needed (max_participants) must be a positive whole number, or left empty for no cap.' });
+  }
   const id = q.id || `${String(q.title || 'quest').toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString(36)}`;
   const quest = {
     id,
@@ -502,6 +538,7 @@ app.post('/api/admin/quests', requireAdmin, async (req, res) => {
     prize_usd: Number(q.prize_usd || 0),
     prize_xp: Number(q.prize_xp || 1000),
     participants: Number(q.participants || 0),
+    max_participants: capacity.value,
     approved_count: Number(q.approved_count || 0),
     duration: String(q.duration || '7 Days'),
     nda_protected: Boolean(q.nda_protected),
@@ -513,9 +550,9 @@ app.post('/api/admin/quests', requireAdmin, async (req, res) => {
 
   if (usePg) {
     await pool.query(
-      `INSERT INTO quests (id, title, brand, sector, status, prize_usd, prize_xp, participants, approved_count, duration, nda_protected, accent, summary, highlights, tasks)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
-      [quest.id, quest.title, quest.brand, quest.sector, quest.status, quest.prize_usd, quest.prize_xp, quest.participants, quest.approved_count, quest.duration, quest.nda_protected, quest.accent, quest.summary, JSON.stringify(quest.highlights), JSON.stringify(quest.tasks)]
+      `INSERT INTO quests (id, title, brand, sector, status, prize_usd, prize_xp, participants, max_participants, approved_count, duration, nda_protected, accent, summary, highlights, tasks)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
+      [quest.id, quest.title, quest.brand, quest.sector, quest.status, quest.prize_usd, quest.prize_xp, quest.participants, quest.max_participants, quest.approved_count, quest.duration, quest.nda_protected, quest.accent, quest.summary, JSON.stringify(quest.highlights), JSON.stringify(quest.tasks)]
     );
   } else {
     const db = loadLocalDb();
@@ -528,15 +565,33 @@ app.post('/api/admin/quests', requireAdmin, async (req, res) => {
 app.patch('/api/admin/quests/:id', requireAdmin, async (req, res) => {
   const { id } = req.params;
   const { status } = req.body;
-  if (usePg) {
-    await pool.query('UPDATE quests SET status = COALESCE($1, status) WHERE id = $2', [status, id]);
-  } else {
-    const db = loadLocalDb();
-    const target = db.quests.find(q => q.id === id);
-    if (target && status) target.status = status;
-    saveLocalDb(db);
+  const hasCapacity = Object.prototype.hasOwnProperty.call(req.body, 'max_participants');
+  const capacity = hasCapacity ? parseMaxParticipants(req.body.max_participants) : null;
+  if (hasCapacity && !capacity.ok) {
+    return res.status(400).json({ error: 'Participants needed (max_participants) must be a positive whole number, or empty to clear the cap.' });
   }
-  res.json({ ok: true });
+  if (status !== undefined && !['LIVE', 'ENDED', 'UPCOMING'].includes(status)) {
+    return res.status(400).json({ error: 'Status must be LIVE, ENDED or UPCOMING.' });
+  }
+  if (usePg) {
+    const { rows } = await pool.query(
+      `UPDATE quests
+       SET status = COALESCE($1, status),
+           max_participants = CASE WHEN $3 THEN $2 ELSE max_participants END
+       WHERE id = $4
+       RETURNING *`,
+      [status ?? null, hasCapacity ? capacity.value : null, hasCapacity, id]
+    );
+    if (!rows[0]) return res.status(404).json({ error: 'Quest not found.' });
+    return res.json({ ok: true, quest: rows[0] });
+  }
+  const db = loadLocalDb();
+  const target = db.quests.find(q => q.id === id);
+  if (!target) return res.status(404).json({ error: 'Quest not found.' });
+  if (status) target.status = status;
+  if (hasCapacity) target.max_participants = capacity.value;
+  saveLocalDb(db);
+  res.json({ ok: true, quest: target });
 });
 
 app.delete('/api/admin/quests/:id', requireAdmin, async (req, res) => {
@@ -569,16 +624,37 @@ app.post('/api/submissions', async (req, res) => {
   };
 
   if (usePg) {
-    await pool.query(
-      `INSERT INTO submissions (id, quest_id, user_handle, proof_url, proof_note, completed_task_ids) VALUES ($1,$2,$3,$4,$5,$6)`,
-      [entry.id, entry.quest_id, entry.user_handle, entry.proof_url, entry.proof_note, JSON.stringify(entry.completed_task_ids)]
+    // Claim a spot atomically: only increment while under capacity, so two
+    // simultaneous submissions cannot both take the last spot.
+    const claim = await pool.query(
+      `UPDATE quests SET participants = participants + 1
+       WHERE id = $1 AND (max_participants IS NULL OR participants < max_participants)
+       RETURNING id`,
+      [quest_id]
     );
-    await pool.query('UPDATE quests SET participants = participants + 1 WHERE id = $1', [quest_id]);
+    if (!claim.rows[0]) {
+      const { rows } = await pool.query('SELECT id FROM quests WHERE id = $1', [quest_id]);
+      if (!rows[0]) return res.status(404).json({ error: 'Quest not found.' });
+      return res.status(409).json({ error: 'This sprint is full — all participant spots have been taken.' });
+    }
+    try {
+      await pool.query(
+        `INSERT INTO submissions (id, quest_id, user_handle, proof_url, proof_note, completed_task_ids) VALUES ($1,$2,$3,$4,$5,$6)`,
+        [entry.id, entry.quest_id, entry.user_handle, entry.proof_url, entry.proof_note, JSON.stringify(entry.completed_task_ids)]
+      );
+    } catch (err) {
+      await pool.query('UPDATE quests SET participants = GREATEST(participants - 1, 0) WHERE id = $1', [quest_id]);
+      throw err;
+    }
   } else {
     const db = loadLocalDb();
-    db.submissions.unshift(entry);
     const q = db.quests.find(x => x.id === quest_id);
-    if (q) q.participants += 1;
+    if (!q) return res.status(404).json({ error: 'Quest not found.' });
+    if (questIsFull(q)) {
+      return res.status(409).json({ error: 'This sprint is full — all participant spots have been taken.' });
+    }
+    db.submissions.unshift(entry);
+    q.participants = Number(q.participants || 0) + 1;
     saveLocalDb(db);
   }
   res.status(201).json({ submission: entry });

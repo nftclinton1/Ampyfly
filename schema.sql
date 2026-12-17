@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS quests (
   prize_usd NUMERIC(10, 2) DEFAULT 0,
   prize_xp INTEGER DEFAULT 0,
   participants INTEGER DEFAULT 0,
+  max_participants INTEGER CHECK (max_participants IS NULL OR max_participants > 0),
   approved_count INTEGER DEFAULT 0,
   duration TEXT NOT NULL,
   nda_protected BOOLEAN DEFAULT FALSE,
@@ -66,3 +67,30 @@ CREATE TABLE IF NOT EXISTS brand_briefs (
   goal TEXT NOT NULL,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- Participant capacity (added for "currently in / total needed").
+-- Idempotent migration for databases created before this column existed.
+-- The server runs this file on startup, so it applies automatically on deploy
+-- and is safe to run repeatedly.
+ALTER TABLE quests ADD COLUMN IF NOT EXISTS max_participants INTEGER;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conname = 'quests_max_participants_positive'
+  ) THEN
+    ALTER TABLE quests
+      ADD CONSTRAINT quests_max_participants_positive
+      CHECK (max_participants IS NULL OR max_participants > 0);
+  END IF;
+END $$;
+
+-- Backfill capacities for the known seed campaigns only where not already set,
+-- so admin edits are never overwritten on later startups.
+UPDATE quests SET max_participants = 500  WHERE id = 'ampyfly-genesis-alpha' AND max_participants IS NULL;
+UPDATE quests SET max_participants = 300  WHERE id = 'fintech-q4-waitlist'   AND max_participants IS NULL;
+UPDATE quests SET max_participants = 1500 WHERE id = 'nda-app-download'      AND max_participants IS NULL;
+UPDATE quests SET max_participants = 2000 WHERE id = 'nda-social-growth'     AND max_participants IS NULL;
+UPDATE quests SET max_participants = 150  WHERE id = 'kgen-ai-testers'       AND max_participants IS NULL;
+UPDATE quests SET max_participants = 250  WHERE id = 'spike-gam3gg-vol2'     AND max_participants IS NULL;
+UPDATE quests SET max_participants = 300  WHERE id = 'kgen-yoruba-clan'      AND max_participants IS NULL;

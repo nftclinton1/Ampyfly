@@ -995,8 +995,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       if (name !== 'ops' && window.location.hash === '#ops') {
         history.replaceState(null, '', window.location.pathname + window.location.search);
       }
-      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+      window.scrollTo({ top: 0, behavior: 'auto' });
       if (name === 'ops') checkAdminSession();
     }
 

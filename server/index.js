@@ -237,6 +237,14 @@ function loadLocalDb() {
       changed = true;
     }
   }
+  // Payout integrity backfill: submissions approved under older code were
+  // already counted, so mark them rewarded to prevent double-counting.
+  for (const sub of db.submissions || []) {
+    if (sub.rewarded === undefined) {
+      sub.rewarded = String(sub.status || '').toUpperCase() === 'APPROVED';
+      changed = true;
+    }
+  }
   if (changed) fs.writeFileSync(DATA_FILE, JSON.stringify(db, null, 2));
   return db;
 }
@@ -430,7 +438,8 @@ app.post('/api/auth/register', async (req, res) => {
       earned_usd: 0,
       trust_tier: 1,
       wallets: { baseUsdc: '', solana: '', fiatRail: '' },
-      socials: { x: '', telegram: '', discord: '', whatsapp: '' }
+      socials: { x: '', telegram: '', discord: '', whatsapp: '' },
+      created_at: new Date().toISOString()
     };
     db.users.push(user);
     saveLocalDb(db);
@@ -620,6 +629,7 @@ app.post('/api/submissions', async (req, res) => {
     proof_note: String(proof_note || '').trim(),
     completed_task_ids: Array.isArray(completed_task_ids) ? completed_task_ids : [],
     status: 'PENDING',
+    rewarded: false,
     created_at: new Date().toISOString()
   };
 
@@ -672,36 +682,316 @@ app.get('/api/admin/overview', requireAdmin, async (req, res) => {
   res.json({ submissions: db.submissions, briefs: db.brand_briefs });
 });
 
+// ---------- Admin User Data & Exports (never exposes password_hash) ----------
+function noStore(res) {
+  res.set('Cache-Control', 'no-store');
+}
+
+function safeJsonObject(value) {
+  if (value && typeof value === 'object' && !Array.isArray(value)) return value;
+  if (typeof value === 'string') {
+    try {
+      const parsed = JSON.parse(value);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed;
+    } catch { /* fall through */ }
+  }
+  return {};
+}
+
+function walletStatusOf(user) {
+  if (!user) return 'No account / missing wallet';
+  const w = safeJsonObject(user.wallets);
+  const hasWallet = [w.baseUsdc, w.solana, w.fiatRail].some(v => String(v || '').trim());
+  return hasWallet ? 'Ready' : 'Missing wallet';
+}
+
+async function loadAdminDataset() {
+  if (usePg) {
+    const [users, quests, submissions] = await Promise.all([
+      pool.query(
+        `SELECT id, email, display_name, handle, bio, xp, earned_usd, trust_tier, wallets, socials, created_at
+         FROM users ORDER BY created_at ASC`
+      ),
+      pool.query(
+        `SELECT id, title, brand, sector, status, prize_usd, prize_xp, participants, max_participants, approved_count, duration, created_at
+         FROM quests ORDER BY created_at DESC`
+      ),
+      pool.query(
+        `SELECT id, quest_id, user_handle, proof_url, proof_note, completed_task_ids, status, rewarded, created_at
+         FROM submissions ORDER BY created_at ASC`
+      )
+    ]);
+    return { users: users.rows, quests: quests.rows, submissions: submissions.rows };
+  }
+  const db = loadLocalDb();
+  return {
+    // Explicit allow-list: password_hash can never leak into admin payloads.
+    users: (db.users || []).map(u => ({
+      id: u.id, email: u.email, display_name: u.display_name, handle: u.handle,
+      bio: u.bio || '', xp: u.xp || 0, earned_usd: u.earned_usd || 0,
+      trust_tier: u.trust_tier ?? 1, wallets: safeJsonObject(u.wallets),
+      socials: safeJsonObject(u.socials), created_at: u.created_at || null
+    })),
+    quests: db.quests || [],
+    submissions: db.submissions || []
+  };
+}
+
+function userStatsByHandle(submissions) {
+  const stats = new Map();
+  for (const sub of submissions) {
+    const key = String(sub.user_handle || '').toLowerCase();
+    if (!stats.has(key)) {
+      stats.set(key, { total: 0, approved: 0, pending: 0, rejected: 0, quests: new Set() });
+    }
+    const s = stats.get(key);
+    s.total += 1;
+    const status = String(sub.status || '').toUpperCase();
+    if (status === 'APPROVED') s.approved += 1;
+    else if (status === 'REJECTED') s.rejected += 1;
+    else s.pending += 1;
+    if (sub.quest_id) s.quests.add(sub.quest_id);
+  }
+  return stats;
+}
+
+function adminUserPayload(user, stats) {
+  const s = stats.get(String(user.handle || '').toLowerCase());
+  return {
+    id: user.id,
+    email: user.email,
+    display_name: user.display_name,
+    handle: user.handle,
+    bio: user.bio || '',
+    xp: Number(user.xp || 0),
+    earned_usd: Number(user.earned_usd || 0),
+    trust_tier: user.trust_tier ?? 1,
+    wallets: safeJsonObject(user.wallets),
+    socials: safeJsonObject(user.socials),
+    created_at: user.created_at || null,
+    wallet_status: walletStatusOf(user),
+    submissions_total: s ? s.total : 0,
+    submissions_approved: s ? s.approved : 0,
+    submissions_pending: s ? s.pending : 0,
+    submissions_rejected: s ? s.rejected : 0,
+    campaigns_joined: s ? s.quests.size : 0
+  };
+}
+
+function csvCell(value) {
+  if (value === null || value === undefined) return '';
+  let text = value instanceof Date ? value.toISOString() : String(value);
+  // Spreadsheet formula-injection guard for user-controlled text cells.
+  if (typeof value === 'string' && /^[=+\-@\t\r]/.test(text.trimStart())) {
+    text = `'${text}`;
+  }
+  if (/[",\r\n]/.test(text)) return `"${text.replace(/"/g, '""')}"`;
+  return text;
+}
+
+function toCsv(headers, rows) {
+  const lines = [headers.map(csvCell).join(',')];
+  for (const row of rows) lines.push(row.map(csvCell).join(','));
+  // UTF-8 BOM so Excel/Sheets open it cleanly as a spreadsheet.
+  return `\uFEFF${lines.join('\r\n')}\r\n`;
+}
+
+function sendCsv(res, filename, headers, rows) {
+  noStore(res);
+  res.set('Content-Type', 'text/csv; charset=utf-8');
+  res.set('Content-Disposition', `attachment; filename="${filename}"`);
+  res.send(toCsv(headers, rows));
+}
+
+function exportDateStamp() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function slugForFilename(value) {
+  return String(value || 'campaign').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'campaign';
+}
+
+const USER_EXPORT_HEADERS = [
+  'user_id', 'display_name', 'handle', 'email', 'bio', 'xp', 'earned_usd', 'trust_tier',
+  'base_usdc_wallet', 'solana_wallet', 'fiat_rail',
+  'x', 'telegram', 'discord', 'whatsapp',
+  'submissions_total', 'submissions_approved', 'submissions_pending', 'submissions_rejected',
+  'campaigns_joined', 'joined_date', 'wallet_status'
+];
+
+function userExportRow(user, stats) {
+  const p = adminUserPayload(user, stats);
+  return [
+    p.id, p.display_name, p.handle, p.email, p.bio, p.xp, p.earned_usd, p.trust_tier,
+    p.wallets.baseUsdc || '', p.wallets.solana || '', p.wallets.fiatRail || '',
+    p.socials.x || '', p.socials.telegram || '', p.socials.discord || '', p.socials.whatsapp || '',
+    p.submissions_total, p.submissions_approved, p.submissions_pending, p.submissions_rejected,
+    p.campaigns_joined, p.created_at ? new Date(p.created_at).toISOString() : '', p.wallet_status
+  ];
+}
+
+const CAMPAIGN_EXPORT_HEADERS = [
+  'campaign_id', 'campaign_title', 'brand', 'campaign_status',
+  'prize_usd_pool', 'prize_xp', 'capacity_max_participants', 'participants_in',
+  'participant_name', 'participant_handle', 'participant_email',
+  'base_usdc_wallet', 'solana_wallet', 'fiat_rail',
+  'x', 'telegram', 'discord', 'whatsapp',
+  'user_xp', 'user_earned_usd', 'trust_tier', 'wallet_status',
+  'submission_status', 'latest_submission_status', 'submission_count',
+  'proof_urls', 'proof_notes', 'completed_task_ids',
+  'first_submission_date', 'last_submission_date'
+];
+
+function campaignParticipantRows(quest, users, submissions, approvedOnly) {
+  const usersByHandle = new Map(users.map(u => [String(u.handle || '').toLowerCase(), u]));
+  const groups = new Map();
+  const questSubs = submissions
+    .filter(s => s.quest_id === quest.id)
+    .sort((a, b) => new Date(a.created_at || 0) - new Date(b.created_at || 0));
+  for (const sub of questSubs) {
+    const key = String(sub.user_handle || '@guest').toLowerCase();
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(sub);
+  }
+
+  const statusRank = { APPROVED: 3, PENDING: 2, REJECTED: 1 };
+  const rows = [];
+  for (const subs of groups.values()) {
+    const statuses = subs.map(s => String(s.status || 'PENDING').toUpperCase());
+    const bestStatus = statuses.reduce(
+      (best, s) => ((statusRank[s] || 0) > (statusRank[best] || 0) ? s : best), 'REJECTED'
+    );
+    if (approvedOnly && bestStatus !== 'APPROVED') continue;
+    const latest = subs[subs.length - 1];
+    const handle = latest.user_handle || '@guest';
+    const user = usersByHandle.get(String(handle).toLowerCase()) || null;
+    const wallets = user ? safeJsonObject(user.wallets) : {};
+    const socials = user ? safeJsonObject(user.socials) : {};
+    const proofUrls = [...new Set(subs.map(s => String(s.proof_url || '').trim()).filter(Boolean))];
+    const proofNotes = [...new Set(subs.map(s => String(s.proof_note || '').trim()).filter(Boolean))];
+    const taskIds = [...new Set(subs.flatMap(s => {
+      let ids = s.completed_task_ids;
+      if (typeof ids === 'string') {
+        try { ids = JSON.parse(ids); } catch { ids = []; }
+      }
+      return Array.isArray(ids) ? ids : [];
+    }))];
+    const dates = subs.map(s => s.created_at).filter(Boolean).sort();
+    rows.push([
+      quest.id, quest.title, quest.brand, quest.status,
+      Number(quest.prize_usd || 0), Number(quest.prize_xp || 0),
+      quest.max_participants ?? '', Number(quest.participants || 0),
+      user ? user.display_name : '', handle, user ? user.email : '',
+      wallets.baseUsdc || '', wallets.solana || '', wallets.fiatRail || '',
+      socials.x || '', socials.telegram || '', socials.discord || '', socials.whatsapp || '',
+      user ? Number(user.xp || 0) : '', user ? Number(user.earned_usd || 0) : '',
+      user ? (user.trust_tier ?? 1) : '', walletStatusOf(user),
+      bestStatus, String(latest.status || 'PENDING').toUpperCase(), subs.length,
+      proofUrls.join(' | '), proofNotes.join(' | '), taskIds.join(' | '),
+      dates[0] ? new Date(dates[0]).toISOString() : '',
+      dates[dates.length - 1] ? new Date(dates[dates.length - 1]).toISOString() : ''
+    ]);
+  }
+  return rows;
+}
+
+app.get('/api/admin/users', requireAdmin, async (req, res) => {
+  noStore(res);
+  const { users, submissions } = await loadAdminDataset();
+  const stats = userStatsByHandle(submissions);
+  const payload = users.map(u => adminUserPayload(u, stats));
+  res.json({
+    users: payload,
+    summary: {
+      total_users: payload.length,
+      payout_ready: payload.filter(u => u.wallet_status === 'Ready').length,
+      missing_wallet: payload.filter(u => u.wallet_status !== 'Ready').length,
+      approved_submissions: submissions.filter(s => String(s.status || '').toUpperCase() === 'APPROVED').length
+    }
+  });
+});
+
+app.get('/api/admin/export/users.csv', requireAdmin, async (req, res) => {
+  const { users, submissions } = await loadAdminDataset();
+  const stats = userStatsByHandle(submissions);
+  sendCsv(
+    res,
+    `ampyfly-users-${exportDateStamp()}.csv`,
+    USER_EXPORT_HEADERS,
+    users.map(u => userExportRow(u, stats))
+  );
+});
+
+app.get('/api/admin/export/payouts.csv', requireAdmin, async (req, res) => {
+  const { users, quests, submissions } = await loadAdminDataset();
+  const rows = quests.flatMap(q => campaignParticipantRows(q, users, submissions, true));
+  sendCsv(res, `ampyfly-payouts-approved-${exportDateStamp()}.csv`, CAMPAIGN_EXPORT_HEADERS, rows);
+});
+
+app.get('/api/admin/export/quests/:id/users.csv', requireAdmin, async (req, res) => {
+  const { users, quests, submissions } = await loadAdminDataset();
+  const quest = quests.find(q => q.id === req.params.id);
+  if (!quest) {
+    noStore(res);
+    return res.status(404).json({ error: 'Quest not found.' });
+  }
+  const approvedOnly = String(req.query.status || '').toUpperCase() === 'APPROVED';
+  const rows = campaignParticipantRows(quest, users, submissions, approvedOnly);
+  sendCsv(
+    res,
+    `ampyfly-${slugForFilename(quest.id)}-${approvedOnly ? 'approved' : 'all'}-users-${exportDateStamp()}.csv`,
+    CAMPAIGN_EXPORT_HEADERS,
+    rows
+  );
+});
+
 app.patch('/api/admin/submissions/:id', requireAdmin, async (req, res) => {
   const { id } = req.params;
   const status = req.body.status === 'APPROVED' ? 'APPROVED' : 'REJECTED';
+  let rewardedNow = false;
 
   if (usePg) {
-    const { rows } = await pool.query('UPDATE submissions SET status = $1 WHERE id = $2 RETURNING *', [status, id]);
-    const sub = rows[0];
-    if (sub && status === 'APPROVED') {
-      const qRes = await pool.query('SELECT prize_xp, prize_usd FROM quests WHERE id = $1', [sub.quest_id]);
-      const q = qRes.rows[0];
-      if (q) {
-        await pool.query('UPDATE quests SET approved_count = approved_count + 1 WHERE id = $1', [sub.quest_id]);
-        await pool.query('UPDATE users SET xp = xp + $1 WHERE handle = $2', [q.prize_xp || 0, sub.user_handle]);
+    if (status === 'APPROVED') {
+      // Atomically claim the one-time reward: only the first approval (ever,
+      // even across reject -> re-approve) counts approved_count and XP.
+      const claim = await pool.query(
+        `UPDATE submissions SET status = 'APPROVED', rewarded = TRUE
+         WHERE id = $1 AND rewarded = FALSE RETURNING *`,
+        [id]
+      );
+      const sub = claim.rows[0];
+      if (sub) {
+        rewardedNow = true;
+        const qRes = await pool.query('SELECT prize_xp FROM quests WHERE id = $1', [sub.quest_id]);
+        const q = qRes.rows[0];
+        if (q) {
+          await pool.query('UPDATE quests SET approved_count = approved_count + 1 WHERE id = $1', [sub.quest_id]);
+          await pool.query('UPDATE users SET xp = xp + $1 WHERE handle = $2', [q.prize_xp || 0, sub.user_handle]);
+        }
+      } else {
+        // Already rewarded (or unknown id): update status only, never recount.
+        await pool.query('UPDATE submissions SET status = $1 WHERE id = $2', [status, id]);
       }
+    } else {
+      await pool.query('UPDATE submissions SET status = $1 WHERE id = $2', [status, id]);
     }
   } else {
     const db = loadLocalDb();
     const sub = db.submissions.find(s => s.id === id);
     if (sub) {
       sub.status = status;
-      if (status === 'APPROVED') {
+      if (status === 'APPROVED' && !sub.rewarded) {
+        sub.rewarded = true;
+        rewardedNow = true;
         const q = db.quests.find(x => x.id === sub.quest_id);
-        if (q) q.approved_count += 1;
+        if (q) q.approved_count = Number(q.approved_count || 0) + 1;
         const u = db.users.find(x => x.handle === sub.user_handle);
-        if (u && q) u.xp += Number(q.prize_xp || 0);
+        if (u && q) u.xp = Number(u.xp || 0) + Number(q.prize_xp || 0);
       }
       saveLocalDb(db);
     }
   }
-  res.json({ ok: true });
+  res.json({ ok: true, rewarded: rewardedNow });
 });
 
 // ---------- Alpha Feed Routes ----------

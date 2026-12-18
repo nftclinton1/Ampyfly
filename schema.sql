@@ -220,3 +220,17 @@ CREATE TABLE IF NOT EXISTS telegram_verifications (
   UNIQUE (user_id, quest_id, task_id)
 );
 CREATE INDEX IF NOT EXISTS telegram_verifications_user_idx ON telegram_verifications(user_id);
+
+-- Genesis: add Telegram Join auto-verify tasks (Slake approved 2026-12-18).
+-- Guarded + idempotent: appends only if no @ampyfly telegram task exists yet,
+-- and bumps tasks_version only in that same UPDATE, so reruns never re-bump
+-- or duplicate. Completed users see "New tasks added" and may resubmit.
+UPDATE quests
+SET tasks = tasks || '[
+  {"id":"t6","type":"telegram_join","platform":"Telegram","title":"Join @ampyfly on Telegram","url":"https://t.me/ampyfly","xp":5,"verifyMode":"Telegram Join (auto-verify)","telegram_chat":"@ampyfly"},
+  {"id":"t7","type":"telegram_join","platform":"Telegram","title":"Join Flyers Lounge on Telegram","url":"https://t.me/ampyflylounge","xp":5,"verifyMode":"Telegram Join (auto-verify)","telegram_chat":"@ampyflylounge"}
+]'::jsonb,
+    tasks_version = COALESCE(tasks_version, 1) + 1
+WHERE id = 'ampyfly-genesis-alpha'
+  AND title = 'AMPYFLY Genesis Alpha & Human Pass'
+  AND NOT (tasks @> '[{"telegram_chat":"@ampyfly"}]'::jsonb);

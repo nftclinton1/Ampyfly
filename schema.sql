@@ -149,3 +149,42 @@ ALTER TABLE quests ADD COLUMN IF NOT EXISTS tasks_version INTEGER NOT NULL DEFAU
 ALTER TABLE submissions ADD COLUMN IF NOT EXISTS quest_version INTEGER NOT NULL DEFAULT 1;
 ALTER TABLE submissions ADD COLUMN IF NOT EXISTS proof_image TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url TEXT;
+
+-- Live copy fixes (2026-12-18, approved): stale/unbuilt verification claims.
+-- Each UPDATE is guarded by the exact old value, so it applies once and never
+-- overwrites later admin edits. Summary/highlights only; tasks untouched.
+UPDATE quests
+SET summary = 'Claim Founding Member status, verify your Human Pass, and drop your first sector Alpha to unlock Season 1 Tier 2 cash pools.'
+WHERE id = 'ampyfly-genesis-alpha'
+  AND summary = 'Claim Founding Member status, verify your 4-Layer Human Pass, and drop your first sector Alpha to unlock Season 1 Tier 2 cash pools.';
+
+UPDATE quests
+SET highlights = (
+  SELECT COALESCE(jsonb_agg(
+    CASE elem #>> '{}'
+      WHEN '7,000 XP Only Reward' THEN '"11,200 XP Reward Pool"'::jsonb
+      WHEN '4-Layer Anti-Bot Verified' THEN '"Bot-Verified Sign-Up"'::jsonb
+      ELSE elem
+    END ORDER BY ord), '[]'::jsonb)
+  FROM jsonb_array_elements(highlights) WITH ORDINALITY AS t(elem, ord)
+)
+WHERE id = 'ampyfly-genesis-alpha'
+  AND (highlights @> '["7,000 XP Only Reward"]'::jsonb
+       OR highlights @> '["4-Layer Anti-Bot Verified"]'::jsonb);
+
+UPDATE quests
+SET summary = '7-day mobile app install, verified signup, and community retention sprint delivering 1,500 real human installs, each one Scout-QA reviewed.'
+WHERE id = 'nda-app-download'
+  AND summary = '7-day mobile app install, verified signup, and community retention sprint delivering 1,500 real human installs with zero duplicate device clusters.';
+
+UPDATE quests
+SET highlights = (
+  SELECT COALESCE(jsonb_agg(
+    CASE elem #>> '{}'
+      WHEN 'Device-Fingerprint Clean' THEN '"Scout-QA Reviewed"'::jsonb
+      ELSE elem
+    END ORDER BY ord), '[]'::jsonb)
+  FROM jsonb_array_elements(highlights) WITH ORDINALITY AS t(elem, ord)
+)
+WHERE id = 'nda-app-download'
+  AND highlights @> '["Device-Fingerprint Clean"]'::jsonb;

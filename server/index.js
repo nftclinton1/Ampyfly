@@ -46,8 +46,8 @@ const SEED_QUESTS = [
     duration: '14 Days',
     nda_protected: false,
     accent: '#38BDF8',
-    summary: 'Claim Founding Member status, build your Human Pass, and drop your first sector Alpha to unlock Season 1 Tier 2 cash pools.',
-    highlights: ['7,000 XP Only Reward', 'Unlocks Tier 2 Cash Quests', 'Scout QA Reviewed'],
+    summary: 'Claim Founding Member status, verify your Human Pass, and drop your first sector Alpha to unlock Season 1 Tier 2 cash pools.',
+    highlights: ['11,200 XP Reward Pool', 'Unlocks Tier 2 Cash Quests', 'Bot-Verified Sign-Up'],
     tasks: [
       { id: 't1', type: 'social_follow', platform: 'X (Twitter)', title: 'Follow @AMPYFLY on X', url: 'https://x.com/AMPYFLY', xp: 1200, verifyMode: 'Follow & Verify' },
       { id: 't2', type: 'social_engage', platform: 'X (Twitter)', title: 'Like & Repost Launch Thread', url: 'https://x.com/AMPYFLY', xp: 1400, verifyMode: 'Post URL Proof' },
@@ -164,8 +164,8 @@ const SEED_QUESTS = [
     duration: '7 Days',
     nda_protected: true,
     accent: '#06B6D4',
-    summary: '7-day mobile app install, verified signup, and community retention sprint delivering 1,500 real human installs with proof reviewed for every install.',
-    highlights: ['1,500 Verified Installs', '7-Day Sprint Window', 'Proof Reviewed Per Install'],
+    summary: '7-day mobile app install, verified signup, and community retention sprint delivering 1,500 real human installs, each one Scout-QA reviewed.',
+    highlights: ['1,500 Verified Installs', '7-Day Sprint Window', 'Scout-QA Reviewed'],
     tasks: [
       { id: 'na1', type: 'app_download', platform: 'iOS / Android', title: 'Install App & Complete Onboarding', url: '', xp: 900, verifyMode: 'Install Proof' },
       { id: 'na2', type: 'social_follow', platform: 'Community Hub', title: 'Join Official Community & Verify Role', url: '', xp: 600, verifyMode: 'Role Check' }

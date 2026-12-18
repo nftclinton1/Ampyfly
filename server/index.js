@@ -59,7 +59,9 @@ const SEED_QUESTS = [
       { id: 't2', type: 'social_engage', platform: 'X (Twitter)', title: 'Like & Repost Launch Thread', url: 'https://x.com/AMPYFLY', xp: 1400, verifyMode: 'Post URL Proof' },
       { id: 't3', type: 'alpha_post', platform: 'AMPYFLY Alpha', title: 'Publish 1 Verified Sector Alpha Post', url: '#alpha', xp: 1800, verifyMode: 'Auto-Checked' },
       { id: 't4', type: 'clan_referral', platform: 'Clan System', title: 'Invite 2 Verified Humans via Referral Link', url: '#profile', xp: 1600, verifyMode: 'Referral Code' },
-      { id: 't5', type: 'secret_keyword', platform: 'Verification Check', title: 'Enter Genesis Verification Keyword (AMPYFLY)', url: '', xp: 1000, keyword: 'AMPYFLY', verifyMode: 'Instant Check' }
+      { id: 't5', type: 'secret_keyword', platform: 'Verification Check', title: 'Enter Genesis Verification Keyword (AMPYFLY)', url: '', xp: 1000, keyword: 'AMPYFLY', verifyMode: 'Instant Check' },
+      { id: 't6', type: 'telegram_join', platform: 'Telegram', title: 'Join @ampyfly on Telegram', url: 'https://t.me/ampyfly', xp: 5, verifyMode: 'Telegram Join (auto-verify)', telegram_chat: '@ampyfly' },
+      { id: 't7', type: 'telegram_join', platform: 'Telegram', title: 'Join Flyers Lounge on Telegram', url: 'https://t.me/ampyflylounge', xp: 5, verifyMode: 'Telegram Join (auto-verify)', telegram_chat: '@ampyflylounge' }
     ]
   },
   {

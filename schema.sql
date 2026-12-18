@@ -188,3 +188,35 @@ SET highlights = (
 )
 WHERE id = 'nda-app-download'
   AND highlights @> '["Device-Fingerprint Clean"]'::jsonb;
+
+-- Telegram join verification (env-gated; additive only).
+-- One Telegram account per Ampyfly account (partial unique index).
+ALTER TABLE users ADD COLUMN IF NOT EXISTS telegram_id TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS telegram_username TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS users_telegram_id_unique
+  ON users(telegram_id) WHERE telegram_id IS NOT NULL;
+
+-- Short-lived, single-use account-link tokens (SHA-256 hash only).
+CREATE TABLE IF NOT EXISTS telegram_link_tokens (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  token_hash TEXT NOT NULL UNIQUE,
+  expires_at TIMESTAMPTZ NOT NULL,
+  used_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS telegram_link_tokens_user_idx ON telegram_link_tokens(user_id);
+
+-- Server-side record of getChatMember checks; submission requires a
+-- 'verified' row for every Telegram Join task on the quest.
+CREATE TABLE IF NOT EXISTS telegram_verifications (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  quest_id TEXT NOT NULL,
+  task_id TEXT NOT NULL,
+  telegram_chat TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('verified', 'not_joined')),
+  checked_at TIMESTAMPTZ DEFAULT NOW(),
+  UNIQUE (user_id, quest_id, task_id)
+);
+CREATE INDEX IF NOT EXISTS telegram_verifications_user_idx ON telegram_verifications(user_id);

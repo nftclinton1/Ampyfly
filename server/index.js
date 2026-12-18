@@ -27,6 +27,12 @@ const TURNSTILE_SITE_KEY = process.env.TURNSTILE_SITE_KEY || '';
 const TURNSTILE_SECRET_KEY = process.env.TURNSTILE_SECRET_KEY || '';
 const APP_URL = (process.env.APP_URL || '').replace(/\/$/, '');
 const EMAIL_FROM = process.env.EMAIL_FROM || 'AMPYFLY <onboarding@resend.dev>';
+// Telegram join verification (env-gated like Turnstile). The bot token is a
+// secret Slake pastes into Vercel himself; it is never logged or returned.
+const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
+const TELEGRAM_BOT_USERNAME = (process.env.TELEGRAM_BOT_USERNAME || '').replace(/^@/, '').trim();
+const TELEGRAM_WEBHOOK_SECRET = process.env.TELEGRAM_WEBHOOK_SECRET || '';
+const TELEGRAM_API_BASE = (process.env.TELEGRAM_API_BASE || 'https://api.telegram.org').replace(/\/$/, '');
 
 // ---------- Default Seed Data ----------
 const SEED_QUESTS = [
@@ -296,6 +302,15 @@ function cleanTasks(value) {
       task.type = 'screenshot_proof';
       task.verifyMode = 'Screenshot Proof';
     }
+    if (task.type === 'telegram_join' || /telegram join/i.test(task.verifyMode)) {
+      task.type = 'telegram_join';
+      task.verifyMode = 'Telegram Join (auto-verify)';
+      if (!raw.platform) task.platform = 'Telegram';
+      task.telegram_chat = cleanTelegramChat(raw.telegram_chat || raw.telegramChat || raw.url || '');
+      if (!task.url && task.telegram_chat.startsWith('@')) {
+        task.url = `https://t.me/${task.telegram_chat.slice(1)}`;
+      }
+    }
     const keyword = cleanText(raw.keyword, 80);
     if (keyword) task.keyword = keyword;
     tasks.push(task);
@@ -305,8 +320,30 @@ function cleanTasks(value) {
 function tasksFingerprint(tasks) {
   return JSON.stringify((Array.isArray(tasks) ? tasks : []).map(t => ({
     id: t.id || '', title: t.title || '', platform: t.platform || '', type: t.type || '',
-    verifyMode: t.verifyMode || '', url: t.url || '', xp: Number(t.xp || 0), keyword: t.keyword || ''
+    verifyMode: t.verifyMode || '', url: t.url || '', xp: Number(t.xp || 0), keyword: t.keyword || '',
+    telegram_chat: t.telegram_chat || ''
   })));
+}
+// Accepts @channel, channel, https://t.me/channel, or a numeric chat id
+// (e.g. -1001234567890 for private groups/channels). Returns '' if invalid.
+function cleanTelegramChat(value) {
+  let text = cleanText(value, 200);
+  text = text.replace(/^https?:\/\/(t\.me|telegram\.me)\//i, '').replace(/[/?#].*$/, '');
+  if (/^-?\d+$/.test(text)) return text;
+  const name = text.replace(/^@/, '');
+  if (/^[A-Za-z][A-Za-z0-9_]{3,31}$/.test(name)) return `@${name}`;
+  return '';
+}
+function isTelegramTask(task) {
+  return Boolean(task) && (task.type === 'telegram_join' || /telegram join/i.test(String(task.verifyMode || '')));
+}
+function questTasksOf(quest) {
+  let tasks = quest?.tasks;
+  if (typeof tasks === 'string') { try { tasks = JSON.parse(tasks); } catch { tasks = []; } }
+  return Array.isArray(tasks) ? tasks : [];
+}
+function questTelegramTasks(quest) {
+  return questTasksOf(quest).filter(isTelegramTask);
 }
 function questRequiresScreenshot(quest) {
   let tasks = quest?.tasks;
@@ -339,7 +376,7 @@ const DATA_FILE = path.join(DATA_DIR, 'db.json');
 function loadLocalDb() {
   if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
   if (!fs.existsSync(DATA_FILE)) {
-    const initial = { users: [], quests: SEED_QUESTS, submissions: [], alpha_posts: SEED_ALPHA, alpha_upvotes: [], password_reset_tokens: [], brand_briefs: [] };
+    const initial = { users: [], quests: SEED_QUESTS, submissions: [], alpha_posts: SEED_ALPHA, alpha_upvotes: [], password_reset_tokens: [], telegram_link_tokens: [], telegram_verifications: [], brand_briefs: [] };
     fs.writeFileSync(DATA_FILE, JSON.stringify(initial, null, 2));
     return initial;
   }
@@ -392,7 +429,11 @@ function loadLocalDb() {
   }
   for (const user of db.users || []) {
     if (user.avatar_url === undefined) { user.avatar_url = null; changed = true; }
+    if (user.telegram_id === undefined) { user.telegram_id = null; changed = true; }
+    if (user.telegram_username === undefined) { user.telegram_username = null; changed = true; }
   }
+  if (!Array.isArray(db.telegram_link_tokens)) { db.telegram_link_tokens = []; changed = true; }
+  if (!Array.isArray(db.telegram_verifications)) { db.telegram_verifications = []; changed = true; }
   if (!Array.isArray(db.alpha_upvotes)) { db.alpha_upvotes = []; changed = true; }
   if (!Array.isArray(db.password_reset_tokens)) { db.password_reset_tokens = []; changed = true; }
   if (changed) fs.writeFileSync(DATA_FILE, JSON.stringify(db, null, 2));
@@ -505,6 +546,111 @@ const briefLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, limit: 10, standardHeaders: 'draft-8', legacyHeaders: false,
   message: { error: 'Too many briefs submitted. Please wait before sending another.' }
 });
+
+const telegramLinkLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: 'draft-8', legacyHeaders: false,
+  message: { error: 'Too many Telegram link requests. Please wait a few minutes.' }
+});
+const telegramVerifyLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, limit: 60, standardHeaders: 'draft-8', legacyHeaders: false,
+  message: { error: 'Too many Telegram verification checks. Please wait before trying again.' }
+});
+
+const telegramEnabled = () => Boolean(TELEGRAM_BOT_TOKEN && TELEGRAM_BOT_USERNAME);
+const TELEGRAM_NOT_CONFIGURED = 'Telegram verification is not configured yet — add TELEGRAM_BOT_TOKEN + TELEGRAM_BOT_USERNAME in Vercel and redeploy.';
+
+// Bot API call. The token goes in the URL path per Telegram's API design;
+// it is never logged, returned, or included in error messages.
+async function telegramApi(method, payload) {
+  let res;
+  try {
+    res = await fetch(`${TELEGRAM_API_BASE}/bot${TELEGRAM_BOT_TOKEN}/${method}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload || {}),
+      signal: AbortSignal.timeout(8000)
+    });
+  } catch (err) {
+    const e = new Error('Telegram could not be reached. Please try again in a moment.');
+    e.telegramDescription = 'network';
+    throw e;
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!data.ok) {
+    const e = new Error(data.description || `Telegram API error (${res.status})`);
+    e.telegramDescription = String(data.description || '');
+    e.telegramStatus = res.status;
+    throw e;
+  }
+  return data.result;
+}
+
+async function telegramSendMessage(chatId, text) {
+  if (!telegramEnabled() || !chatId) return;
+  try {
+    await telegramApi('sendMessage', { chat_id: chatId, text });
+  } catch (err) {
+    console.error('[AMPYFLY] Telegram sendMessage failed:', err.telegramDescription || err.message);
+  }
+}
+
+async function recordTelegramVerification(userId, questId, task, status) {
+  const chat = cleanTelegramChat(task.telegram_chat || '');
+  if (usePg) {
+    await pool.query(
+      `INSERT INTO telegram_verifications (user_id, quest_id, task_id, telegram_chat, status, checked_at)
+       VALUES ($1,$2,$3,$4,$5,NOW())
+       ON CONFLICT (user_id, quest_id, task_id)
+       DO UPDATE SET telegram_chat = EXCLUDED.telegram_chat, status = EXCLUDED.status, checked_at = NOW()`,
+      [userId, questId, task.id, chat, status]
+    );
+    return;
+  }
+  const db = loadLocalDb();
+  const existing = db.telegram_verifications.find(v =>
+    String(v.user_id) === String(userId) && v.quest_id === questId && v.task_id === task.id);
+  const row = {
+    id: existing?.id || crypto.randomUUID(), user_id: userId, quest_id: questId,
+    task_id: task.id, telegram_chat: chat, status, checked_at: new Date().toISOString()
+  };
+  if (existing) Object.assign(existing, row);
+  else db.telegram_verifications.push(row);
+  saveLocalDb(db);
+}
+
+// Returns the telegram tasks on this quest the user has NOT yet verified.
+async function unverifiedTelegramTasks(userId, quest) {
+  const tasks = questTelegramTasks(quest);
+  if (!tasks.length) return [];
+  let rows;
+  if (usePg) {
+    const res = await pool.query(
+      `SELECT task_id, telegram_chat FROM telegram_verifications
+       WHERE user_id = $1 AND quest_id = $2 AND status = 'verified'`,
+      [userId, quest.id]
+    );
+    rows = res.rows;
+  } else {
+    rows = (loadLocalDb().telegram_verifications || []).filter(v =>
+      String(v.user_id) === String(userId) && v.quest_id === quest.id && v.status === 'verified');
+  }
+  const verified = new Map(rows.map(r => [r.task_id, cleanTelegramChat(r.telegram_chat || '')]));
+  return tasks.filter(t => verified.get(t.id) !== cleanTelegramChat(t.telegram_chat || ''));
+}
+
+async function myTelegramVerifications(userId) {
+  if (usePg) {
+    const { rows } = await pool.query(
+      `SELECT quest_id, task_id, telegram_chat, status, checked_at FROM telegram_verifications
+       WHERE user_id = $1 AND status = 'verified'`,
+      [userId]
+    );
+    return rows;
+  }
+  return (loadLocalDb().telegram_verifications || [])
+    .filter(v => String(v.user_id) === String(userId) && v.status === 'verified')
+    .map(v => ({ quest_id: v.quest_id, task_id: v.task_id, telegram_chat: v.telegram_chat, status: v.status, checked_at: v.checked_at }));
+}
 
 const turnstileEnabled = () => Boolean(TURNSTILE_SITE_KEY && TURNSTILE_SECRET_KEY);
 const emailConfigured = () => Boolean(
@@ -670,12 +816,14 @@ function requireUser(req, res) {
 app.get('/api/config', (req, res) => {
   res.json({
     turnstileSiteKey: turnstileEnabled() ? TURNSTILE_SITE_KEY : null,
-    turnstileEnabled: turnstileEnabled()
+    turnstileEnabled: turnstileEnabled(),
+    telegramEnabled: telegramEnabled(),
+    telegramBotUsername: telegramEnabled() ? TELEGRAM_BOT_USERNAME : null
   });
 });
 
 app.get('/api/health', (req, res) => {
-  res.json({ ok: true, db: usePg ? 'pg' : 'local', turnstile: turnstileEnabled(), email: emailConfigured() });
+  res.json({ ok: true, db: usePg ? 'pg' : 'local', turnstile: turnstileEnabled(), email: emailConfigured(), telegram: telegramEnabled() });
 });
 
 app.get('/robots.txt', (req, res) => {
@@ -746,7 +894,7 @@ app.post('/api/auth/register', authLimiter, async (req, res) => {
     try {
       const { rows } = await pool.query(
         `INSERT INTO users (email, password_hash, display_name, handle) VALUES ($1,$2,$3,$4)
-         RETURNING id, email, display_name, handle, bio, xp, earned_usd, trust_tier, wallets, socials, avatar_url`,
+         RETURNING id, email, display_name, handle, bio, xp, earned_usd, trust_tier, wallets, socials, avatar_url, telegram_id, telegram_username`,
         [email, passwordHash, displayName, handle]
       );
       const user = rows[0];
@@ -774,6 +922,8 @@ app.post('/api/auth/register', authLimiter, async (req, res) => {
       wallets: { baseUsdc: '', solana: '', fiatRail: '' },
       socials: { x: '', telegram: '', discord: '', whatsapp: '' },
       avatar_url: null,
+      telegram_id: null,
+      telegram_username: null,
       created_at: new Date().toISOString()
     };
     db.users.push(user);
@@ -892,7 +1042,7 @@ app.get('/api/auth/me', async (req, res) => {
   if (!session) return res.json({ user: null, my_submissions: [] });
   if (usePg) {
     const { rows } = await pool.query(
-      'SELECT id, email, display_name, handle, bio, xp, earned_usd, trust_tier, wallets, socials, avatar_url FROM users WHERE id = $1',
+      'SELECT id, email, display_name, handle, bio, xp, earned_usd, trust_tier, wallets, socials, avatar_url, telegram_id, telegram_username FROM users WHERE id = $1',
       [session.id]
     );
     const subs = rows[0] ? await pool.query(
@@ -900,7 +1050,8 @@ app.get('/api/auth/me', async (req, res) => {
        WHERE lower(user_handle) = lower($1) ORDER BY created_at DESC`,
       [session.handle]
     ) : { rows: [] };
-    return res.json({ user: rows[0] || null, my_submissions: subs.rows });
+    const my_telegram_verifications = rows[0] ? await myTelegramVerifications(session.id) : [];
+    return res.json({ user: rows[0] || null, my_submissions: subs.rows, my_telegram_verifications });
   }
   const db = loadLocalDb();
   const user = db.users.find(u => u.id === session.id);
@@ -909,7 +1060,7 @@ app.get('/api/auth/me', async (req, res) => {
   const my_submissions = (db.submissions || [])
     .filter(x => String(x.user_handle || '').toLowerCase() === String(session.handle).toLowerCase())
     .map(x => ({ quest_id: x.quest_id, status: x.status, quest_version: Number(x.quest_version || 1), created_at: x.created_at }));
-  res.json({ user: safeUser, my_submissions });
+  res.json({ user: safeUser, my_submissions, my_telegram_verifications: await myTelegramVerifications(session.id) });
 });
 
 app.patch('/api/auth/profile', async (req, res) => {
@@ -928,7 +1079,7 @@ app.patch('/api/auth/profile', async (req, res) => {
        wallets = COALESCE($3, wallets), socials = COALESCE($4, socials),
        avatar_url = CASE WHEN $6 THEN $7 ELSE avatar_url END
        WHERE id = $5
-       RETURNING id, email, display_name, handle, bio, xp, earned_usd, trust_tier, wallets, socials, avatar_url`,
+       RETURNING id, email, display_name, handle, bio, xp, earned_usd, trust_tier, wallets, socials, avatar_url, telegram_id, telegram_username`,
       [display_name, bio, wallets ? JSON.stringify(wallets) : null, socials ? JSON.stringify(socials) : null, session.id, hasAvatar, hasAvatar ? avatar.value : null]
     );
     return res.json({ user: rows[0] });
@@ -946,6 +1097,263 @@ app.patch('/api/auth/profile', async (req, res) => {
   res.json({ user: safeUser });
 });
 
+
+// ---------- Telegram Join Verification (env-gated) ----------
+const TELEGRAM_LINK_TTL_MS = 15 * 60 * 1000;
+
+app.post('/api/telegram/link-token', telegramLinkLimiter, async (req, res) => {
+  const session = requireUser(req, res);
+  if (!session) return;
+  if (!telegramEnabled()) return res.status(503).json({ error: TELEGRAM_NOT_CONFIGURED });
+  const token = crypto.randomBytes(24).toString('hex');
+  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+  const expiresAt = new Date(Date.now() + TELEGRAM_LINK_TTL_MS);
+  if (usePg) {
+    await pool.query(
+      'UPDATE telegram_link_tokens SET used_at = NOW() WHERE user_id = $1 AND used_at IS NULL',
+      [session.id]
+    );
+    await pool.query(
+      'INSERT INTO telegram_link_tokens (user_id, token_hash, expires_at) VALUES ($1,$2,$3)',
+      [session.id, tokenHash, expiresAt]
+    );
+  } else {
+    const db = loadLocalDb();
+    for (const t of db.telegram_link_tokens) {
+      if (String(t.user_id) === String(session.id) && !t.used_at) t.used_at = new Date().toISOString();
+    }
+    db.telegram_link_tokens.push({
+      id: crypto.randomUUID(), user_id: session.id, token_hash: tokenHash,
+      expires_at: expiresAt.toISOString(), used_at: null, created_at: new Date().toISOString()
+    });
+    saveLocalDb(db);
+  }
+  res.json({
+    ok: true,
+    deep_link: `https://t.me/${TELEGRAM_BOT_USERNAME}?start=${token}`,
+    bot_username: TELEGRAM_BOT_USERNAME,
+    expires_at: expiresAt.toISOString()
+  });
+});
+
+app.post('/api/telegram/unlink', async (req, res) => {
+  const session = requireUser(req, res);
+  if (!session) return;
+  if (usePg) {
+    await pool.query(
+      'UPDATE users SET telegram_id = NULL, telegram_username = NULL WHERE id = $1',
+      [session.id]
+    );
+    // Past verifications were for the unlinked account; they no longer count.
+    await pool.query('DELETE FROM telegram_verifications WHERE user_id = $1', [session.id]);
+  } else {
+    const db = loadLocalDb();
+    const user = db.users.find(u => String(u.id) === String(session.id));
+    if (user) { user.telegram_id = null; user.telegram_username = null; }
+    db.telegram_verifications = db.telegram_verifications.filter(v => String(v.user_id) !== String(session.id));
+    saveLocalDb(db);
+  }
+  res.json({ ok: true });
+});
+
+// Telegram calls this. Always answer 200 quickly (except a bad secret) so
+// Telegram does not retry-storm; user-facing feedback goes via sendMessage.
+app.post('/api/telegram/webhook', async (req, res) => {
+  if (!telegramEnabled()) return res.json({ ok: true, ignored: 'not configured' });
+  if (TELEGRAM_WEBHOOK_SECRET) {
+    const given = String(req.headers['x-telegram-bot-api-secret-token'] || '');
+    const a = Buffer.from(given);
+    const b = Buffer.from(TELEGRAM_WEBHOOK_SECRET);
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+      return res.status(401).json({ error: 'Invalid webhook secret.' });
+    }
+  }
+  const message = req.body?.message || req.body?.edited_message || {};
+  const from = message.from || {};
+  const chatId = message.chat?.id;
+  const text = String(message.text || '').trim();
+  const startMatch = text.match(/^\/start(?:@\S+)?(?:\s+(\S+))?/);
+  if (!startMatch || !from.id) return res.json({ ok: true, ignored: true });
+
+  const token = startMatch[1] || '';
+  if (!token) {
+    await telegramSendMessage(chatId,
+      '👋 This is the AMPYFLY verification bot. To link your Telegram to your AMPYFLY account, open ampyfly.vercel.app, sign in, and tap "Link Telegram" in your profile or on a quest task — then press Start here.');
+    return res.json({ ok: true });
+  }
+
+  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+  const telegramId = String(from.id);
+  const telegramUsername = from.username ? `@${from.username}` : null;
+  let userId = null;
+  let duplicate = false;
+
+  if (usePg) {
+    const claim = await pool.query(
+      `UPDATE telegram_link_tokens SET used_at = NOW()
+       WHERE token_hash = $1 AND used_at IS NULL AND expires_at > NOW()
+       RETURNING user_id`,
+      [tokenHash]
+    );
+    userId = claim.rows[0]?.user_id || null;
+    if (userId) {
+      const existing = await pool.query(
+        'SELECT id FROM users WHERE telegram_id = $1 AND id <> $2 LIMIT 1',
+        [telegramId, userId]
+      );
+      duplicate = Boolean(existing.rows[0]);
+      if (!duplicate) {
+        try {
+          await pool.query(
+            'UPDATE users SET telegram_id = $1, telegram_username = $2 WHERE id = $3',
+            [telegramId, telegramUsername, userId]
+          );
+        } catch {
+          duplicate = true; // unique index race
+        }
+      }
+    }
+  } else {
+    const db = loadLocalDb();
+    const record = db.telegram_link_tokens.find(t => t.token_hash === tokenHash);
+    if (record && !record.used_at && new Date(record.expires_at).getTime() > Date.now()) {
+      record.used_at = new Date().toISOString();
+      userId = record.user_id;
+      duplicate = db.users.some(u =>
+        String(u.telegram_id || '') === telegramId && String(u.id) !== String(userId));
+      if (!duplicate) {
+        const user = db.users.find(u => String(u.id) === String(userId));
+        if (user) {
+          user.telegram_id = telegramId;
+          user.telegram_username = telegramUsername;
+        } else {
+          userId = null;
+        }
+      }
+      saveLocalDb(db);
+    }
+  }
+
+  if (!userId) {
+    await telegramSendMessage(chatId,
+      '⌛ That link has expired or was already used. Go back to AMPYFLY and tap "Link Telegram" again for a fresh link (valid 15 minutes).');
+  } else if (duplicate) {
+    await telegramSendMessage(chatId,
+      '⚠️ This Telegram account is already linked to a different AMPYFLY account. One Telegram account can only verify one AMPYFLY account — unlink it there first, or sign in with that account.');
+  } else {
+    await telegramSendMessage(chatId,
+      `✅ Telegram linked${telegramUsername ? ` (${telegramUsername})` : ''} to your AMPYFLY account. Head back to the quest and tap "Verify Join" on the Telegram task.`);
+  }
+  res.json({ ok: true });
+});
+
+app.post('/api/telegram/verify', telegramVerifyLimiter, async (req, res) => {
+  const session = requireUser(req, res);
+  if (!session) return;
+  if (!telegramEnabled()) return res.status(503).json({ error: TELEGRAM_NOT_CONFIGURED });
+  const questId = String(req.body.quest_id || '');
+  const taskId = String(req.body.task_id || '');
+  if (!questId || !taskId) return res.status(400).json({ error: 'Quest and task are required.' });
+
+  let quest = null;
+  let user = null;
+  if (usePg) {
+    const [qRes, uRes] = await Promise.all([
+      pool.query('SELECT * FROM quests WHERE id = $1', [questId]),
+      pool.query('SELECT id, telegram_id, telegram_username FROM users WHERE id = $1', [session.id])
+    ]);
+    quest = qRes.rows[0] || null;
+    user = uRes.rows[0] || null;
+  } else {
+    const db = loadLocalDb();
+    quest = db.quests.find(q => q.id === questId) || null;
+    user = db.users.find(u => String(u.id) === String(session.id)) || null;
+  }
+  if (!quest) return res.status(404).json({ error: 'Quest not found.' });
+  const task = questTasksOf(quest).find(t => String(t.id) === taskId);
+  if (!task || !isTelegramTask(task)) {
+    return res.status(400).json({ error: 'That task is not a Telegram Join task.' });
+  }
+  const chat = cleanTelegramChat(task.telegram_chat || '');
+  if (!chat) {
+    return res.status(502).json({
+      error: 'This Telegram task is not set up correctly (no channel/group saved). Please tell the AMPYFLY team — this is not your fault.',
+      config_error: true
+    });
+  }
+  if (!user?.telegram_id) {
+    return res.status(400).json({
+      error: 'Link your Telegram first, then tap Verify Join.',
+      needs_link: true
+    });
+  }
+
+  let member;
+  try {
+    member = await telegramApi('getChatMember', { chat_id: chat, user_id: Number(user.telegram_id) });
+  } catch (err) {
+    const desc = String(err.telegramDescription || '').toLowerCase();
+    if (desc.includes('user not found') || desc.includes('participant_id_invalid')) {
+      await recordTelegramVerification(session.id, questId, task, 'not_joined');
+      return res.json({
+        ok: true, verified: false,
+        message: `We could not find you in ${chat} yet. Join the channel/group with your linked Telegram account, then tap Verify Join again.`
+      });
+    }
+    if (desc.includes('chat not found') || desc.includes('bot is not a member') ||
+        desc.includes('member list is inaccessible') || desc.includes('need administrator') ||
+        desc.includes('not enough rights') || desc.includes('chat_admin_required')) {
+      console.error('[AMPYFLY] Telegram verify config error for chat', chat, ':', err.telegramDescription);
+      return res.status(502).json({
+        error: `Verification is not set up for ${chat} yet — the project must add @${TELEGRAM_BOT_USERNAME} as an admin of that channel/group. Please tell the AMPYFLY team; this is not your fault.`,
+        config_error: true
+      });
+    }
+    console.error('[AMPYFLY] Telegram verify failed:', err.telegramDescription || err.message);
+    return res.status(502).json({ error: 'Telegram verification could not be completed. Please try again in a moment.' });
+  }
+
+  const status = String(member?.status || '');
+  const isMember = ['creator', 'administrator', 'member'].includes(status) ||
+    (status === 'restricted' && member?.is_member === true);
+  await recordTelegramVerification(session.id, questId, task, isMember ? 'verified' : 'not_joined');
+  if (isMember) {
+    return res.json({ ok: true, verified: true, message: `Verified ✓ You are a member of ${chat}.` });
+  }
+  res.json({
+    ok: true, verified: false,
+    message: `You have not joined ${chat} yet (or you left). Join with your linked Telegram account, then tap Verify Join again.`
+  });
+});
+
+// Admin: point the bot's webhook at this deployment. Run once after adding
+// the env vars in Vercel and redeploying.
+app.post('/api/admin/telegram/setup-webhook', requireAdmin, async (req, res) => {
+  noStore(res);
+  if (!telegramEnabled()) return res.status(503).json({ error: TELEGRAM_NOT_CONFIGURED });
+  const webhookUrl = `${appBaseUrl(req)}/api/telegram/webhook`;
+  try {
+    const me = await telegramApi('getMe', {});
+    const payload = { url: webhookUrl, allowed_updates: ['message'] };
+    if (TELEGRAM_WEBHOOK_SECRET) payload.secret_token = TELEGRAM_WEBHOOK_SECRET;
+    await telegramApi('setWebhook', payload);
+    const usernameMismatch = me?.username &&
+      me.username.toLowerCase() !== TELEGRAM_BOT_USERNAME.toLowerCase();
+    res.json({
+      ok: true,
+      webhook_url: webhookUrl,
+      bot_username: me?.username || TELEGRAM_BOT_USERNAME,
+      secret_configured: Boolean(TELEGRAM_WEBHOOK_SECRET),
+      warning: usernameMismatch
+        ? `TELEGRAM_BOT_USERNAME is "${TELEGRAM_BOT_USERNAME}" but the token belongs to @${me.username}. Fix the env var and redeploy, or link buttons will open the wrong bot.`
+        : null
+    });
+  } catch (err) {
+    console.error('[AMPYFLY] Telegram setup-webhook failed:', err.telegramDescription || err.message);
+    res.status(502).json({ error: 'Could not set the Telegram webhook. Check TELEGRAM_BOT_TOKEN in Vercel and try again.' });
+  }
+});
+
 // ---------- Quests Routes ----------
 app.get('/api/quests', async (req, res) => {
   const session = getOptionalUser(req);
@@ -960,7 +1368,8 @@ app.get('/api/quests', async (req, res) => {
       );
       my_submissions = subs.rows;
     }
-    return res.json({ quests: rows, my_submissions });
+    const my_telegram_verifications = session ? await myTelegramVerifications(session.id) : [];
+    return res.json({ quests: rows, my_submissions, my_telegram_verifications });
   }
   const db = loadLocalDb();
   const my_submissions = session
@@ -968,7 +1377,8 @@ app.get('/api/quests', async (req, res) => {
         .filter(x => String(x.user_handle || '').toLowerCase() === String(session.handle).toLowerCase())
         .map(x => ({ quest_id: x.quest_id, status: x.status, quest_version: Number(x.quest_version || 1), created_at: x.created_at }))
     : [];
-  res.json({ quests: db.quests, my_submissions });
+  const my_telegram_verifications = session ? await myTelegramVerifications(session.id) : [];
+  res.json({ quests: db.quests, my_submissions, my_telegram_verifications });
 });
 
 app.post('/api/admin/quests', requireAdmin, async (req, res) => {
@@ -1007,6 +1417,10 @@ app.post('/api/admin/quests', requireAdmin, async (req, res) => {
     tasks: cleanTasks(q.tasks) || [],
     tasks_version: 1
   };
+  const badTelegramTask = quest.tasks.find(t => isTelegramTask(t) && !t.telegram_chat);
+  if (badTelegramTask) {
+    return res.status(400).json({ error: `Telegram Join task "${badTelegramTask.title}" needs a channel/group (@username or -100… id) so joins can be auto-verified.` });
+  }
 
   if (usePg) {
     await pool.query(
@@ -1069,6 +1483,12 @@ app.patch('/api/admin/quests/:id', requireAdmin, async (req, res) => {
   if (has('tasks')) {
     tasks = cleanTasks(body.tasks);
     if (!tasks) return res.status(400).json({ error: 'Tasks must be a list.' });
+  }
+  if (tasks) {
+    const badTelegramTask = tasks.find(t => isTelegramTask(t) && !t.telegram_chat);
+    if (badTelegramTask) {
+      return res.status(400).json({ error: `Telegram Join task "${badTelegramTask.title}" needs a channel/group (@username or -100… id) so joins can be auto-verified.` });
+    }
   }
   if (has('accent') && body.accent && !/^#[0-9a-fA-F]{6}$/.test(String(body.accent))) {
     return res.status(400).json({ error: 'Accent must be a hex colour like #38BDF8.' });
@@ -1157,9 +1577,7 @@ app.post('/api/submissions', submissionLimiter, async (req, res) => {
   if (req.body.proof_image && !proofImage.ok) {
     return res.status(400).json({ error: 'Screenshot must be a JPEG, PNG or WebP image under 700KB.' });
   }
-  if (!String(proof_url || '').trim() && !proofImage.value) {
-    return res.status(400).json({ error: 'Enter a proof link or upload a screenshot first.' });
-  }
+  const proofEmpty = !String(proof_url || '').trim() && !proofImage.value;
 
   const makeEntry = (questVersion) => ({
     id: crypto.randomUUID(),
@@ -1169,7 +1587,7 @@ app.post('/api/submissions', submissionLimiter, async (req, res) => {
     proof_url: String(proof_url || '').trim(),
     proof_note: String(proof_note || '').trim(),
     proof_image: proofImage.value,
-    completed_task_ids: Array.isArray(completed_task_ids) ? completed_task_ids.slice(0, 40) : [],
+    completed_task_ids: Array.isArray(completed_task_ids) ? completed_task_ids.slice(0, 40) : [], // telegram ids appended below once verified
     status: 'PENDING',
     rewarded: false,
     quest_version: questVersion,
@@ -1183,6 +1601,18 @@ app.post('/api/submissions', submissionLimiter, async (req, res) => {
     const qRes = await pool.query('SELECT * FROM quests WHERE id = $1', [quest_id]);
     const quest = qRes.rows[0];
     if (!quest) return res.status(404).json({ error: 'Quest not found.' });
+    const tgTasks = questTelegramTasks(quest);
+    if (tgTasks.length) {
+      const missing = await unverifiedTelegramTasks(session.id, quest);
+      if (missing.length) {
+        return res.status(400).json({
+          error: `✈️ Telegram Join not verified yet for ${missing.map(t => cleanTelegramChat(t.telegram_chat || '') || t.title).join(', ')} — join, then tap "Verify Join" on the task before submitting.`
+        });
+      }
+    }
+    if (proofEmpty && !tgTasks.length) {
+      return res.status(400).json({ error: 'Enter a proof link or upload a screenshot first.' });
+    }
     if (questRequiresScreenshot(quest) && !proofImage.value) {
       return res.status(400).json({ error: '📸 Screenshot Proof required — upload a screenshot to submit this quest.' });
     }
@@ -1201,6 +1631,7 @@ app.post('/api/submissions', submissionLimiter, async (req, res) => {
     );
     const returning = Boolean(prior.rows[0]);
     const entry = makeEntry(version);
+    entry.completed_task_ids = [...new Set([...entry.completed_task_ids, ...tgTasks.map(t => t.id)])];
     if (!returning) {
       // Claim a spot atomically; returning participants already hold a spot,
       // so a full sprint never blocks them from new-task submissions.
@@ -1233,6 +1664,18 @@ app.post('/api/submissions', submissionLimiter, async (req, res) => {
   const db = loadLocalDb();
   const q = db.quests.find(x => x.id === quest_id);
   if (!q) return res.status(404).json({ error: 'Quest not found.' });
+  const tgTasks = questTelegramTasks(q);
+  if (tgTasks.length) {
+    const missing = await unverifiedTelegramTasks(session.id, q);
+    if (missing.length) {
+      return res.status(400).json({
+        error: `✈️ Telegram Join not verified yet for ${missing.map(t => cleanTelegramChat(t.telegram_chat || '') || t.title).join(', ')} — join, then tap "Verify Join" on the task before submitting.`
+      });
+    }
+  }
+  if (proofEmpty && !tgTasks.length) {
+    return res.status(400).json({ error: 'Enter a proof link or upload a screenshot first.' });
+  }
   if (questRequiresScreenshot(q) && !proofImage.value) {
     return res.status(400).json({ error: '📸 Screenshot Proof required — upload a screenshot to submit this quest.' });
   }
@@ -1251,6 +1694,7 @@ app.post('/api/submissions', submissionLimiter, async (req, res) => {
     return res.status(409).json({ error: 'This sprint is full — all participant spots have been taken.' });
   }
   const entry = makeEntry(version);
+  entry.completed_task_ids = [...new Set([...entry.completed_task_ids, ...tgTasks.map(t => t.id)])];
   db.submissions.unshift(entry);
   if (!returning) q.participants = Number(q.participants || 0) + 1;
   saveLocalDb(db);
@@ -1297,7 +1741,7 @@ async function loadAdminDataset() {
   if (usePg) {
     const [users, quests, submissions] = await Promise.all([
       pool.query(
-        `SELECT id, email, display_name, handle, bio, xp, earned_usd, trust_tier, wallets, socials, avatar_url, created_at
+        `SELECT id, email, display_name, handle, bio, xp, earned_usd, trust_tier, wallets, socials, avatar_url, telegram_id, telegram_username, created_at
          FROM users ORDER BY created_at ASC`
       ),
       pool.query(
@@ -1318,7 +1762,9 @@ async function loadAdminDataset() {
       id: u.id, email: u.email, display_name: u.display_name, handle: u.handle,
       bio: u.bio || '', xp: u.xp || 0, earned_usd: u.earned_usd || 0,
       trust_tier: u.trust_tier ?? 1, wallets: safeJsonObject(u.wallets),
-      socials: safeJsonObject(u.socials), avatar_url: u.avatar_url || null, created_at: u.created_at || null
+      socials: safeJsonObject(u.socials), avatar_url: u.avatar_url || null,
+      telegram_id: u.telegram_id || null, telegram_username: u.telegram_username || null,
+      created_at: u.created_at || null
     })),
     quests: db.quests || [],
     submissions: (db.submissions || []).map(({ proof_image, ...rest }) => ({
@@ -1359,6 +1805,8 @@ function adminUserPayload(user, stats) {
     wallets: safeJsonObject(user.wallets),
     socials: safeJsonObject(user.socials),
     avatar_url: user.avatar_url || null,
+    telegram_id: user.telegram_id || null,
+    telegram_username: user.telegram_username || null,
     created_at: user.created_at || null,
     wallet_status: walletStatusOf(user),
     submissions_total: s ? s.total : 0,
@@ -1405,7 +1853,7 @@ function slugForFilename(value) {
 const USER_EXPORT_HEADERS = [
   'user_id', 'display_name', 'handle', 'email', 'bio', 'xp', 'earned_usd', 'trust_tier',
   'base_usdc_wallet', 'solana_wallet', 'fiat_rail',
-  'x', 'telegram', 'discord', 'whatsapp',
+  'x', 'telegram', 'telegram_verified_id', 'telegram_verified_username', 'discord', 'whatsapp',
   'submissions_total', 'submissions_approved', 'submissions_pending', 'submissions_rejected',
   'campaigns_joined', 'joined_date', 'wallet_status'
 ];
@@ -1415,7 +1863,7 @@ function userExportRow(user, stats) {
   return [
     p.id, p.display_name, p.handle, p.email, p.bio, p.xp, p.earned_usd, p.trust_tier,
     p.wallets.baseUsdc || '', p.wallets.solana || '', p.wallets.fiatRail || '',
-    p.socials.x || '', p.socials.telegram || '', p.socials.discord || '', p.socials.whatsapp || '',
+    p.socials.x || '', p.socials.telegram || '', p.telegram_id || '', p.telegram_username || '', p.socials.discord || '', p.socials.whatsapp || '',
     p.submissions_total, p.submissions_approved, p.submissions_pending, p.submissions_rejected,
     p.campaigns_joined, p.created_at ? new Date(p.created_at).toISOString() : '', p.wallet_status
   ];
@@ -1426,7 +1874,7 @@ const CAMPAIGN_EXPORT_HEADERS = [
   'prize_usd_pool', 'prize_xp_pool', 'reward_usd_per_participant', 'reward_xp_per_participant', 'capacity_max_participants', 'participants_in',
   'participant_name', 'participant_handle', 'participant_email',
   'base_usdc_wallet', 'solana_wallet', 'fiat_rail',
-  'x', 'telegram', 'discord', 'whatsapp',
+  'x', 'telegram', 'telegram_verified_id', 'telegram_verified_username', 'discord', 'whatsapp',
   'user_xp', 'user_earned_usd', 'trust_tier', 'wallet_status',
   'submission_status', 'latest_submission_status', 'submission_count',
   'proof_urls', 'proof_notes', 'completed_task_ids', 'proof_image',
@@ -1475,7 +1923,7 @@ function campaignParticipantRows(quest, users, submissions, approvedOnly) {
       quest.max_participants ?? '', Number(quest.participants || 0),
       user ? user.display_name : '', handle, user ? user.email : '',
       wallets.baseUsdc || '', wallets.solana || '', wallets.fiatRail || '',
-      socials.x || '', socials.telegram || '', socials.discord || '', socials.whatsapp || '',
+      socials.x || '', socials.telegram || '', user?.telegram_id || '', user?.telegram_username || '', socials.discord || '', socials.whatsapp || '',
       user ? Number(user.xp || 0) : '', user ? Number(user.earned_usd || 0) : '',
       user ? (user.trust_tier ?? 1) : '', walletStatusOf(user),
       bestStatus, String(latest.status || 'PENDING').toUpperCase(), subs.length,
@@ -1789,7 +2237,7 @@ export default app;
 
 // On Vercel the platform runs the exported app; locally we listen on PORT.
 if (!process.env.VERCEL) {
-  dbReady.then(() => {
+  ensureDb().then(() => {
     app.listen(PORT, () => {
       console.log(`[AMPYFLY] Server running on http://localhost:${PORT}`);
       console.log(`[AMPYFLY] Private Admin Portal: http://localhost:${PORT}/#ops`);

@@ -1010,7 +1010,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       <div id="adminAlphaList"><div class="loading-state">Loading alpha posts…</div></div>
     </div>
     <div class="panel admin-panel" style="margin-top:18px;">
-      <div class="admin-section-head"><span class="admin-num">07</span><div><h3>Payout Ledger</h3><p class="muted small">Every approved reward: edit the amount (leaderboard splits), mark paid one by one or in bulk, undo mistakes. Historical approvals start as Pending until you mark them paid.</p></div></div>
+      <div class="admin-section-head"><span class="admin-num">07</span><div><h3>Payout Ledger</h3><p class="muted small">Every approved reward: edit the amount (leaderboard splits), mark paid one by one or in bulk, undo mistakes. Past campaigns are treated as already paid — tracking starts with new real-pool campaigns.</p></div></div>
       <div class="export-stats" id="payoutStats"></div>
       <div id="payoutQuestSummary"></div>
       <div class="payout-controls">
@@ -3339,12 +3339,22 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       }
       const qEl = document.getElementById('payoutQuestSummary');
       if (qEl) {
-        qEl.innerHTML = state.adminPayoutQuests.map(q => `
-          <div class="admin-item-meta" style="padding:6px 0;border-bottom:1px solid rgba(56,189,248,.14);">
-            <strong>${esc(q.quest_title)}</strong> · Pool ${money(q.pool_usd)} · Allocated ${money(q.allocated_usd)}
+        // Ended quests with nothing pending are legacy/settled: no Remaining
+        // or over-pool nagging. If admin undoes a legacy payout, pending > 0
+        // and the full meter returns for that quest.
+        const ordered = [...state.adminPayoutQuests].sort((a, b) =>
+          (a.status === 'ENDED' ? 1 : 0) - (b.status === 'ENDED' ? 1 : 0));
+        qEl.innerHTML = ordered.map(q => {
+          const legacySettled = q.status === 'ENDED' && Number(q.pending_usd || 0) <= 0;
+          return `
+          <div class="admin-item-meta" style="padding:6px 0;border-bottom:1px solid rgba(56,189,248,.14);${legacySettled ? 'opacity:.65;' : ''}">
+            <strong>${esc(q.quest_title)}</strong>${legacySettled
+              ? ` · Legacy — settled · Paid ${money(q.paid_usd)}`
+              : ` · Pool ${money(q.pool_usd)} · Allocated ${money(q.allocated_usd)}
             · Paid ${money(q.paid_usd)} · Pending ${money(q.pending_usd)} · Remaining ${money(q.remaining_usd)}
-            ${q.over_pool ? '<span class="pool-warn">⚠ Over pool — allocated exceeds prize pool</span>' : ''}
-          </div>`).join('');
+            ${q.over_pool ? '<span class="pool-warn">⚠ Over pool — allocated exceeds prize pool</span>' : ''}`}
+          </div>`;
+        }).join('');
       }
       const questFilter = document.getElementById('payoutQuestFilter')?.value || '';
       const statusFilter = document.getElementById('payoutStatusFilter')?.value ?? 'unpaid';

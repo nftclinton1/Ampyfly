@@ -250,9 +250,27 @@ BEGIN
       CHECK (payout_status IN ('unpaid','paid'));
   END IF;
 END $$;
--- Historical approved submissions: amount owed = quest reward, status unpaid
--- (never assume already paid; Slake marks them paid in admin).
+-- Historical approved submissions: amount owed = quest reward.
 UPDATE submissions s SET payout_amount_usd = COALESCE(q.reward_usd_per_participant,0)
 FROM quests q WHERE q.id = s.quest_id
   AND s.status='APPROVED' AND s.payout_amount_usd IS NULL;
+-- Legacy campaigns (Slake, 2026-12-19): past/ENDED campaigns are treated as
+-- already paid; payout tracking starts with new real-pool campaigns. Guarded
+-- to submissions created before the payout ledger existed (2026-12-19 WAT =
+-- 2026-12-18 23:00 UTC) so a future campaign that ends with genuinely
+-- pending payouts is never auto-settled. The note/paid_at guards mean an
+-- admin Undo Paid (which stamps 'Marked unpaid by admin') is never re-marked
+-- on rerun.
+UPDATE submissions s
+SET payout_status = 'paid',
+    paid_at = COALESCE(s.paid_at, s.created_at, NOW()),
+    payout_note = 'Legacy campaign — marked paid'
+FROM quests q
+WHERE q.id = s.quest_id
+  AND q.status = 'ENDED'
+  AND s.status = 'APPROVED'
+  AND s.payout_status = 'unpaid'
+  AND s.paid_at IS NULL
+  AND s.payout_note IS NULL
+  AND s.created_at < TIMESTAMPTZ '2026-12-18 23:00:00+00';
 CREATE INDEX IF NOT EXISTS submissions_payout_idx ON submissions(quest_id, payout_status);

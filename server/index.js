@@ -438,6 +438,20 @@ function loadLocalDb() {
     if (sub.paid_at === undefined) { sub.paid_at = null; changed = true; }
     if (sub.payout_tx === undefined) { sub.payout_tx = null; changed = true; }
     if (sub.payout_note === undefined) { sub.payout_note = null; changed = true; }
+    // Legacy campaigns (Slake, 2026-12-19): approved submissions on ENDED
+    // quests from before the payout ledger existed count as already paid.
+    // Mirrors schema.sql; the note guard stops an admin Undo Paid from being
+    // re-marked on the next load.
+    const quest = (db.quests || []).find(x => x.id === sub.quest_id);
+    if (quest && String(quest.status || '').toUpperCase() === 'ENDED'
+      && String(sub.status || '').toUpperCase() === 'APPROVED'
+      && sub.payout_status === 'unpaid' && !sub.paid_at && !sub.payout_note
+      && (!sub.created_at || new Date(sub.created_at) < new Date('2026-12-18T23:00:00Z'))) {
+      sub.payout_status = 'paid';
+      sub.paid_at = sub.created_at || new Date().toISOString();
+      sub.payout_note = 'Legacy campaign — marked paid';
+      changed = true;
+    }
   }
   for (const user of db.users || []) {
     if (user.avatar_url === undefined) { user.avatar_url = null; changed = true; }
@@ -1060,6 +1074,15 @@ function payoutTotals(subs) {
   return { paid_usd: r(paid), pending_usd: r(pending) };
 }
 
+// The payout ledger is the source of truth for displayed/exported earned
+// totals: admin can edit payout_amount_usd (e.g. a leaderboard split), so
+// earned = paid + pending from approved submissions, not the legacy
+// users.earned_usd column credited at approval time.
+function ledgerEarnedUsd(subs) {
+  const t = payoutTotals(subs);
+  return Math.round((t.paid_usd + t.pending_usd) * 100) / 100;
+}
+
 app.get('/api/auth/me', async (req, res) => {
   const session = getOptionalUser(req);
   if (!session) return res.json({ user: null, my_submissions: [], my_payouts: [], payout_totals: { paid_usd: 0, pending_usd: 0 } });
@@ -1081,7 +1104,11 @@ app.get('/api/auth/me', async (req, res) => {
       .map(s => ({ quest_id: s.quest_id, quest_title: s.quest_title || s.quest_id,
         amount_usd: Number(s.payout_amount_usd || 0), payout_status: s.payout_status || 'unpaid',
         paid_at: s.paid_at || null, payout_tx: s.payout_tx || null, created_at: s.created_at }));
-    return res.json({ user: rows[0] || null, my_submissions: subs.rows, my_telegram_verifications, my_payouts, payout_totals: payoutTotals(subs.rows) });
+    const payout_totals = payoutTotals(subs.rows);
+    const user = rows[0]
+      ? { ...rows[0], earned_usd: Math.round((payout_totals.paid_usd + payout_totals.pending_usd) * 100) / 100 }
+      : null;
+    return res.json({ user, my_submissions: subs.rows, my_telegram_verifications, my_payouts, payout_totals });
   }
   const db = loadLocalDb();
   const user = db.users.find(u => u.id === session.id);
@@ -1096,7 +1123,9 @@ app.get('/api/auth/me', async (req, res) => {
       quest_title: (db.quests || []).find(q => q.id === x.quest_id)?.title || x.quest_id,
       amount_usd: Number(x.payout_amount_usd || 0), payout_status: x.payout_status || 'unpaid',
       paid_at: x.paid_at || null, payout_tx: x.payout_tx || null, created_at: x.created_at }));
-  res.json({ user: safeUser, my_submissions, my_telegram_verifications: await myTelegramVerifications(session.id), my_payouts, payout_totals: payoutTotals(mine) });
+  const payout_totals = payoutTotals(mine);
+  safeUser.earned_usd = Math.round((payout_totals.paid_usd + payout_totals.pending_usd) * 100) / 100;
+  res.json({ user: safeUser, my_submissions, my_telegram_verifications: await myTelegramVerifications(session.id), my_payouts, payout_totals });
 });
 
 app.patch('/api/auth/profile', async (req, res) => {
@@ -1118,6 +1147,16 @@ app.patch('/api/auth/profile', async (req, res) => {
        RETURNING id, email, display_name, handle, bio, xp, earned_usd, trust_tier, wallets, socials, avatar_url, telegram_id, telegram_username`,
       [display_name, bio, wallets ? JSON.stringify(wallets) : null, socials ? JSON.stringify(socials) : null, session.id, hasAvatar, hasAvatar ? avatar.value : null]
     );
+    if (rows[0]) {
+      // Ledger-derived earned (see ledgerEarnedUsd): the frontend replaces
+      // state.user with this response, so it must not revert to the raw column.
+      const earned = await pool.query(
+        `SELECT COALESCE(SUM(payout_amount_usd), 0) AS earned_usd FROM submissions
+         WHERE lower(user_handle) = lower($1) AND upper(status) = 'APPROVED'`,
+        [session.handle]
+      );
+      rows[0].earned_usd = Math.round(Number(earned.rows[0]?.earned_usd || 0) * 100) / 100;
+    }
     return res.json({ user: rows[0] });
   }
   const db = loadLocalDb();
@@ -1130,6 +1169,8 @@ app.patch('/api/auth/profile', async (req, res) => {
   if (hasAvatar) user.avatar_url = avatar.value;
   saveLocalDb(db);
   const { password_hash, ...safeUser } = user;
+  safeUser.earned_usd = ledgerEarnedUsd((db.submissions || [])
+    .filter(x => String(x.user_handle || '').toLowerCase() === String(session.handle).toLowerCase()));
   res.json({ user: safeUser });
 });
 
@@ -1845,7 +1886,9 @@ function adminUserPayload(user, stats) {
     handle: user.handle,
     bio: user.bio || '',
     xp: Number(user.xp || 0),
-    earned_usd: Number(user.earned_usd || 0),
+    // Ledger-derived: paid + pending, so admin User Data / users CSV agree
+    // with the payout ledger after amount edits (see ledgerEarnedUsd).
+    earned_usd: s ? Math.round((s.paid_usd + s.pending_usd) * 100) / 100 : 0,
     trust_tier: user.trust_tier ?? 1,
     wallets: safeJsonObject(user.wallets),
     socials: safeJsonObject(user.socials),
@@ -1932,6 +1975,8 @@ const CAMPAIGN_EXPORT_HEADERS = [
 
 function campaignParticipantRows(quest, users, submissions, approvedOnly) {
   const usersByHandle = new Map(users.map(u => [String(u.handle || '').toLowerCase(), u]));
+  // submissions here is the full dataset, so per-user ledger totals are exact.
+  const statsByHandle = userStatsByHandle(submissions);
   const groups = new Map();
   const questSubs = submissions
     .filter(s => s.quest_id === quest.id)
@@ -1973,7 +2018,9 @@ function campaignParticipantRows(quest, users, submissions, approvedOnly) {
       user ? user.display_name : '', handle, user ? user.email : '',
       wallets.baseUsdc || '', wallets.solana || '', wallets.fiatRail || '',
       socials.x || '', socials.telegram || '', user?.telegram_id || '', user?.telegram_username || '', socials.discord || '', socials.whatsapp || '',
-      user ? Number(user.xp || 0) : '', user ? Number(user.earned_usd || 0) : '',
+      user ? Number(user.xp || 0) : '',
+      user ? (() => { const st = statsByHandle.get(String(handle).toLowerCase());
+        return st ? Math.round((st.paid_usd + st.pending_usd) * 100) / 100 : 0; })() : '',
       user ? (user.trust_tier ?? 1) : '', walletStatusOf(user),
       bestStatus, String(latest.status || 'PENDING').toUpperCase(), subs.length,
       proofUrls.join(' | '), proofNotes.join(' | '), taskIds.join(' | '),
@@ -2158,6 +2205,13 @@ app.get('/api/admin/payouts', requireAdmin, async (req, res) => {
   const { users, quests, submissions } = await loadAdminDataset();
   const usersByHandle = new Map(users.map(u => [String(u.handle || '').toLowerCase(), u]));
   const questsById = new Map(quests.map(q => [q.id, q]));
+  // Ledger-derived earned per handle: sum of approved payout amounts.
+  const earnedByHandle = new Map();
+  for (const s of submissions) {
+    if (String(s.status || '').toUpperCase() !== 'APPROVED') continue;
+    const key = String(s.user_handle || '').toLowerCase();
+    earnedByHandle.set(key, (earnedByHandle.get(key) || 0) + Number(s.payout_amount_usd || 0));
+  }
   const rows = submissions
     .filter(s => String(s.status || '').toUpperCase() === 'APPROVED')
     .map(s => {
@@ -2172,7 +2226,7 @@ app.get('/api/admin/payouts', requireAdmin, async (req, res) => {
         payout_status: s.payout_status === 'paid' ? 'paid' : 'unpaid',
         paid_at: s.paid_at || null, payout_tx: s.payout_tx || null,
         payout_note: s.payout_note || null, created_at: s.created_at || null,
-        user_earned_usd: u ? Number(u.earned_usd || 0) : 0
+        user_earned_usd: u ? Math.round((earnedByHandle.get(String(s.user_handle || '').toLowerCase()) || 0) * 100) / 100 : 0
       };
     })
     .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
@@ -2236,7 +2290,11 @@ async function setPayoutPaid(ids, paid, tx) {
            WHERE id = ANY($1::uuid[]) AND status='APPROVED' RETURNING id`,
           [ids, cleanTx])
       : await pool.query(
-          `UPDATE submissions SET payout_status='unpaid', paid_at=NULL, payout_tx=NULL
+          `UPDATE submissions SET payout_status='unpaid', paid_at=NULL, payout_tx=NULL,
+             payout_note = CASE
+               WHEN payout_note IS NULL OR payout_note = ''
+                 OR payout_note = 'Legacy campaign — marked paid'
+               THEN 'Marked unpaid by admin' ELSE payout_note END
            WHERE id = ANY($1::uuid[]) AND status='APPROVED' RETURNING id`, [ids]);
     return rows.length;
   }
@@ -2250,6 +2308,10 @@ async function setPayoutPaid(ids, paid, tx) {
         if (cleanTx) sub.payout_tx = cleanTx;
       } else {
         sub.payout_status = 'unpaid'; sub.paid_at = null; sub.payout_tx = null;
+        // Stamp so the legacy ENDED-campaign backfill never re-marks this.
+        if (!sub.payout_note || sub.payout_note === 'Legacy campaign — marked paid') {
+          sub.payout_note = 'Marked unpaid by admin';
+        }
       }
       n += 1;
     }

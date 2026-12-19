@@ -419,6 +419,13 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
 .footer-nav button:hover{color:var(--cyan)}
 .x-link{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 16px;clip-path:var(--clip-sm);background:var(--navy);border:1px solid var(--line);color:#fff;text-decoration:none;font-weight:900;transition:border-color .15s,transform .15s}
 .x-link:hover{border-color:var(--cyan);color:var(--cyan);transform:translateY(-1px)}
+.footer-socials{display:flex;flex-wrap:wrap;gap:10px}
+.payout-history{margin-top:18px}
+.payout-row{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid rgba(56,189,248,.16)}
+.payout-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:14px 0}
+.payout-controls .field{min-width:180px}
+.payout-amount{width:110px}
+.pool-warn{color:#FFB199;font-weight:900}
 .dock-wrap{display:none}
 
 /* ---------- Drawer / modal / toast / tasks ---------- */
@@ -711,6 +718,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
   </div>
   <div class="panel profile-hero" id="profileHero"><div class="loading-state">Loading profile…</div></div>
   <div class="kpi-grid" id="profileKpis"></div>
+  <div class="panel payout-history" id="profilePayouts" style="display:none;"></div>
   <div class="panel">
     <span class="eyebrow">Trust &amp; payouts</span>
     <h3 style="margin:8px 0 6px;">How Verification Works</h3>
@@ -1001,6 +1009,19 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       <div class="admin-section-head"><span class="admin-num">06</span><div><h3>Alpha Moderation</h3><p class="muted small">Remove spam or test posts from the community feed.</p></div></div>
       <div id="adminAlphaList"><div class="loading-state">Loading alpha posts…</div></div>
     </div>
+    <div class="panel admin-panel" style="margin-top:18px;">
+      <div class="admin-section-head"><span class="admin-num">07</span><div><h3>Payout Ledger</h3><p class="muted small">Every approved reward: edit the amount (leaderboard splits), mark paid one by one or in bulk, undo mistakes. Past campaigns are treated as already paid — tracking starts with new real-pool campaigns.</p></div></div>
+      <div class="export-stats" id="payoutStats"></div>
+      <div id="payoutQuestSummary"></div>
+      <div class="payout-controls">
+        <div class="field"><label for="payoutQuestFilter">Quest</label><select id="payoutQuestFilter" onchange="renderPayoutLedger()"><option value="">All quests</option></select></div>
+        <div class="field"><label for="payoutStatusFilter">Status</label><select id="payoutStatusFilter" onchange="renderPayoutLedger()"><option value="unpaid">Pending</option><option value="paid">Paid</option><option value="">All</option></select></div>
+        <div class="field"><label for="payoutBulkTx">Tx hash / reference (bulk)</label><input id="payoutBulkTx" placeholder="Optional" /></div>
+        <button type="button" class="btn btn-lime" onclick="markSelectedPaid()">✓ Mark Selected Paid</button>
+        <button type="button" class="btn btn-secondary" onclick="markQuestPaid()">Mark All Pending in Quest Paid</button>
+      </div>
+      <div id="adminPayoutList"><div class="loading-state">Loading payouts…</div></div>
+    </div>
   </div>
 </section>
 </main>
@@ -1018,10 +1039,20 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
     <button onclick="switchView('terms')">Terms</button>
     <button onclick="switchView('privacy')">Privacy</button>
   </nav>
+  <div class="footer-socials">
   <a class="x-link" href="https://x.com/AMPYFLY" target="_blank" rel="noopener noreferrer">
     <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
     <span>@AMPYFLY</span>
   </a>
+  <a class="x-link" href="https://t.me/ampyfly" target="_blank" rel="noopener noreferrer">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 3.3 2.7 10.7c-1 .4-1 1.9.1 2.2l4.8 1.5 1.9 5.7c.3.8 1.3 1 1.9.4l2.6-2.5 4.9 3.6c.8.6 2 .2 2.2-.8l3-15.9c.2-1.1-.9-2-2.2-1.6ZM7.8 13.8l9.5-6c.2-.1.4.2.2.3l-8 7.3-.3 3-1.4-4.6Z"/></svg>
+    <span>Telegram Channel</span>
+  </a>
+  <a class="x-link" href="https://t.me/ampyflylounge" target="_blank" rel="noopener noreferrer">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 3.3 2.7 10.7c-1 .4-1 1.9.1 2.2l4.8 1.5 1.9 5.7c.3.8 1.3 1 1.9.4l2.6-2.5 4.9 3.6c.8.6 2 .2 2.2-.8l3-15.9c.2-1.1-.9-2-2.2-1.6ZM7.8 13.8l9.5-6c.2-.1.4.2.2.3l-8 7.3-.3 3-1.4-4.6Z"/></svg>
+    <span>Flyers Lounge</span>
+  </a>
+  </div>
 </footer>
 
 <nav class="dock-wrap" aria-label="Primary Navigation">
@@ -1103,6 +1134,11 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       resetToken: '',
       authMode: 'login',
       mySubmissions: [],
+      myPayouts: [],
+      payoutTotals: { paid_usd: 0, pending_usd: 0 },
+      adminPayouts: [],
+      adminPayoutQuests: [],
+      adminPayoutSummary: null,
       editingQuestId: null,
       alphaReturnQuestId: null,
       alphaReturnTaskId: null,
@@ -1468,6 +1504,8 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       if (meRes.status === 'fulfilled') {
         state.user = meRes.value.user || null;
         state.mySubmissions = meRes.value.my_submissions || [];
+        state.myPayouts = meRes.value.my_payouts || [];
+        state.payoutTotals = meRes.value.payout_totals || { paid_usd: 0, pending_usd: 0 };
         if (Array.isArray(meRes.value.my_telegram_verifications)) {
           state.telegramVerifications = meRes.value.my_telegram_verifications;
         }
@@ -1498,7 +1536,9 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       xpPill.textContent = `⚡ ${xp.toLocaleString()} XP`;
       usdPill.textContent = `$${usd.toFixed(2)}`;
       xpPill.setAttribute('aria-label', `Your total XP: ${xp.toLocaleString()}. View profile`);
-      usdPill.setAttribute('aria-label', `Amount earned: $${usd.toFixed(2)}. View profile`);
+      const pendingUsd = Number(state.payoutTotals?.pending_usd || 0);
+      usdPill.setAttribute('aria-label', `Amount earned: $${usd.toFixed(2)}${pendingUsd > 0 ? `, $${pendingUsd.toFixed(2)} pending payout` : ''}. View profile`);
+      usdPill.title = pendingUsd > 0 ? `$${pendingUsd.toFixed(2)} pending payout` : '';
       const headerAvatar = document.getElementById('headerAvatar');
       if (headerAvatar) {
         if (state.user?.avatar_url) {
@@ -2389,11 +2429,34 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         </div>
       `;
 
+      const paidUsd = Number(state.payoutTotals?.paid_usd || 0);
+      const pendUsd = Number(state.payoutTotals?.pending_usd || 0);
       document.getElementById('profileKpis').innerHTML = `
         <div class="kpi-box"><div class="kpi-val">${u ? Number(u.xp || 0).toLocaleString() : 0}<em> XP</em></div><div class="kpi-lbl">Season 1 Reputation</div></div>
-        <div class="kpi-box"><div class="kpi-val">$${u ? Number(u.earned_usd || 0).toFixed(2) : '0.00'}</div><div class="kpi-lbl">Verified Payouts</div></div>
+        <div class="kpi-box"><div class="kpi-val">$${u ? Number(u.earned_usd || 0).toFixed(2) : '0.00'}</div><div class="kpi-lbl">Total Earned</div></div>
+        <div class="kpi-box"><div class="kpi-val">$${paidUsd.toFixed(2)}</div><div class="kpi-lbl">Paid Out</div></div>
+        <div class="kpi-box"><div class="kpi-val">$${pendUsd.toFixed(2)}</div><div class="kpi-lbl">Pending Payout</div></div>
         <div class="kpi-box"><div class="kpi-val">${u?.wallets?.baseUsdc ? 'SAVED' : 'ADD WALLET'}</div><div class="kpi-lbl">Payout Wallet</div></div>
       `;
+      const payEl = document.getElementById('profilePayouts');
+      if (payEl) {
+        if (u && state.myPayouts.length) {
+          payEl.style.display = 'block';
+          payEl.innerHTML = `<h3 style="margin-bottom:6px;">Payout History</h3>
+            <p class="muted small">Approved rewards and whether they have been paid to your wallet.</p>` +
+            state.myPayouts.map(p => `
+              <div class="payout-row">
+                <div><strong>${esc(p.quest_title)}</strong>
+                  <div class="admin-item-meta">${p.payout_status === 'paid'
+                    ? `Paid${p.paid_at ? ' · ' + esc(new Date(p.paid_at).toLocaleDateString()) : ''}${p.payout_tx ? ' · Tx: ' + esc(p.payout_tx) : ''}`
+                    : 'Pending payout'}</div></div>
+                <span class="status-chip ${p.payout_status === 'paid' ? 'status-LIVE' : 'status-UPCOMING'}">${p.payout_status === 'paid' ? 'PAID' : 'PENDING'} $${Number(p.amount_usd || 0).toFixed(2)}</span>
+              </div>`).join('');
+        } else {
+          payEl.style.display = 'none';
+          payEl.innerHTML = '';
+        }
+      }
     }
 
     // Settings Drawer
@@ -3170,6 +3233,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
     async function loadAdminOverview() {
       renderExportQuestOptions();
       loadAdminUsers();
+      loadPayoutLedger();
       let data;
       try {
         data = await api('/api/admin/overview');
@@ -3239,6 +3303,155 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
           </div>
         </div>
       `).join('') : emptyHTML('No brand briefs yet', 'Campaign requests from the brands page will appear here.');
+    }
+
+
+    const money = n => `$${Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+    async function loadPayoutLedger() {
+      try {
+        const data = await api('/api/admin/payouts');
+        state.adminPayouts = data.payouts || [];
+        state.adminPayoutQuests = data.quests || [];
+        state.adminPayoutSummary = data.summary || null;
+        const sel = document.getElementById('payoutQuestFilter');
+        if (sel) {
+          const cur = sel.value;
+          sel.innerHTML = '<option value="">All quests</option>' +
+            state.adminPayoutQuests.map(q => `<option value="${esc(q.quest_id)}">${esc(q.quest_title)}</option>`).join('');
+          sel.value = cur;
+        }
+        renderPayoutLedger();
+      } catch (e) {
+        const el = document.getElementById('adminPayoutList');
+        if (el) el.innerHTML = emptyHTML('Payouts unavailable', e.message);
+      }
+    }
+
+    function renderPayoutLedger() {
+      const s = state.adminPayoutSummary;
+      const statsEl = document.getElementById('payoutStats');
+      if (statsEl && s) {
+        statsEl.innerHTML = `
+          <div class="export-stat"><strong>${money(s.allocated_usd)}</strong><span>Allocated</span></div>
+          <div class="export-stat"><strong>${money(s.paid_usd)}</strong><span>Paid (${s.paid_count})</span></div>
+          <div class="export-stat"><strong>${money(s.pending_usd)}</strong><span>Pending (${s.unpaid_count})</span></div>`;
+      }
+      const qEl = document.getElementById('payoutQuestSummary');
+      if (qEl) {
+        // Ended quests with nothing pending are legacy/settled: no Remaining
+        // or over-pool nagging. If admin undoes a legacy payout, pending > 0
+        // and the full meter returns for that quest.
+        const ordered = [...state.adminPayoutQuests].sort((a, b) =>
+          (a.status === 'ENDED' ? 1 : 0) - (b.status === 'ENDED' ? 1 : 0));
+        qEl.innerHTML = ordered.map(q => {
+          const legacySettled = q.status === 'ENDED' && Number(q.pending_usd || 0) <= 0;
+          return `
+          <div class="admin-item-meta" style="padding:6px 0;border-bottom:1px solid rgba(56,189,248,.14);${legacySettled ? 'opacity:.65;' : ''}">
+            <strong>${esc(q.quest_title)}</strong>${legacySettled
+              ? ` · Legacy — settled · Paid ${money(q.paid_usd)}`
+              : ` · Pool ${money(q.pool_usd)} · Allocated ${money(q.allocated_usd)}
+            · Paid ${money(q.paid_usd)} · Pending ${money(q.pending_usd)} · Remaining ${money(q.remaining_usd)}
+            ${q.over_pool ? '<span class="pool-warn">⚠ Over pool — allocated exceeds prize pool</span>' : ''}`}
+          </div>`;
+        }).join('');
+      }
+      const questFilter = document.getElementById('payoutQuestFilter')?.value || '';
+      const statusFilter = document.getElementById('payoutStatusFilter')?.value ?? 'unpaid';
+      const rows = state.adminPayouts.filter(p =>
+        (!questFilter || p.quest_id === questFilter) &&
+        (!statusFilter || p.payout_status === statusFilter));
+      const el = document.getElementById('adminPayoutList');
+      if (!el) return;
+      el.innerHTML = rows.length ? rows.map(p => {
+        const w = p.wallets || {};
+        const walletText = [w.baseUsdc, w.solana, w.fiatRail].filter(Boolean).join(' · ') || 'No wallet saved';
+        return `
+        <div class="admin-item">
+          <div class="admin-item-main">
+            <label style="display:flex;gap:8px;align-items:center;">
+              ${p.payout_status !== 'paid' ? `<input type="checkbox" class="payout-select" value="${esc(p.submission_id)}" />` : ''}
+              <strong>${esc(p.display_name || p.user_handle)}</strong> <span class="muted">${esc(p.user_handle)}</span>
+              <span class="status-chip ${p.payout_status === 'paid' ? 'status-LIVE' : 'status-UPCOMING'}">${p.payout_status === 'paid' ? 'PAID' : 'PENDING'}</span>
+            </label>
+            <div class="admin-item-meta">${esc(p.quest_title)} · Earned total ${money(p.user_earned_usd)} · ${esc(walletText)}</div>
+            ${p.payout_status === 'paid' ? `<div class="admin-item-meta">Paid ${p.paid_at ? esc(new Date(p.paid_at).toLocaleString()) : ''}${p.payout_tx ? ' · Tx: ' + esc(p.payout_tx) : ''}</div>` : ''}
+            ${p.payout_note ? `<div class="admin-item-meta">Note: ${esc(p.payout_note)}</div>` : ''}
+            <div class="payout-controls" style="margin:8px 0 0;">
+              <div class="field"><label>Amount $</label>
+                <input class="payout-amount" id="payAmt-${esc(p.submission_id)}" type="number" min="0" step="0.01" value="${Number(p.amount_usd || 0).toFixed(2)}" ${p.payout_status === 'paid' ? 'disabled' : ''} /></div>
+              ${p.payout_status !== 'paid' ? `
+                <button class="btn btn-secondary btn-sm" onclick="savePayoutAmount(${jsArg(p.submission_id)})">Save Amount</button>
+                <div class="field"><label>Tx hash / ref</label><input id="payTx-${esc(p.submission_id)}" placeholder="Optional" /></div>
+                <button class="btn btn-lime btn-sm" onclick="markOnePaid(${jsArg(p.submission_id)})">✓ Mark Paid</button>`
+              : `<button class="btn btn-coral btn-sm" onclick="markOneUnpaid(${jsArg(p.submission_id)})">Undo Paid</button>`}
+            </div>
+          </div>
+        </div>`;
+      }).join('') : emptyHTML('No payouts here', 'Approved rewards matching this filter will appear here.');
+    }
+
+    async function savePayoutAmount(id) {
+      const input = document.getElementById(`payAmt-${id}`);
+      const amount = Number(input?.value);
+      if (!Number.isFinite(amount) || amount < 0) return showToast('Amount must be $0 or more.');
+      try {
+        await api(`/api/admin/payouts/${encodeURIComponent(id)}`, {
+          method: 'PATCH', body: JSON.stringify({ amount_usd: amount })
+        });
+        showToast('Payout amount saved.');
+        loadPayoutLedger();
+      } catch (e) { showToast(e.message); }
+    }
+
+    async function markOnePaid(id) {
+      const amount = Number(document.getElementById(`payAmt-${id}`)?.value);
+      const tx = document.getElementById(`payTx-${id}`)?.value.trim() || '';
+      if (!window.confirm(`Mark this payout paid${Number.isFinite(amount) ? ` (${money(amount)})` : ''}?`)) return;
+      try {
+        await api(`/api/admin/payouts/${encodeURIComponent(id)}/mark-paid`, {
+          method: 'POST', body: JSON.stringify({ amount_usd: amount, tx })
+        });
+        showToast('Marked paid.');
+        loadPayoutLedger(); loadAdminUsers();
+      } catch (e) { showToast(e.message); }
+    }
+
+    async function markOneUnpaid(id) {
+      if (!window.confirm('Undo this paid mark? It will go back to Pending and clear the tx reference.')) return;
+      try {
+        await api(`/api/admin/payouts/${encodeURIComponent(id)}/mark-unpaid`, { method: 'POST', body: '{}' });
+        showToast('Moved back to Pending.');
+        loadPayoutLedger(); loadAdminUsers();
+      } catch (e) { showToast(e.message); }
+    }
+
+    async function markSelectedPaid() {
+      const ids = [...document.querySelectorAll('.payout-select:checked')].map(el => el.value);
+      if (!ids.length) return showToast('Tick at least one pending payout first.');
+      if (!window.confirm(`Mark ${ids.length} payout(s) as paid?`)) return;
+      try {
+        const data = await api('/api/admin/payouts/mark-paid-bulk', {
+          method: 'POST',
+          body: JSON.stringify({ ids, tx: document.getElementById('payoutBulkTx')?.value.trim() || '' })
+        });
+        showToast(`${data.updated} payout(s) marked paid.`);
+        loadPayoutLedger(); loadAdminUsers();
+      } catch (e) { showToast(e.message); }
+    }
+
+    async function markQuestPaid() {
+      const questId = document.getElementById('payoutQuestFilter')?.value || '';
+      if (!questId) return showToast('Pick a quest in the filter first.');
+      if (!window.confirm('Mark ALL pending approved payouts in this quest as paid?')) return;
+      try {
+        const data = await api('/api/admin/payouts/mark-paid-bulk', {
+          method: 'POST',
+          body: JSON.stringify({ quest_id: questId, tx: document.getElementById('payoutBulkTx')?.value.trim() || '' })
+        });
+        showToast(`${data.updated} payout(s) marked paid.`);
+        loadPayoutLedger(); loadAdminUsers();
+      } catch (e) { showToast(e.message); }
     }
 
     async function updateQuestCapacity(id) {

@@ -764,7 +764,7 @@ function appBaseUrl(req) {
   if (APP_URL) return APP_URL;
   const proto = req.headers['x-forwarded-proto'] || req.protocol || 'https';
   const host = req.headers['x-forwarded-host'] || req.headers.host;
-  return host ? `${proto}://${host}` : 'https://ampyfly.vercel.app';
+  return host ? `${proto}://${host}` : 'https://ampyfly.xyz';
 }
 
 const RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
@@ -853,14 +853,14 @@ app.get('/api/health', (req, res) => {
 });
 
 app.get('/robots.txt', (req, res) => {
-  res.type('text/plain').send('User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: https://ampyfly.vercel.app/sitemap.xml\n');
+  res.type('text/plain').send('User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: https://ampyfly.xyz/sitemap.xml\n');
 });
 
 app.get('/sitemap.xml', (req, res) => {
   res.type('application/xml').send(
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-    '  <url><loc>https://ampyfly.vercel.app/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>\n' +
+    '  <url><loc>https://ampyfly.xyz/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>\n' +
     '</urlset>\n'
   );
 });
@@ -1255,7 +1255,7 @@ app.post('/api/telegram/webhook', async (req, res) => {
   const token = startMatch[1] || '';
   if (!token) {
     await telegramSendMessage(chatId,
-      '👋 This is the AMPYFLY verification bot. To link your Telegram to your AMPYFLY account, open ampyfly.vercel.app, sign in, and tap "Link Telegram" in your profile or on a quest task — then press Start here.');
+      '👋 This is the AMPYFLY verification bot. To link your Telegram to your AMPYFLY account, open ampyfly.xyz, sign in, and tap "Link Telegram" in your profile or on a quest task — then press Start here.');
     return res.json({ ok: true });
   }
 

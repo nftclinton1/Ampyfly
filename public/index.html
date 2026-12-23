@@ -308,6 +308,30 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
 .alpha-author{font-weight:900;overflow-wrap:anywhere}
 .alpha-handle{color:var(--muted);font-size:13px;font-weight:700;overflow-wrap:anywhere}
 .alpha-content{font-size:15px;line-height:1.65;color:#E2EEFA;margin-bottom:14px;overflow-wrap:anywhere;white-space:pre-wrap}
+.alpha-content a,.alpha-reply-content a{color:var(--cyan);font-weight:800;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.alpha-link-badge{display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:2px 8px;clip-path:var(--clip-sm);background:rgba(163,230,53,.16);border:1px solid rgba(163,230,53,.6);color:var(--lime);font-size:10px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;vertical-align:middle;white-space:nowrap}
+.alpha-image{display:block;width:100%;max-height:420px;object-fit:cover;border:1px solid var(--line-soft);clip-path:var(--clip-sm);margin-bottom:14px;background:var(--navy)}
+.alpha-actions{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+.alpha-reply-btn{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:9px 16px;clip-path:var(--clip-sm);background:rgba(139,124,255,.14);border:1.5px solid rgba(139,124,255,.5);color:#C9C2FF;font-weight:900;font-size:13px;transition:transform .15s,background .15s}
+.alpha-reply-btn:hover{background:rgba(139,124,255,.24);transform:translateY(-1px)}
+.alpha-replies{margin-top:14px;border-top:1.5px dashed rgba(148,163,184,.3);padding-top:12px;display:grid;gap:10px}
+.alpha-reply{display:flex;gap:9px;align-items:flex-start;min-width:0}
+.alpha-reply .alpha-avatar,.alpha-reply .alpha-avatar-fallback{width:30px;height:30px;font-size:12px}
+.alpha-reply-body{min-width:0;flex:1;background:rgba(5,18,33,.55);border:1px solid var(--line-soft);clip-path:var(--clip-sm);padding:9px 12px}
+.alpha-reply-meta{font-size:12px;color:var(--muted);font-weight:700;overflow-wrap:anywhere}
+.alpha-reply-meta strong{color:#fff}
+.alpha-reply-content{font-size:14px;line-height:1.55;color:#E2EEFA;overflow-wrap:anywhere;white-space:pre-wrap;margin-top:2px}
+.alpha-reply-form{margin-top:4px}
+.alpha-reply-form textarea{width:100%}
+.alpha-reply-form .btn{margin-top:8px}
+.alpha-filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.alpha-sort{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.alpha-sort select{width:auto;min-height:44px;padding:8px 12px}
+.alpha-image-upload input[type=file]{width:100%;padding:10px;background:rgba(5,18,33,.78);color:#fff;border:1px solid var(--line-soft)}
+.alpha-image-preview{margin-top:10px}
+.alpha-image-preview img{display:block;width:100%;max-height:220px;object-fit:cover;border:1px solid var(--line-soft);clip-path:var(--clip-sm)}
+.alpha-hidden-badge{color:#FFB59D}
+@media (max-width:640px){.alpha-filters{align-items:stretch}.alpha-sort{width:100%;justify-content:space-between}.alpha-sort select{flex:1}.alpha-image{max-height:300px}}
 .upvote-btn{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:9px 16px;clip-path:var(--clip-sm);background:rgba(56,189,248,.14);border:1.5px solid rgba(56,189,248,.45);color:var(--cyan);font-weight:900;font-size:13px;transition:transform .15s,background .15s}
 .upvote-btn:hover{background:rgba(56,189,248,.24);transform:translateY(-1px)}
 .profile-hero{background:linear-gradient(120deg,#0E3359,#07192D 70%);border-color:rgba(56,189,248,.45);box-shadow:var(--shadow)}
@@ -701,13 +725,30 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
 <!-- VIEW 3: ALPHA -->
 <section id="view-alpha" class="view">
   <div class="section-head" style="margin-top:6px;">
-    <div><span class="eyebrow">Signal, not noise</span><h2 class="page-title">Community Alpha</h2><p>Share early market calls, gaming drops, and AI alpha. Earn +50 XP per verified post — quality beats volume.</p></div>
+    <div><span class="eyebrow">Signal, not noise</span><h2 class="page-title">Community Alpha</h2><p>Share early market calls, gaming drops, and AI alpha with images, source links and replies. Earn +5 XP per post — quality beats volume.</p></div>
     <span class="stamp verified-chip">Verified human</span>
   </div>
   <div id="alphaReturnBanner"></div>
     <div class="alpha-layout">
     <div class="panel alpha-composer" id="alphaComposer"></div>
-    <div id="alphaList" aria-live="polite"><div class="loading-state">Loading alpha…</div></div>
+    <div>
+      <div class="alpha-filters">
+        <div class="filter-pills" id="alphaSectorFilters" role="group" aria-label="Filter Alpha by sector">
+          <button class="filter-pill active" data-alpha-sector="ALL" onclick="setAlphaSector('ALL')">All</button>
+          <button class="filter-pill" data-alpha-sector="Gaming" onclick="setAlphaSector('Gaming')">Gaming</button>
+          <button class="filter-pill" data-alpha-sector="AI" onclick="setAlphaSector('AI')">AI</button>
+          <button class="filter-pill" data-alpha-sector="Web3" onclick="setAlphaSector('Web3')">Web3</button>
+          <button class="filter-pill" data-alpha-sector="Fintech" onclick="setAlphaSector('Fintech')">Fintech</button>
+        </div>
+        <label class="alpha-sort" for="alphaSort">Sort
+          <select id="alphaSort" onchange="setAlphaSort(this.value)">
+            <option value="latest">Latest</option>
+            <option value="trending">Trending</option>
+          </select>
+        </label>
+      </div>
+      <div id="alphaList" aria-live="polite"><div class="loading-state">Loading alpha…</div></div>
+    </div>
   </div>
 </section>
 
@@ -1006,7 +1047,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       <div id="adminUserList" class="admin-user-list"><div class="loading-state">Loading users…</div></div>
     </div>
     <div class="panel admin-panel" style="margin-top:18px;">
-      <div class="admin-section-head"><span class="admin-num">06</span><div><h3>Alpha Moderation</h3><p class="muted small">Remove spam or test posts from the community feed.</p></div></div>
+      <div class="admin-section-head"><span class="admin-num">06</span><div><h3>Alpha Moderation</h3><p class="muted small">Hide or delete spam posts and replies. Hiding is reversible; deleting is permanent.</p></div></div>
       <div id="adminAlphaList"><div class="loading-state">Loading alpha posts…</div></div>
     </div>
     <div class="panel admin-panel" style="margin-top:18px;">
@@ -1143,7 +1184,12 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       alphaReturnQuestId: null,
       alphaReturnTaskId: null,
       proofImage: null,
-      pendingAvatar: undefined
+      pendingAvatar: undefined,
+      alphaSector: 'ALL',
+      alphaSort: 'latest',
+      alphaImage: null,
+      alphaOpenReplies: {},
+      alphaReplyDrafts: {}
     };
 
     /* ---------- Safety helpers ---------- */
@@ -1234,9 +1280,9 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         } catch { /* widget retries on next render */ }
       });
     }
-    function turnstileToken(action) {
+    function turnstileToken(action, root = document) {
       if (!state.config.turnstileEnabled || !window.turnstile) return '';
-      const slot = document.querySelector(`.turnstile-slot[data-turnstile-action="${action}"]`);
+      const slot = root.querySelector(`.turnstile-slot[data-turnstile-action="${action}"]`);
       if (!slot || !slot.dataset.widgetId) return '';
       try { return window.turnstile.getResponse(slot.dataset.widgetId) || ''; } catch { return ''; }
     }
@@ -1248,10 +1294,10 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         }
       });
     }
-    function spamFields(action, honeypotId) {
+    function spamFields(action, honeypotId, root = document) {
       return {
         website: honeypotId ? (document.getElementById(honeypotId)?.value || '') : '',
-        'cf-turnstile-response': turnstileToken(action)
+        'cf-turnstile-response': turnstileToken(action, root)
       };
     }
     function honeypotHTML(id) {
@@ -1490,7 +1536,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       const [meRes, qRes, aRes, cRes] = await Promise.allSettled([
         api('/api/auth/me'),
         api('/api/quests'),
-        api('/api/alpha'),
+        api(alphaFeedUrl()),
         api('/api/config')
       ]);
       if (cRes.status === 'fulfilled') {
@@ -2299,32 +2345,154 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       }
     }
 
-    // Alpha Feed
+    // Alpha Feed (v1.2 Alpha Social: images, safe links, replies, filters)
+    const ALPHA_VERIFIED_DOMAINS = [
+      'ampyfly.xyz', 'x.com', 'twitter.com', 't.me', 'telegram.org',
+      'github.com', 'youtube.com', 'youtu.be', 'coindesk.com', 'cointelegraph.com',
+      'techcrunch.com', 'bloomberg.com', 'reuters.com', 'bbc.com', 'bbc.co.uk',
+      'theverge.com', 'wired.com', 'producthunt.com', 'binance.com', 'coinbase.com',
+      'etherscan.io', 'dexscreener.com', 'defillama.com', 'coingecko.com', 'coinmarketcap.com'
+    ];
+    function isVerifiedAlphaDomain(hostname) {
+      const host = String(hostname || '').toLowerCase().replace(/^www\./, '');
+      return ALPHA_VERIFIED_DOMAINS.some(d => host === d || host.endsWith(`.${d}`));
+    }
+    // Escape first, then linkify http(s) URLs only. Anything else (javascript:,
+    // data:, bare domains) stays plain text. Verified-source badge is only for
+    // the allowlist above — it means "known source domain", not endorsement.
+    function linkifyAlpha(text) {
+      return esc(text).replace(/https?:\/\/[^\s<]+/g, (match) => {
+        let url = match;
+        let trail = '';
+        while (/[.,!?;:'")\]]$/.test(url)) { trail = url.slice(-1) + trail; url = url.slice(0, -1); }
+        let parsed;
+        try { parsed = new URL(url.replace(/&amp;/g, '&')); } catch { return match; }
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return match;
+        const badge = isVerifiedAlphaDomain(parsed.hostname)
+          ? '<span class="alpha-link-badge" title="Link to a known source domain">✓ Verified source</span>' : '';
+        return `<a href="${esc(parsed.href)}" target="_blank" rel="noopener noreferrer nofollow ugc">${esc(url)}</a>${badge}${trail}`;
+      });
+    }
+    function alphaFeedUrl() {
+      const params = new URLSearchParams();
+      if (state.alphaSector && state.alphaSector !== 'ALL') params.set('sector', state.alphaSector);
+      if (state.alphaSort === 'trending') params.set('sort', 'trending');
+      const q = params.toString();
+      return q ? `/api/alpha?${q}` : '/api/alpha';
+    }
+    async function refreshAlpha() {
+      try {
+        const data = await api(alphaFeedUrl());
+        state.alpha = data.posts || [];
+      } catch (e) {
+        showToast(e.message);
+      }
+      renderAlpha();
+    }
+    function setAlphaSector(sector) {
+      state.alphaSector = sector;
+      document.querySelectorAll('#alphaSectorFilters .filter-pill').forEach(b =>
+        b.classList.toggle('active', b.dataset.alphaSector === sector));
+      refreshAlpha();
+    }
+    function setAlphaSort(sort) {
+      state.alphaSort = sort === 'trending' ? 'trending' : 'latest';
+      refreshAlpha();
+    }
+    function alphaImageHTML(a) {
+      const safe = typeof a.image_url === 'string' && a.image_url.startsWith('data:image/') ? a.image_url : '';
+      return safe ? `<img class="alpha-image" src="${esc(safe)}" alt="Image attached to Alpha post by ${esc(a.author_name || 'community member')}" loading="lazy" />` : '';
+    }
     function renderAlphaComposer() {
       const el = document.getElementById('alphaComposer');
       if (!el) return;
       if (!state.user) {
         el.innerHTML = `
           <h3 style="margin-bottom:6px;">Drop your alpha</h3>
-          <p class="muted small" style="margin-bottom:16px;">Sign in to publish Alpha, earn +50 XP per post, and signal the best calls.</p>
+          <p class="muted small" style="margin-bottom:16px;">Sign in to publish Alpha, earn +5 XP per post, and signal the best calls.</p>
           <button class="btn btn-primary" style="width:100%;" onclick="openSettings()">Sign In / Create Account →</button>`;
         return;
       }
       const existing = document.getElementById('alphaInput')?.value || '';
+      const sector = document.getElementById('alphaSector')?.value || 'Gaming';
       el.innerHTML = `
         <h3 style="margin-bottom:6px;">Drop your alpha</h3>
-        <p class="muted small" style="margin-bottom:16px;">Early, specific and useful wins. Posting as <strong>${esc(state.user.display_name || state.user.handle)}</strong> (${esc(state.user.handle)}).</p>
+        <p class="muted small" style="margin-bottom:16px;">Early, specific and useful wins. Posting as <strong>${esc(state.user.display_name || state.user.handle)}</strong> (${esc(state.user.handle)}). Links to known sources get a verified-source badge.</p>
         <div class="field"><label for="alphaSector">Sector</label>
-          <select id="alphaSector"><option>Gaming</option><option>AI</option><option>Web3</option><option>Fintech</option></select></div>
+          <select id="alphaSector">${['Gaming', 'AI', 'Web3', 'Fintech'].map(x => `<option${x === sector ? ' selected' : ''}>${x}</option>`).join('')}</select></div>
         <div class="field"><label for="alphaHandle">Your Handle</label><input id="alphaHandle" value="${esc(state.user.handle)}" readonly autocomplete="off" /></div>
         <div class="field"><label for="alphaInput">Drop High-Signal Alpha</label>
-          <textarea id="alphaInput" rows="4" placeholder="Share an early opportunity, beta test, or creator insight...">${esc(existing)}</textarea></div>
+          <textarea id="alphaInput" rows="4" maxlength="1000" placeholder="Share an early opportunity, beta test, or creator insight... Add a source link (https://...) if you have one.">${esc(existing)}</textarea></div>
+        <div class="field alpha-image-upload"><label for="alphaImageFile">Image (optional, compressed to 300KB max)</label>
+          <input id="alphaImageFile" type="file" accept="image/*" onchange="onAlphaImageChange(event)" />
+          <div id="alphaImagePreview">${state.alphaImage ? alphaImagePreviewHTML() : ''}</div>
+        </div>
         ${honeypotHTML('alphaWebsite')}
         ${turnstileSlotHTML('alpha-post')}
-        <button class="btn btn-primary" style="width:100%;" onclick="publishAlpha()">Publish Alpha (+50 XP)</button>`;
+        <button class="btn btn-primary" style="width:100%;" onclick="publishAlpha()">Publish Alpha (+5 XP)</button>`;
       renderTurnstileWidgets(el);
     }
-    function alphaCardHTML(a) {
+    function alphaImagePreviewHTML() {
+      return `<div class="alpha-image-preview"><img src="${esc(state.alphaImage)}" alt="Alpha image preview" />
+        <button type="button" class="btn btn-secondary btn-sm" style="margin-top:8px;" onclick="clearAlphaImage()">Remove image</button></div>`;
+    }
+    async function onAlphaImageChange(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      try {
+        let quality = 0.8;
+        let dataUrl = await compressImageFile(file, 1200, quality);
+        while (dataUrl.length > 300 * 1024 * 1.37 && quality > 0.35) {
+          quality -= 0.12;
+          dataUrl = await compressImageFile(file, 1000, quality);
+        }
+        if (dataUrl.length > 300 * 1024 * 1.37) throw new Error('That image is still too large after compression — try a smaller one.');
+        state.alphaImage = dataUrl;
+        const preview = document.getElementById('alphaImagePreview');
+        if (preview) preview.innerHTML = alphaImagePreviewHTML();
+      } catch (e) {
+        showToast(e.message);
+        event.target.value = '';
+      }
+    }
+    function clearAlphaImage() {
+      state.alphaImage = null;
+      const preview = document.getElementById('alphaImagePreview');
+      if (preview) preview.innerHTML = '';
+      const input = document.getElementById('alphaImageFile');
+      if (input) input.value = '';
+    }
+    function alphaReplyHTML(r) {
+      return `
+        <div class="alpha-reply">
+          ${avatarHTML(r.author_avatar_url, r.author_name, 'alpha-avatar', 'alpha-avatar-fallback')}
+          <div class="alpha-reply-body">
+            <div class="alpha-reply-meta"><strong>${esc(r.author_name)}</strong> ${esc(r.author_handle)}</div>
+            <p class="alpha-reply-content">${linkifyAlpha(r.content)}</p>
+          </div>
+        </div>`;
+    }
+    function alphaRepliesHTML(a) {
+      if (!state.alphaOpenReplies[a.id]) return '';
+      const replies = Array.isArray(a.replies) ? a.replies : [];
+      const draft = state.alphaReplyDrafts[a.id] || '';
+      const form = state.user ? `
+        <div class="alpha-reply-form" id="alphaReplyForm-${esc(a.id)}">
+          <label class="small muted" for="alphaReplyInput-${esc(a.id)}" style="display:block;font-weight:800;margin-bottom:6px;">Reply as ${esc(state.user.handle)}</label>
+          <textarea id="alphaReplyInput-${esc(a.id)}" rows="2" maxlength="500" placeholder="Add signal, not noise..." oninput="state.alphaReplyDrafts[${jsArg(a.id)}]=this.value">${esc(draft)}</textarea>
+          ${honeypotHTML(`alphaReplyWebsite-${a.id}`)}
+          ${turnstileSlotHTML('alpha-reply')}
+          <button class="btn btn-primary btn-sm" onclick="publishAlphaReply(${jsArg(a.id)})">Post Reply</button>
+        </div>` : `
+        <p class="muted small">Sign in to reply. <button class="text-link" onclick="openSettings()">Sign In / Create Account →</button></p>`;
+      return `<div class="alpha-replies">
+        ${replies.length ? replies.map(alphaReplyHTML).join('') : '<p class="muted small">No replies yet — start the thread.</p>'}
+        ${form}
+      </div>`;
+    }
+    function alphaCardHTML(a, compact = false) {
+      const replyCount = Number(a.reply_count ?? (Array.isArray(a.replies) ? a.replies.length : 0));
+      const open = Boolean(state.alphaOpenReplies[a.id]);
       return `
         <article class="alpha-card">
           <div class="alpha-head">
@@ -2337,21 +2505,43 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
             </div>
             <span class="status-chip status-LIVE">${esc(a.sector)}</span>
           </div>
-          <p class="alpha-content">${esc(a.content)}</p>
-          <button class="upvote-btn${a.upvoted_by_me ? ' upvoted' : ''}" onclick="upvoteAlpha(${jsArg(a.id)})" aria-label="Upvote this alpha post" aria-pressed="${a.upvoted_by_me ? 'true' : 'false'}">${a.upvoted_by_me ? '✓' : '▲'} ${Number(a.upvotes || 0).toLocaleString()} Signal</button>
+          <p class="alpha-content">${linkifyAlpha(a.content)}</p>
+          ${alphaImageHTML(a)}
+          <div class="alpha-actions">
+            <button class="upvote-btn${a.upvoted_by_me ? ' upvoted' : ''}" onclick="upvoteAlpha(${jsArg(a.id)})" aria-label="Upvote this alpha post" aria-pressed="${a.upvoted_by_me ? 'true' : 'false'}">${a.upvoted_by_me ? '✓' : '▲'} ${Number(a.upvotes || 0).toLocaleString()} Signal</button>
+            ${compact
+              ? `<button class="alpha-reply-btn" onclick="switchView('alpha')">💬 ${replyCount.toLocaleString()} ${replyCount === 1 ? 'Reply' : 'Replies'}</button>`
+              : `<button class="alpha-reply-btn" onclick="toggleAlphaReplies(${jsArg(a.id)})" aria-expanded="${open ? 'true' : 'false'}">💬 ${replyCount.toLocaleString()} ${replyCount === 1 ? 'Reply' : 'Replies'}</button>`}
+          </div>
+          ${compact ? '' : alphaRepliesHTML(a)}
         </article>
       `;
+    }
+    function toggleAlphaReplies(id) {
+      state.alphaOpenReplies[id] = !state.alphaOpenReplies[id];
+      renderAlpha();
+      if (state.alphaOpenReplies[id]) {
+        window.setTimeout(() => document.getElementById(`alphaReplyInput-${id}`)?.focus(), 60);
+      }
     }
     function renderAlpha() {
       const list = document.getElementById('alphaList');
       const homeList = document.getElementById('homeAlphaList');
+      if (!list) return;
+      // Preserve in-progress reply drafts across re-renders.
+      document.querySelectorAll('[id^="alphaReplyInput-"]').forEach(el => {
+        state.alphaReplyDrafts[el.id.replace('alphaReplyInput-', '')] = el.value;
+      });
       if (!state.alpha.length) {
-        list.innerHTML = emptyHTML('No alpha yet', 'Be the first to drop a high-signal call for the community.');
-        if (homeList) homeList.innerHTML = emptyHTML('No alpha yet', 'Community calls will land here — be the first to drop one.');
+        const filtered = state.alphaSector !== 'ALL';
+        list.innerHTML = emptyHTML(filtered ? `No ${state.alphaSector} alpha yet` : 'No alpha yet',
+          filtered ? 'Try another sector, or be the first to drop a call here.' : 'Be the first to drop a high-signal call for the community.');
+        if (homeList && !filtered) homeList.innerHTML = emptyHTML('No alpha yet', 'Community calls will land here — be the first to drop one.');
         return;
       }
-      list.innerHTML = state.alpha.map(alphaCardHTML).join('');
-      if (homeList) homeList.innerHTML = state.alpha.slice(0, 3).map(alphaCardHTML).join('');
+      list.innerHTML = state.alpha.map(a => alphaCardHTML(a)).join('');
+      if (homeList) homeList.innerHTML = state.alpha.slice(0, 3).map(a => alphaCardHTML(a, true)).join('');
+      renderTurnstileWidgets(list);
     }
 
     async function publishAlpha() {
@@ -2363,13 +2553,15 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       const content = document.getElementById('alphaInput').value.trim();
       const sector = document.getElementById('alphaSector').value;
       if (content.length < 8) return showToast('Write at least 8 characters of Alpha.');
+      if (content.length > 1000) return showToast('Alpha post must be 1,000 characters or fewer.');
       try {
         await api('/api/alpha', {
           method: 'POST',
-          body: JSON.stringify({ sector, content, ...spamFields('alpha-post', 'alphaWebsite') })
+          body: JSON.stringify({ sector, content, image_url: state.alphaImage || undefined, ...spamFields('alpha-post', 'alphaWebsite') })
         });
         document.getElementById('alphaInput').value = '';
-        showToast('Alpha published (+50 XP)!');
+        clearAlphaImage();
+        showToast('Alpha published (+5 XP)!');
         const returningToQuest = Boolean(state.alphaReturnQuestId);
         await bootstrap();
         if (returningToQuest) {
@@ -2378,6 +2570,32 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         }
       } catch (e) {
         resetTurnstile('alpha-post');
+        showToast(e.message);
+      }
+    }
+
+    async function publishAlphaReply(postId) {
+      if (!state.user) {
+        showToast('Sign in first to reply.');
+        openSettings();
+        return;
+      }
+      const input = document.getElementById(`alphaReplyInput-${postId}`);
+      const form = document.getElementById(`alphaReplyForm-${postId}`);
+      const content = (input?.value || '').trim();
+      if (content.length < 2) return showToast('Write at least 2 characters.');
+      if (content.length > 500) return showToast('Reply must be 500 characters or fewer.');
+      try {
+        await api(`/api/alpha/${encodeURIComponent(postId)}/replies`, {
+          method: 'POST',
+          body: JSON.stringify({ content, ...spamFields('alpha-reply', `alphaReplyWebsite-${postId}`, form || document) })
+        });
+        delete state.alphaReplyDrafts[postId];
+        state.alphaOpenReplies[postId] = true;
+        showToast('Reply posted.');
+        await refreshAlpha();
+      } catch (e) {
+        resetTurnstile('alpha-reply');
         showToast(e.message);
       }
     }
@@ -3198,28 +3416,70 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       }
     }
 
-    function renderAdminAlpha(posts) {
+    function renderAdminAlpha(posts, replies) {
       const el = document.getElementById('adminAlphaList');
       if (!el) return;
       const list = Array.isArray(posts) ? posts : state.alpha;
+      const replyList = Array.isArray(replies) ? replies : [];
+      const repliesByPost = {};
+      replyList.forEach(r => { (repliesByPost[r.alpha_post_id] ||= []).push(r); });
       el.innerHTML = list.length ? list.map(a => `
         <div class="admin-item">
           <div class="admin-item-main">
             <strong>${esc(a.author_name || 'AMP Member')}</strong>
             <span class="muted">${esc(a.author_handle || '')}</span>
             <span class="status-chip status-LIVE">${esc(a.sector || '')}</span>
-            <div class="admin-item-meta">${esc(a.content || '')}</div>
-            <div class="admin-item-meta">▲ ${Number(a.upvotes || 0).toLocaleString()} Signal${a.created_at ? ` · ${esc(new Date(a.created_at).toLocaleString())}` : ''}</div>
+            ${a.hidden ? '<span class="status-chip alpha-hidden-badge">Hidden</span>' : ''}
+            <div class="admin-item-meta">${linkifyAlpha(a.content || '')}</div>
+            ${a.image_url && String(a.image_url).startsWith('data:image/') ? `<img class="qa-thumb" src="${esc(a.image_url)}" alt="Alpha post image" />` : ''}
+            <div class="admin-item-meta">▲ ${Number(a.upvotes || 0).toLocaleString()} Signal · 💬 ${(repliesByPost[a.id] || []).length} replies${a.created_at ? ` · ${esc(new Date(a.created_at).toLocaleString())}` : ''}</div>
+            ${(repliesByPost[a.id] || []).map(r => `
+              <div class="admin-item-meta" style="margin-top:8px;padding-left:12px;border-left:3px solid rgba(139,124,255,.5);">
+                <strong style="color:#fff;">${esc(r.author_name || '')}</strong> ${esc(r.author_handle || '')}
+                ${r.hidden ? '<span class="status-chip alpha-hidden-badge">Hidden</span>' : ''}
+                <div>${linkifyAlpha(r.content || '')}</div>
+                <div class="admin-actions" style="justify-content:flex-start;margin-top:6px;">
+                  <button class="btn btn-secondary btn-sm" onclick="toggleAlphaReplyHidden(${jsArg(r.id)}, ${r.hidden ? 'false' : 'true'})">${r.hidden ? 'Unhide Reply' : 'Hide Reply'}</button>
+                  <button class="btn btn-coral btn-sm" onclick="deleteAlphaReply(${jsArg(r.id)})">Delete Reply</button>
+                </div>
+              </div>`).join('')}
           </div>
           <div class="admin-actions">
+            <button class="btn btn-secondary btn-sm" onclick="toggleAlphaHidden(${jsArg(a.id)}, ${a.hidden ? 'false' : 'true'})">${a.hidden ? 'Unhide' : 'Hide'}</button>
             <button class="btn btn-coral btn-sm" onclick="deleteAlphaPost(${jsArg(a.id)})">Delete</button>
           </div>
         </div>`).join('')
         : emptyHTML('No alpha posts', 'Community posts will appear here for moderation.');
     }
 
+    async function toggleAlphaHidden(id, hidden) {
+      try {
+        await api(`/api/admin/alpha/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ hidden }) });
+        showToast(hidden ? 'Alpha post hidden from the feed.' : 'Alpha post unhidden.');
+        await bootstrap();
+        loadAdminOverview();
+      } catch (e) { showToast(e.message); }
+    }
+    async function toggleAlphaReplyHidden(id, hidden) {
+      try {
+        await api(`/api/admin/alpha-replies/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ hidden }) });
+        showToast(hidden ? 'Reply hidden.' : 'Reply unhidden.');
+        await bootstrap();
+        loadAdminOverview();
+      } catch (e) { showToast(e.message); }
+    }
+    async function deleteAlphaReply(id) {
+      if (!window.confirm('Delete this reply permanently? This cannot be undone.')) return;
+      try {
+        await api(`/api/admin/alpha-replies/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        showToast('Reply deleted.');
+        await bootstrap();
+        loadAdminOverview();
+      } catch (e) { showToast(e.message); }
+    }
+
     async function deleteAlphaPost(id) {
-      if (!window.confirm('Delete this Alpha post permanently? This cannot be undone.')) return;
+      if (!window.confirm('Delete this Alpha post permanently? Its replies go too. This cannot be undone.')) return;
       try {
         await api(`/api/admin/alpha/${encodeURIComponent(id)}`, { method: 'DELETE' });
         showToast('Alpha post deleted.');
@@ -3290,7 +3550,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         </div>`;
       }).join('') : emptyHTML('QA queue is clear', 'No submissions yet — new proof will land here for review.');
 
-      renderAdminAlpha(data.alpha || state.alpha);
+      renderAdminAlpha(data.alpha || state.alpha, data.alpha_replies || []);
 
       const briefs = data.briefs || [];
       document.getElementById('adminBriefList').innerHTML = briefs.length ? briefs.map(b => `

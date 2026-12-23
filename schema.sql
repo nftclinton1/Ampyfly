@@ -274,3 +274,26 @@ WHERE q.id = s.quest_id
   AND s.payout_note IS NULL
   AND s.created_at < TIMESTAMPTZ '2026-12-18 23:00:00+00';
 CREATE INDEX IF NOT EXISTS submissions_payout_idx ON submissions(quest_id, payout_status);
+
+-- v1.2 Alpha Social (additive only; preview shares the live DB, so nothing
+-- here renames/drops/retypes existing data and the v1.1 production code
+-- keeps working against this schema).
+-- Alpha post images are stored as size-capped data URLs (same precedent as
+-- screenshot proof / avatars); hidden is the moderation soft-hide flag.
+ALTER TABLE alpha_posts ADD COLUMN IF NOT EXISTS image_url TEXT;
+ALTER TABLE alpha_posts ADD COLUMN IF NOT EXISTS hidden BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE alpha_posts ADD COLUMN IF NOT EXISTS author_user_id UUID REFERENCES users(id) ON DELETE SET NULL;
+
+-- Replies to Alpha posts. Deleting a post cascades to its replies.
+CREATE TABLE IF NOT EXISTS alpha_replies (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  alpha_post_id UUID NOT NULL REFERENCES alpha_posts(id) ON DELETE CASCADE,
+  author_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+  author_name TEXT NOT NULL,
+  author_handle TEXT NOT NULL,
+  content TEXT NOT NULL,
+  hidden BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS alpha_replies_post_idx ON alpha_replies(alpha_post_id, created_at);
+CREATE INDEX IF NOT EXISTS alpha_posts_sector_created_idx ON alpha_posts(sector, created_at DESC);

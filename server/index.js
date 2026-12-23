@@ -363,6 +363,19 @@ function parseDataImage(value, maxBytes) {
   if (bytes > maxBytes) return { ok: false, value: null };
   return { ok: true, value: `data:image/${m[1]};base64,${b64}` };
 }
+// ---------- v1.2 Alpha Social helpers ----------
+const ALPHA_SECTORS = ['Gaming', 'AI', 'Web3', 'Fintech'];
+const ALPHA_IMAGE_MAX_BYTES = 300 * 1024;
+const ALPHA_CONTENT_MAX = 1000;
+const ALPHA_REPLY_MAX = 500;
+function cleanAlphaSector(value) {
+  const raw = String(value || '').trim().toLowerCase();
+  return ALPHA_SECTORS.find(x => x.toLowerCase() === raw) || null;
+}
+function alphaTrendingScore(post, replyCount = 0, now = Date.now()) {
+  const ageHours = Math.max(0, (now - new Date(post.created_at || now).getTime()) / 3600000);
+  return (Number(post.upvotes || 0) + Number(replyCount || 0) * 2) / Math.pow(ageHours + 2, 1.2);
+}
 function questVersionOf(quest) {
   const v = Number(quest?.tasks_version || 1);
   return Number.isInteger(v) && v > 0 ? v : 1;
@@ -378,7 +391,7 @@ const DATA_FILE = path.join(DATA_DIR, 'db.json');
 function loadLocalDb() {
   if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
   if (!fs.existsSync(DATA_FILE)) {
-    const initial = { users: [], quests: SEED_QUESTS, submissions: [], alpha_posts: SEED_ALPHA, alpha_upvotes: [], password_reset_tokens: [], telegram_link_tokens: [], telegram_verifications: [], brand_briefs: [] };
+    const initial = { users: [], quests: SEED_QUESTS, submissions: [], alpha_posts: SEED_ALPHA, alpha_upvotes: [], alpha_replies: [], password_reset_tokens: [], telegram_link_tokens: [], telegram_verifications: [], brand_briefs: [] };
     fs.writeFileSync(DATA_FILE, JSON.stringify(initial, null, 2));
     return initial;
   }
@@ -461,6 +474,15 @@ function loadLocalDb() {
   if (!Array.isArray(db.telegram_link_tokens)) { db.telegram_link_tokens = []; changed = true; }
   if (!Array.isArray(db.telegram_verifications)) { db.telegram_verifications = []; changed = true; }
   if (!Array.isArray(db.alpha_upvotes)) { db.alpha_upvotes = []; changed = true; }
+  if (!Array.isArray(db.alpha_replies)) { db.alpha_replies = []; changed = true; }
+  for (const a of db.alpha_posts || []) {
+    if (a.image_url === undefined) { a.image_url = null; changed = true; }
+    if (a.hidden === undefined) { a.hidden = false; changed = true; }
+    if (a.author_user_id === undefined) { a.author_user_id = null; changed = true; }
+  }
+  for (const r of db.alpha_replies || []) {
+    if (r.hidden === undefined) { r.hidden = false; changed = true; }
+  }
   if (!Array.isArray(db.password_reset_tokens)) { db.password_reset_tokens = []; changed = true; }
   if (changed) fs.writeFileSync(DATA_FILE, JSON.stringify(db, null, 2));
   return db;
@@ -567,6 +589,10 @@ const submissionLimiter = rateLimit({
 const alphaLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, limit: 20, standardHeaders: 'draft-8', legacyHeaders: false,
   message: { error: 'Too many Alpha posts. Please wait before posting again.' }
+});
+const alphaReplyLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, limit: 30, standardHeaders: 'draft-8', legacyHeaders: false,
+  message: { error: 'Too many replies. Please wait before replying again.' }
 });
 const briefLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, limit: 10, standardHeaders: 'draft-8', legacyHeaders: false,
@@ -1785,15 +1811,16 @@ app.post('/api/submissions', submissionLimiter, async (req, res) => {
 
 app.get('/api/admin/overview', requireAdmin, async (req, res) => {
   if (usePg) {
-    const [subs, briefs, alpha] = await Promise.all([
+    const [subs, briefs, alpha, alphaReplies] = await Promise.all([
       pool.query('SELECT * FROM submissions ORDER BY created_at DESC LIMIT 100'),
       pool.query('SELECT * FROM brand_briefs ORDER BY created_at DESC LIMIT 100'),
-      pool.query('SELECT * FROM alpha_posts ORDER BY created_at DESC LIMIT 100')
+      pool.query('SELECT * FROM alpha_posts ORDER BY created_at DESC LIMIT 100'),
+      pool.query('SELECT * FROM alpha_replies ORDER BY created_at DESC LIMIT 200')
     ]);
-    return res.json({ submissions: subs.rows, briefs: briefs.rows, alpha: alpha.rows });
+    return res.json({ submissions: subs.rows, briefs: briefs.rows, alpha: alpha.rows, alpha_replies: alphaReplies.rows });
   }
   const db = loadLocalDb();
-  res.json({ submissions: db.submissions, briefs: db.brand_briefs, alpha: db.alpha_posts });
+  res.json({ submissions: db.submissions, briefs: db.brand_briefs, alpha: db.alpha_posts, alpha_replies: db.alpha_replies || [] });
 });
 
 // ---------- Admin User Data & Exports (never exposes password_hash) ----------
@@ -2068,6 +2095,60 @@ app.delete('/api/admin/alpha/:id', requireAdmin, async (req, res) => {
   db.alpha_posts = db.alpha_posts.filter(a => String(a.id) !== String(req.params.id));
   if (db.alpha_posts.length === before) return res.status(404).json({ error: 'Alpha post not found.' });
   db.alpha_upvotes = (db.alpha_upvotes || []).filter(u => String(u.alpha_post_id) !== String(req.params.id));
+  db.alpha_replies = (db.alpha_replies || []).filter(r => String(r.alpha_post_id) !== String(req.params.id));
+  saveLocalDb(db);
+  res.json({ ok: true });
+});
+
+// v1.2 moderation: soft-hide/unhide posts and replies (reversible, unlike delete).
+app.patch('/api/admin/alpha/:id', requireAdmin, async (req, res) => {
+  noStore(res);
+  const hidden = Boolean(req.body?.hidden);
+  if (usePg) {
+    const { rows } = await pool.query(
+      'UPDATE alpha_posts SET hidden = $2 WHERE id = $1 RETURNING id, hidden', [req.params.id, hidden]
+    ).catch(() => ({ rows: [] }));
+    if (!rows[0]) return res.status(404).json({ error: 'Alpha post not found.' });
+    return res.json({ ok: true, hidden: rows[0].hidden });
+  }
+  const db = loadLocalDb();
+  const post = db.alpha_posts.find(a => String(a.id) === String(req.params.id));
+  if (!post) return res.status(404).json({ error: 'Alpha post not found.' });
+  post.hidden = hidden;
+  saveLocalDb(db);
+  res.json({ ok: true, hidden });
+});
+
+app.patch('/api/admin/alpha-replies/:id', requireAdmin, async (req, res) => {
+  noStore(res);
+  const hidden = Boolean(req.body?.hidden);
+  if (usePg) {
+    const { rows } = await pool.query(
+      'UPDATE alpha_replies SET hidden = $2 WHERE id = $1 RETURNING id, hidden', [req.params.id, hidden]
+    ).catch(() => ({ rows: [] }));
+    if (!rows[0]) return res.status(404).json({ error: 'Reply not found.' });
+    return res.json({ ok: true, hidden: rows[0].hidden });
+  }
+  const db = loadLocalDb();
+  const reply = (db.alpha_replies || []).find(r => String(r.id) === String(req.params.id));
+  if (!reply) return res.status(404).json({ error: 'Reply not found.' });
+  reply.hidden = hidden;
+  saveLocalDb(db);
+  res.json({ ok: true, hidden });
+});
+
+app.delete('/api/admin/alpha-replies/:id', requireAdmin, async (req, res) => {
+  noStore(res);
+  if (usePg) {
+    const { rows } = await pool.query('DELETE FROM alpha_replies WHERE id = $1 RETURNING id', [req.params.id])
+      .catch(() => ({ rows: [] }));
+    if (!rows[0]) return res.status(404).json({ error: 'Reply not found.' });
+    return res.json({ ok: true });
+  }
+  const db = loadLocalDb();
+  const before = (db.alpha_replies || []).length;
+  db.alpha_replies = (db.alpha_replies || []).filter(r => String(r.id) !== String(req.params.id));
+  if (db.alpha_replies.length === before) return res.status(404).json({ error: 'Reply not found.' });
   saveLocalDb(db);
   res.json({ ok: true });
 });
@@ -2362,20 +2443,67 @@ app.post('/api/admin/payouts/mark-paid-bulk', requireAdmin, async (req, res) => 
   res.json({ ok: true, updated });
 });
 
-// ---------- Alpha Feed Routes ----------
+// ---------- Alpha Feed Routes (v1.2 Alpha Social) ----------
+// Attach visible replies (oldest first, capped) + reply_count to each post.
+function attachAlphaReplies(posts, replies, avatarByHandle = new Map()) {
+  const byPost = new Map();
+  for (const r of replies || []) {
+    if (r.hidden) continue;
+    const key = String(r.alpha_post_id);
+    if (!byPost.has(key)) byPost.set(key, []);
+    byPost.get(key).push({
+      ...r,
+      author_avatar_url: r.author_avatar_url
+        ?? avatarByHandle.get(String(r.author_handle || '').toLowerCase()) ?? null
+    });
+  }
+  return posts.map(post => {
+    const list = (byPost.get(String(post.id)) || [])
+      .sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+    return { ...post, reply_count: list.length, replies: list.slice(-50) };
+  });
+}
+
 app.get('/api/alpha', async (req, res) => {
   const session = getOptionalUser(req);
+  const sector = cleanAlphaSector(req.query.sector);
+  const sort = String(req.query.sort || 'latest').toLowerCase() === 'trending' ? 'trending' : 'latest';
   if (usePg) {
+    // Trending = (upvotes + 2*replies) decayed by age, so fresh signal can
+    // outrank old posts. Reply counts come from a lateral aggregate.
+    const order = sort === 'trending'
+      ? `ORDER BY (COALESCE(p.upvotes,0) + 2 * rc.reply_count)
+           / POWER(GREATEST(EXTRACT(EPOCH FROM (NOW() - p.created_at)) / 3600.0, 0) + 2, 1.2) DESC,
+           p.created_at DESC`
+      : 'ORDER BY p.created_at DESC';
     const { rows } = await pool.query(
-      `SELECT p.*, u.avatar_url AS author_avatar_url,
+      `SELECT p.*, u.avatar_url AS author_avatar_url, rc.reply_count,
               CASE WHEN $1::uuid IS NULL THEN FALSE
                    ELSE EXISTS (SELECT 1 FROM alpha_upvotes u WHERE u.alpha_post_id = p.id AND u.user_id = $1)
               END AS upvoted_by_me
-       FROM alpha_posts p LEFT JOIN users u ON lower(u.handle) = lower(p.author_handle)
-       ORDER BY p.created_at DESC LIMIT 50`,
-      [session?.id || null]
+       FROM alpha_posts p
+       LEFT JOIN users u ON lower(u.handle) = lower(p.author_handle)
+       LEFT JOIN LATERAL (
+         SELECT COUNT(*)::int AS reply_count FROM alpha_replies r
+         WHERE r.alpha_post_id = p.id AND r.hidden = FALSE
+       ) rc ON TRUE
+       WHERE p.hidden = FALSE AND ($2::text IS NULL OR p.sector = $2)
+       ${order} LIMIT 50`,
+      [session?.id || null, sector]
     );
-    return res.json({ posts: rows });
+    let replies = [];
+    if (rows.length) {
+      const rr = await pool.query(
+        `SELECT r.*, u.avatar_url AS author_avatar_url
+         FROM alpha_replies r
+         LEFT JOIN users u ON lower(u.handle) = lower(r.author_handle)
+         WHERE r.hidden = FALSE AND r.alpha_post_id = ANY($1::uuid[])
+         ORDER BY r.created_at ASC LIMIT 1000`,
+        [rows.map(r => r.id)]
+      );
+      replies = rr.rows;
+    }
+    return res.json({ posts: attachAlphaReplies(rows, replies), sector: sector || 'ALL', sort });
   }
   const db = loadLocalDb();
   const mine = new Set(
@@ -2384,44 +2512,72 @@ app.get('/api/alpha', async (req, res) => {
       .map(u => String(u.alpha_post_id))
   );
   const avatarByHandle = new Map((db.users || []).map(u => [String(u.handle || '').toLowerCase(), u.avatar_url || null]));
-  res.json({ posts: db.alpha_posts.map(a => ({
-    ...a,
-    author_avatar_url: avatarByHandle.get(String(a.author_handle || '').toLowerCase()) || null,
-    upvoted_by_me: mine.has(String(a.id))
-  })) });
+  let posts = (db.alpha_posts || [])
+    .filter(a => !a.hidden && (!sector || a.sector === sector))
+    .map(a => ({
+      ...a,
+      author_avatar_url: avatarByHandle.get(String(a.author_handle || '').toLowerCase()) || null,
+      upvoted_by_me: mine.has(String(a.id))
+    }));
+  posts = attachAlphaReplies(posts, db.alpha_replies || [], avatarByHandle);
+  if (sort === 'trending') {
+    posts.sort((a, b) => alphaTrendingScore(b, b.reply_count) - alphaTrendingScore(a, a.reply_count)
+      || new Date(b.created_at) - new Date(a.created_at));
+  } else {
+    posts.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+  }
+  res.json({ posts: posts.slice(0, 50), sector: sector || 'ALL', sort });
 });
+
+async function alphaAuthorName(session) {
+  if (usePg) {
+    const { rows } = await pool.query('SELECT display_name FROM users WHERE id = $1', [session.id]);
+    if (rows[0]?.display_name) return rows[0].display_name;
+  } else {
+    const u = loadLocalDb().users.find(x => x.id === session.id);
+    if (u?.display_name) return u.display_name;
+  }
+  return session.handle;
+}
 
 app.post('/api/alpha', alphaLimiter, async (req, res) => {
   const session = requireUser(req, res);
   if (!session) return;
   if (!(await guardSpam(req, res, 'alpha-post'))) return;
-  const { sector, content } = req.body;
-  if (!content || String(content).trim().length < 8) {
+  const content = String(req.body?.content || '').trim();
+  if (content.length < 8) {
     return res.status(400).json({ error: 'Alpha post must be at least 8 characters.' });
   }
-  let displayName = session.handle;
-  if (usePg) {
-    const { rows } = await pool.query('SELECT display_name FROM users WHERE id = $1', [session.id]);
-    if (rows[0]?.display_name) displayName = rows[0].display_name;
-  } else {
-    const u = loadLocalDb().users.find(x => x.id === session.id);
-    if (u?.display_name) displayName = u.display_name;
+  if (content.length > ALPHA_CONTENT_MAX) {
+    return res.status(400).json({ error: `Alpha post must be ${ALPHA_CONTENT_MAX} characters or fewer.` });
   }
+  const sector = cleanAlphaSector(req.body?.sector) || 'Gaming';
+  const image = parseDataImage(req.body?.image_url, ALPHA_IMAGE_MAX_BYTES);
+  if (!image.ok) {
+    return res.status(400).json({ error: 'Alpha image must be a JPEG, PNG or WebP image of 300KB or smaller.' });
+  }
+  const displayName = await alphaAuthorName(session);
   const post = {
     id: crypto.randomUUID(),
+    author_user_id: session.id,
     author_name: displayName,
     author_handle: session.handle,
-    sector: String(sector || 'Gaming'),
-    content: String(content).trim(),
+    sector,
+    content,
+    image_url: image.value,
+    hidden: false,
     upvotes: 1,
     upvoted_by_me: false,
+    reply_count: 0,
+    replies: [],
     created_at: new Date().toISOString()
   };
 
   if (usePg) {
     await pool.query(
-      `INSERT INTO alpha_posts (id, author_name, author_handle, sector, content, upvotes) VALUES ($1,$2,$3,$4,$5,1)`,
-      [post.id, post.author_name, post.author_handle, post.sector, post.content]
+      `INSERT INTO alpha_posts (id, author_user_id, author_name, author_handle, sector, content, image_url, upvotes)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,1)`,
+      [post.id, post.author_user_id, post.author_name, post.author_handle, post.sector, post.content, post.image_url]
     );
     await pool.query('UPDATE users SET xp = xp + 50 WHERE id = $1', [session.id]);
   } else {
@@ -2434,11 +2590,61 @@ app.post('/api/alpha', alphaLimiter, async (req, res) => {
   res.status(201).json({ post });
 });
 
+// Replies: login required, same Turnstile/honeypot guard as posts, no XP
+// (replies must not become an XP farm). Links in reply text are linkified
+// client-side with the same safe rules as posts.
+app.post('/api/alpha/:id/replies', alphaReplyLimiter, async (req, res) => {
+  const session = requireUser(req, res);
+  if (!session) return;
+  if (!(await guardSpam(req, res, 'alpha-reply'))) return;
+  const content = String(req.body?.content || '').trim();
+  if (content.length < 2) {
+    return res.status(400).json({ error: 'Reply must be at least 2 characters.' });
+  }
+  if (content.length > ALPHA_REPLY_MAX) {
+    return res.status(400).json({ error: `Reply must be ${ALPHA_REPLY_MAX} characters or fewer.` });
+  }
+  const displayName = await alphaAuthorName(session);
+  const reply = {
+    id: crypto.randomUUID(),
+    alpha_post_id: req.params.id,
+    author_user_id: session.id,
+    author_name: displayName,
+    author_handle: session.handle,
+    content,
+    hidden: false,
+    created_at: new Date().toISOString()
+  };
+  if (usePg) {
+    const { rows } = await pool.query(
+      'SELECT id FROM alpha_posts WHERE id = $1 AND hidden = FALSE', [req.params.id]
+    ).catch(() => ({ rows: [] }));
+    if (!rows[0]) return res.status(404).json({ error: 'Alpha post not found.' });
+    await pool.query(
+      `INSERT INTO alpha_replies (id, alpha_post_id, author_user_id, author_name, author_handle, content)
+       VALUES ($1,$2,$3,$4,$5,$6)`,
+      [reply.id, reply.alpha_post_id, reply.author_user_id, reply.author_name, reply.author_handle, reply.content]
+    );
+  } else {
+    const db = loadLocalDb();
+    const post = (db.alpha_posts || []).find(a => String(a.id) === String(req.params.id) && !a.hidden);
+    if (!post) return res.status(404).json({ error: 'Alpha post not found.' });
+    if (!Array.isArray(db.alpha_replies)) db.alpha_replies = [];
+    db.alpha_replies.push(reply);
+    saveLocalDb(db);
+  }
+  res.status(201).json({ reply });
+});
+
 app.post('/api/alpha/:id/upvote', async (req, res) => {
   const session = requireUser(req, res);
   if (!session) return;
   const { id } = req.params;
   if (usePg) {
+    const visible = await pool.query(
+      'SELECT id FROM alpha_posts WHERE id = $1 AND hidden = FALSE', [id]
+    ).catch(() => ({ rows: [] }));
+    if (!visible.rows[0]) return res.status(404).json({ error: 'Alpha post not found.' });
     const inserted = await pool.query(
       `INSERT INTO alpha_upvotes (user_id, alpha_post_id) VALUES ($1, $2)
        ON CONFLICT (user_id, alpha_post_id) DO NOTHING RETURNING user_id`,
@@ -2456,7 +2662,7 @@ app.post('/api/alpha/:id/upvote', async (req, res) => {
     return res.json({ ok: true, upvoted: true, alreadyUpvoted: false, upvotes: rows[0]?.upvotes ?? null });
   }
   const db = loadLocalDb();
-  const post = db.alpha_posts.find(x => String(x.id) === String(id));
+  const post = db.alpha_posts.find(x => String(x.id) === String(id) && !x.hidden);
   if (!post) return res.status(404).json({ error: 'Alpha post not found.' });
   const already = (db.alpha_upvotes || []).some(
     u => String(u.user_id) === String(session.id) && String(u.alpha_post_id) === String(id)

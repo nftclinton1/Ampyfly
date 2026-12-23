@@ -725,7 +725,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
 <!-- VIEW 3: ALPHA -->
 <section id="view-alpha" class="view">
   <div class="section-head" style="margin-top:6px;">
-    <div><span class="eyebrow">Signal, not noise</span><h2 class="page-title">Community Alpha</h2><p>Share early market calls, gaming drops, and AI alpha with images, source links and replies. Earn +50 XP per post — quality beats volume.</p></div>
+    <div><span class="eyebrow">Signal, not noise</span><h2 class="page-title">Community Alpha</h2><p>Share early market calls, gaming drops, and AI alpha with images, source links and replies. Earn +5 XP per post — quality beats volume.</p></div>
     <span class="stamp verified-chip">Verified human</span>
   </div>
   <div id="alphaReturnBanner"></div>
@@ -2409,7 +2409,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       if (!state.user) {
         el.innerHTML = `
           <h3 style="margin-bottom:6px;">Drop your alpha</h3>
-          <p class="muted small" style="margin-bottom:16px;">Sign in to publish Alpha, earn +50 XP per post, and signal the best calls.</p>
+          <p class="muted small" style="margin-bottom:16px;">Sign in to publish Alpha, earn +5 XP per post, and signal the best calls.</p>
           <button class="btn btn-primary" style="width:100%;" onclick="openSettings()">Sign In / Create Account →</button>`;
         return;
       }
@@ -2429,7 +2429,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         </div>
         ${honeypotHTML('alphaWebsite')}
         ${turnstileSlotHTML('alpha-post')}
-        <button class="btn btn-primary" style="width:100%;" onclick="publishAlpha()">Publish Alpha (+50 XP)</button>`;
+        <button class="btn btn-primary" style="width:100%;" onclick="publishAlpha()">Publish Alpha (+5 XP)</button>`;
       renderTurnstileWidgets(el);
     }
     function alphaImagePreviewHTML() {
@@ -2561,7 +2561,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         });
         document.getElementById('alphaInput').value = '';
         clearAlphaImage();
-        showToast('Alpha published (+50 XP)!');
+        showToast('Alpha published (+5 XP)!');
         const returningToQuest = Boolean(state.alphaReturnQuestId);
         await bootstrap();
         if (returningToQuest) {

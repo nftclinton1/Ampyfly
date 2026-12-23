@@ -2579,12 +2579,12 @@ app.post('/api/alpha', alphaLimiter, async (req, res) => {
        VALUES ($1,$2,$3,$4,$5,$6,$7,1)`,
       [post.id, post.author_user_id, post.author_name, post.author_handle, post.sector, post.content, post.image_url]
     );
-    await pool.query('UPDATE users SET xp = xp + 50 WHERE id = $1', [session.id]);
+    await pool.query('UPDATE users SET xp = xp + 5 WHERE id = $1', [session.id]);
   } else {
     const db = loadLocalDb();
     db.alpha_posts.unshift(post);
     const u = db.users.find(x => x.id === session.id);
-    if (u) u.xp = Number(u.xp || 0) + 50;
+    if (u) u.xp = Number(u.xp || 0) + 5;
     saveLocalDb(db);
   }
   res.status(201).json({ post });

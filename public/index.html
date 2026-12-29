@@ -1089,7 +1089,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
 <footer class="site-footer">
   <div class="footer-brand">
     <span class="brand-word" style="font-size:24px;">AMPY<em>FLY</em></span>
-    <p>© 2026 <strong>AMPYFLY</strong> — Verified Human Growth Infrastructure.<br/>Amplify your reach. Mobilize your crowd. · v1.2.4</p>
+    <p>© 2026 <strong>AMPYFLY</strong> — Verified Human Growth Infrastructure.<br/>Amplify your reach. Mobilize your crowd. · v1.2.5</p>
   </div>
   <nav class="footer-nav" aria-label="Footer">
     <button onclick="switchView('quests')">Quests</button>
@@ -3912,7 +3912,6 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
               ${(q.tasks || []).map((t, ti) => `
                 <div class="admin-task-row">
                   <span>${ti + 1}. ${esc(t.title || 'Task')} · ${Number(t.xp || 0).toLocaleString()} XP</span>
-                  <button type="button" class="btn btn-coral btn-sm" onclick="deleteQuestTask(${jsArg(q.id)},${ti})">🗑 Delete Task</button>
                 </div>`).join('') || '<div class="admin-item-meta">No tasks on this campaign.</div>'}
             </div>
             <div class="campaign-link-box"><strong>Campaign link:</strong> ${esc(campaignUrl(q.id))}<br/>
@@ -3923,13 +3922,13 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
               <input id="capInput-${esc(q.id)}" data-capacity-for="${esc(q.id)}" type="number" min="1" step="1" inputmode="numeric" value="${capacityOf(q) ?? ''}" placeholder="No cap" aria-label="Participants needed for ${esc(q.title)}" />
               <button class="btn btn-secondary btn-sm" onclick="updateQuestCapacity(${jsArg(q.id)})">Save Capacity</button>
             </div>
+            <button type="button" class="btn btn-coral" style="width:100%;margin-top:12px;min-height:48px;" onclick="deleteQuest(${jsArg(q.id)})">🗑 Delete Whole Campaign</button>
           </div>
           <div class="admin-actions">
             <button class="btn btn-primary btn-sm" onclick="editQuest(${jsArg(q.id)})">✎ Edit Quest</button>
             <button class="btn ${status === 'LIVE' ? 'btn-secondary' : 'btn-lime'} btn-sm" onclick="toggleQuestStatus(${jsArg(q.id)},${jsArg(status === 'LIVE' ? 'ENDED' : 'LIVE')})">${status === 'LIVE' ? 'End Quest' : 'Go Live'}</button>
             <button class="btn btn-secondary btn-sm" onclick="downloadCampaignExport(${jsArg(q.id)},false)">Export Users</button>
             <button class="btn btn-lime btn-sm" onclick="downloadCampaignExport(${jsArg(q.id)},true)">Payout List</button>
-            <button class="btn btn-coral btn-sm" onclick="deleteQuest(${jsArg(q.id)})">🗑 Delete Campaign</button>
           </div>
         </div>`;
       }).join('') : emptyHTML('No quests yet', 'Publish your first campaign with the builder above.');
@@ -4148,27 +4147,6 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       try {
         await api(`/api/admin/quests/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ status }) });
         showToast(status === 'LIVE' ? 'Quest is live.' : 'Quest ended.');
-        await bootstrap();
-        loadAdminOverview();
-      } catch (e) {
-        showToast(e.message);
-      }
-    }
-    async function deleteQuestTask(questId, taskIndex) {
-      const q = state.quests.find(x => String(x.id) === String(questId));
-      const tasks = Array.isArray(q?.tasks) ? q.tasks : [];
-      const task = tasks[taskIndex];
-      if (!q || !task) return showToast('Task not found. Refresh Ops and try again.');
-      if (tasks.length <= 1) {
-        return showToast('This is the only task on the campaign. Add another task first (Edit Quest), then delete this one.');
-      }
-      if (!window.confirm(`Delete task "${task.title}" from "${q.title}"?\n\nThis saves immediately and bumps the task version, so completed users can re-enter for the updated tasks.`)) return;
-      try {
-        await api(`/api/admin/quests/${encodeURIComponent(questId)}`, {
-          method: 'PATCH',
-          body: JSON.stringify({ tasks: tasks.filter((_, i) => i !== taskIndex) })
-        });
-        showToast(`🗑 Task deleted: ${task.title}`);
         await bootstrap();
         loadAdminOverview();
       } catch (e) {

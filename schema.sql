@@ -297,3 +297,11 @@ CREATE TABLE IF NOT EXISTS alpha_replies (
 );
 CREATE INDEX IF NOT EXISTS alpha_replies_post_idx ON alpha_replies(alpha_post_id, created_at);
 CREATE INDEX IF NOT EXISTS alpha_posts_sector_created_idx ON alpha_posts(sector, created_at DESC);
+
+-- Campaign deep links + multi-image proof (Slake, 2026-12-29; additive only).
+-- Deep links need no column: the quest id in ?quest=<id> is the slug.
+-- proof_images holds up to 12 compressed data-URL screenshots (JSONB array);
+-- proof_image keeps the first image for backwards compatibility / exports.
+-- Clients compress before upload (see public/index.html) so a 12-image bundle
+-- is capped well under the raw 10MB selection limit; never store raw originals.
+ALTER TABLE submissions ADD COLUMN IF NOT EXISTS proof_images JSONB NOT NULL DEFAULT '[]'::jsonb;

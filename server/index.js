@@ -363,6 +363,57 @@ function parseDataImage(value, maxBytes) {
   if (bytes > maxBytes) return { ok: false, value: null };
   return { ok: true, value: `data:image/${m[1]};base64,${b64}` };
 }
+// Multi-image screenshot proof: up to 12 images. The browser compresses each
+// screenshot before sending, so these caps are on the *stored* (compressed)
+// size, not the user's original files (selection cap: 12 files / 10MB total).
+// Stored total is capped at 2.8MB so one submission can never eat the Neon
+// free tier, and the JSON body stays under Vercel's ~4.5MB request limit.
+const PROOF_IMAGES_MAX = 12;
+const PROOF_IMAGE_EACH_MAX_BYTES = 350 * 1024;
+const PROOF_IMAGES_TOTAL_MAX_BYTES = Math.floor(2.8 * 1024 * 1024);
+function dataImageBytes(value) {
+  const m = String(value || '').match(/;base64,([A-Za-z0-9+/=\s]+)$/);
+  return m ? Math.floor((m[1].replace(/\s/g, '').length * 3) / 4) : 0;
+}
+function parseProofImages(body) {
+  const raw = body?.proof_images;
+  if (Array.isArray(raw) && raw.length) {
+    if (raw.length > PROOF_IMAGES_MAX) {
+      return { ok: false, error: `Upload a maximum of ${PROOF_IMAGES_MAX} screenshots.` };
+    }
+    const values = [];
+    let total = 0;
+    for (const item of raw) {
+      const parsed = parseDataImage(item, PROOF_IMAGE_EACH_MAX_BYTES);
+      if (!parsed.ok || !parsed.value) {
+        return { ok: false, error: 'Each screenshot must be a JPEG, PNG or WebP image. Please re-select your screenshots so they can be compressed.' };
+      }
+      total += dataImageBytes(parsed.value);
+      if (total > PROOF_IMAGES_TOTAL_MAX_BYTES) {
+        return { ok: false, error: 'Screenshots are too large together after compression. Remove a few or use clearer, cropped screenshots.' };
+      }
+      values.push(parsed.value);
+    }
+    return { ok: true, values };
+  }
+  if (raw !== undefined && !Array.isArray(raw)) {
+    return { ok: false, error: 'Screenshots must be uploaded as a list of images.' };
+  }
+  // Legacy single-image clients.
+  const single = parseDataImage(body?.proof_image, 700 * 1024);
+  if (body?.proof_image && !single.ok) {
+    return { ok: false, error: 'Screenshot must be a JPEG, PNG or WebP image under 700KB.' };
+  }
+  return { ok: true, values: single.value ? [single.value] : [] };
+}
+function proofImagesOf(sub) {
+  let images = sub?.proof_images;
+  if (typeof images === 'string') { try { images = JSON.parse(images); } catch { images = []; } }
+  if (Array.isArray(images) && images.length) {
+    return images.filter(v => typeof v === 'string' && v.startsWith('data:image/')).slice(0, PROOF_IMAGES_MAX);
+  }
+  return sub?.proof_image ? [sub.proof_image] : [];
+}
 // ---------- v1.2 Alpha Social helpers ----------
 const ALPHA_SECTORS = ['Gaming', 'AI', 'Web3', 'Fintech'];
 const ALPHA_IMAGE_MAX_BYTES = 300 * 1024;
@@ -441,6 +492,7 @@ function loadLocalDb() {
       sub.quest_version = 1; changed = true;
     }
     if (sub.proof_image === undefined) { sub.proof_image = null; changed = true; }
+    if (!Array.isArray(sub.proof_images)) { sub.proof_images = sub.proof_image ? [sub.proof_image] : []; changed = true; }
     if (sub.payout_status === undefined) { sub.payout_status = 'unpaid'; changed = true; }
     if (sub.payout_amount_usd === undefined) {
       const q = (db.quests || []).find(x => x.id === sub.quest_id);
@@ -533,7 +585,7 @@ app.use(helmet({
   contentSecurityPolicy: false
 }));
 app.use(cors({ origin: true, credentials: true }));
-app.use(express.json({ limit: '2mb' }));
+app.use(express.json({ limit: '4mb' })); // 12 compressed screenshots; Vercel caps requests ~4.5MB
 app.use(cookieParser());
 
 // Serverless (Vercel): make sure the database schema and seeds are ready before any request.
@@ -1676,11 +1728,9 @@ app.post('/api/submissions', submissionLimiter, async (req, res) => {
   if (!(await guardSpam(req, res, 'submission'))) return;
   const { quest_id, proof_url, proof_note, completed_task_ids } = req.body;
   if (!quest_id) return res.status(400).json({ error: 'Campaign is required.' });
-  const proofImage = parseDataImage(req.body.proof_image, 700 * 1024);
-  if (req.body.proof_image && !proofImage.ok) {
-    return res.status(400).json({ error: 'Screenshot must be a JPEG, PNG or WebP image under 700KB.' });
-  }
-  const proofEmpty = !String(proof_url || '').trim() && !proofImage.value;
+  const proofImages = parseProofImages(req.body);
+  if (!proofImages.ok) return res.status(400).json({ error: proofImages.error });
+  const proofEmpty = !String(proof_url || '').trim() && !proofImages.values.length;
 
   const makeEntry = (questVersion) => ({
     id: crypto.randomUUID(),
@@ -1689,7 +1739,8 @@ app.post('/api/submissions', submissionLimiter, async (req, res) => {
     user_handle: session.handle,
     proof_url: String(proof_url || '').trim(),
     proof_note: String(proof_note || '').trim(),
-    proof_image: proofImage.value,
+    proof_image: proofImages.values[0] || null,
+    proof_images: proofImages.values,
     completed_task_ids: Array.isArray(completed_task_ids) ? completed_task_ids.slice(0, 40) : [], // telegram ids appended below once verified
     status: 'PENDING',
     rewarded: false,
@@ -1721,8 +1772,8 @@ app.post('/api/submissions', submissionLimiter, async (req, res) => {
     if (proofEmpty && !tgTasks.length) {
       return res.status(400).json({ error: 'Enter a proof link or upload a screenshot first.' });
     }
-    if (questRequiresScreenshot(quest) && !proofImage.value) {
-      return res.status(400).json({ error: '📸 Screenshot Proof required — upload a screenshot to submit this quest.' });
+    if (questRequiresScreenshot(quest) && !proofImages.values.length) {
+      return res.status(400).json({ error: '📸 Screenshot Proof required — upload at least one screenshot to submit this quest.' });
     }
     const version = questVersionOf(quest);
     const dup = await pool.query(
@@ -1755,10 +1806,11 @@ app.post('/api/submissions', submissionLimiter, async (req, res) => {
     }
     try {
       await pool.query(
-        `INSERT INTO submissions (id, quest_id, user_handle, proof_url, proof_note, completed_task_ids, quest_version, proof_image)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+        `INSERT INTO submissions (id, quest_id, user_handle, proof_url, proof_note, completed_task_ids, quest_version, proof_image, proof_images)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
         [entry.id, entry.quest_id, entry.user_handle, entry.proof_url, entry.proof_note,
-         JSON.stringify(entry.completed_task_ids), entry.quest_version, entry.proof_image]
+         JSON.stringify(entry.completed_task_ids), entry.quest_version, entry.proof_image,
+         JSON.stringify(entry.proof_images)]
       );
     } catch (err) {
       if (!returning) {
@@ -1784,8 +1836,8 @@ app.post('/api/submissions', submissionLimiter, async (req, res) => {
   if (proofEmpty && !tgTasks.length) {
     return res.status(400).json({ error: 'Enter a proof link or upload a screenshot first.' });
   }
-  if (questRequiresScreenshot(q) && !proofImage.value) {
-    return res.status(400).json({ error: '📸 Screenshot Proof required — upload a screenshot to submit this quest.' });
+  if (questRequiresScreenshot(q) && !proofImages.values.length) {
+    return res.status(400).json({ error: '📸 Screenshot Proof required — upload at least one screenshot to submit this quest.' });
   }
   const version = questVersionOf(q);
   const mine = (db.submissions || []).filter(x =>
@@ -1810,9 +1862,20 @@ app.post('/api/submissions', submissionLimiter, async (req, res) => {
 });
 
 app.get('/api/admin/overview', requireAdmin, async (req, res) => {
+  // Screenshot bundles are heavy (up to 12 images each): overview returns only
+  // the count, and QA loads one submission's images on demand below. This
+  // keeps the admin page fast and avoids re-downloading megabytes per visit.
   if (usePg) {
     const [subs, briefs, alpha, alphaReplies] = await Promise.all([
-      pool.query('SELECT * FROM submissions ORDER BY created_at DESC LIMIT 100'),
+      pool.query(
+        `SELECT id, quest_id, user_handle, proof_url, proof_note, completed_task_ids,
+                status, rewarded, quest_version, payout_status, payout_amount_usd,
+                paid_at, payout_tx, payout_note, created_at,
+                CASE WHEN jsonb_typeof(proof_images) = 'array' AND jsonb_array_length(proof_images) > 0
+                     THEN jsonb_array_length(proof_images)
+                     WHEN proof_image IS NOT NULL THEN 1 ELSE 0 END AS proof_image_count
+         FROM submissions ORDER BY created_at DESC LIMIT 100`
+      ),
       pool.query('SELECT * FROM brand_briefs ORDER BY created_at DESC LIMIT 100'),
       pool.query('SELECT * FROM alpha_posts ORDER BY created_at DESC LIMIT 100'),
       pool.query('SELECT * FROM alpha_replies ORDER BY created_at DESC LIMIT 200')
@@ -1820,7 +1883,27 @@ app.get('/api/admin/overview', requireAdmin, async (req, res) => {
     return res.json({ submissions: subs.rows, briefs: briefs.rows, alpha: alpha.rows, alpha_replies: alphaReplies.rows });
   }
   const db = loadLocalDb();
-  res.json({ submissions: db.submissions, briefs: db.brand_briefs, alpha: db.alpha_posts, alpha_replies: db.alpha_replies || [] });
+  const submissions = (db.submissions || []).map(({ proof_image, proof_images, ...rest }) => ({
+    ...rest,
+    proof_image_count: proofImagesOf({ proof_image, proof_images }).length
+  }));
+  res.json({ submissions, briefs: db.brand_briefs, alpha: db.alpha_posts, alpha_replies: db.alpha_replies || [] });
+});
+
+app.get('/api/admin/submissions/:id/proof-images', requireAdmin, async (req, res) => {
+  noStore(res);
+  if (usePg) {
+    const { rows } = await pool.query(
+      'SELECT proof_image, proof_images FROM submissions WHERE id = $1',
+      [req.params.id]
+    ).catch(() => ({ rows: [] }));
+    if (!rows[0]) return res.status(404).json({ error: 'Submission not found.' });
+    return res.json({ proof_images: proofImagesOf(rows[0]) });
+  }
+  const db = loadLocalDb();
+  const sub = (db.submissions || []).find(s => String(s.id) === String(req.params.id));
+  if (!sub) return res.status(404).json({ error: 'Submission not found.' });
+  return res.json({ proof_images: proofImagesOf(sub) });
 });
 
 // ---------- Admin User Data & Exports (never exposes password_hash) ----------
@@ -1858,7 +1941,7 @@ async function loadAdminDataset() {
          FROM quests ORDER BY created_at DESC`
       ),
       pool.query(
-        `SELECT id, quest_id, user_handle, proof_url, proof_note, completed_task_ids, status, rewarded, quest_version, payout_status, payout_amount_usd, paid_at, payout_tx, payout_note, (proof_image IS NOT NULL) AS has_proof_image, created_at
+        `SELECT id, quest_id, user_handle, proof_url, proof_note, completed_task_ids, status, rewarded, quest_version, payout_status, payout_amount_usd, paid_at, payout_tx, payout_note, (proof_image IS NOT NULL OR (jsonb_typeof(proof_images) = 'array' AND jsonb_array_length(proof_images) > 0)) AS has_proof_image, created_at
          FROM submissions ORDER BY created_at ASC`
       )
     ]);
@@ -1876,8 +1959,8 @@ async function loadAdminDataset() {
       created_at: u.created_at || null
     })),
     quests: db.quests || [],
-    submissions: (db.submissions || []).map(({ proof_image, ...rest }) => ({
-      ...rest, has_proof_image: Boolean(proof_image)
+    submissions: (db.submissions || []).map(({ proof_image, proof_images, ...rest }) => ({
+      ...rest, has_proof_image: proofImagesOf({ proof_image, proof_images }).length > 0
     }))
   };
 }

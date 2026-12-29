@@ -592,6 +592,17 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
 .builder-task-edit .field{margin:0}
 .builder-task-edit .wide{grid-column:1/-1}
 .qa-thumb{margin-top:9px;max-width:240px;max-height:180px;object-fit:contain;display:block;border:1px solid var(--line-soft);clip-path:var(--clip-sm);background:#fff}
+.proof-grid{margin-top:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.proof-thumb{position:relative;background:#fff;border:1px solid var(--line-soft);clip-path:var(--clip-sm);padding:6px}
+.proof-thumb img{width:100%;height:118px;object-fit:contain;display:block;background:#fff}
+.proof-thumb span{display:block;font-size:11px;font-weight:800;color:var(--navy);margin:5px 0}
+.proof-thumb .btn{width:100%;padding:6px 8px;font-size:11px}
+.proof-summary{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5}
+.qa-gallery{margin-top:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.qa-gallery a{display:block;background:#fff;border:1px solid var(--line-soft);clip-path:var(--clip-sm);padding:6px;color:var(--navy);font-size:11px;font-weight:800;text-decoration:none}
+.qa-gallery img{width:100%;height:170px;object-fit:contain;display:block;background:#fff}
+.campaign-link-box{margin-top:10px;padding:10px 12px;background:rgba(56,189,248,.08);border:1px dashed rgba(56,189,248,.45);clip-path:var(--clip-sm);font-size:12px;overflow-wrap:anywhere;line-height:1.5}
+.share-campaign-row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
 @media (max-width:640px){.builder-task-edit{grid-template-columns:1fr}.task-actions{min-width:0;width:100%}.avatar-img,.avatar-fallback{width:68px;height:68px}}
 </style>
 </head>
@@ -1183,7 +1194,8 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       editingQuestId: null,
       alphaReturnQuestId: null,
       alphaReturnTaskId: null,
-      proofImage: null,
+      proofImages: [],
+      proofFiles: [],
       pendingAvatar: undefined,
       alphaSector: 'ALL',
       alphaSort: 'latest',
@@ -1215,6 +1227,42 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       } catch {
         return '';
       }
+    }
+    // Campaign deep links: https://ampyfly.xyz/?quest=<quest-id>
+    // Opening a campaign writes ?quest= into the address bar, so the link in
+    // the browser (or Copy Campaign Link in admin / the modal) always lands
+    // the next person directly on that campaign — even after sign-in.
+    function campaignUrl(questOrId) {
+      const id = typeof questOrId === 'object' ? questOrId?.id : questOrId;
+      return `${window.location.origin}/?quest=${encodeURIComponent(String(id || ''))}`;
+    }
+    function questIdFromUrl() {
+      const fromQuery = new URLSearchParams(window.location.search).get('quest');
+      if (fromQuery) return fromQuery;
+      const m = String(window.location.hash || '').match(/^#quest\/(.+)$/);
+      return m ? decodeURIComponent(m[1]) : '';
+    }
+    function setQuestInUrl(id) {
+      const url = new URL(window.location.href);
+      url.searchParams.set('quest', String(id));
+      if (url.hash.startsWith('#quest/')) url.hash = '';
+      history.replaceState(null, '', url.pathname + url.search + url.hash);
+    }
+    function clearQuestFromUrl() {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('quest');
+      if (url.hash.startsWith('#quest/')) url.hash = '';
+      history.replaceState(null, '', url.pathname + url.search + url.hash);
+    }
+    function openDeepLinkedQuest() {
+      const id = questIdFromUrl();
+      if (!id || !state.quests.length) return false;
+      const q = state.quests.find(x => String(x.id) === String(id));
+      if (!q) return false;
+      const alreadyOpen = document.getElementById('questModal').classList.contains('open')
+        && String(state.activeQuest?.id || '') === String(id);
+      if (!alreadyOpen) openQuestModal(id);
+      return true;
     }
     function statusOf(q) {
       const s = String(q?.status || '').toUpperCase();
@@ -1512,6 +1560,8 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         switchView('terms');
       } else if (hash === '#privacy') {
         switchView('privacy');
+      } else {
+        openDeepLinkedQuest();
       }
     }
     window.addEventListener('hashchange', checkHashRoute);
@@ -1660,7 +1710,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
     async function linkTelegram() {
       if (!state.user) {
         showToast('Sign in first to link Telegram.');
-        closeQuestModal();
+        closeQuestModal({ keepQuestParam: true });
         openSettings();
         return;
       }
@@ -2031,7 +2081,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       const telegramTask = isTelegramTask(t);
       const telegramDone = telegramTask && telegramVerifiedFor(q.id, t.id);
       const screenshotTask = isScreenshotTask(t);
-      const screenshotDone = screenshotTask && Boolean(state.proofImage);
+      const screenshotDone = screenshotTask && state.proofImages.length > 0;
       const referralTask = isReferralTask(t);
       const live = status === 'LIVE';
       let actions = '';
@@ -2043,7 +2093,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         } else if (!state.config.telegramEnabled) {
           actions = `<button class="btn btn-secondary btn-sm" disabled title="Telegram verification is not configured yet">✈️ Unavailable</button>`;
         } else if (!state.user) {
-          actions = `<button class="btn btn-primary btn-sm" onclick="closeQuestModal(); openSettings();">Sign In to Verify</button>`;
+          actions = `<button class="btn btn-primary btn-sm" onclick="closeQuestModal({ keepQuestParam: true }); openSettings();">Sign In to Verify</button>`;
         } else if (!state.user.telegram_id) {
           actions = `<button class="btn btn-primary btn-sm" onclick="linkTelegram()">✈️ Link Telegram</button>`;
         } else {
@@ -2053,8 +2103,8 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         actions = `<button class="btn btn-secondary btn-sm" disabled>Done ✓ (Scout QA will check)</button>`;
       } else if (screenshotTask) {
         actions = screenshotDone
-          ? `<button class="btn btn-secondary btn-sm" disabled>Done ✓ Screenshot attached</button>`
-          : `<button class="btn btn-primary btn-sm" onclick="triggerScreenshotUpload()">📸 Upload Screenshot</button>`;
+          ? `<button class="btn btn-secondary btn-sm" disabled>Done ✓ ${state.proofImages.length} screenshot${state.proofImages.length === 1 ? '' : 's'} attached</button>`
+          : `<button class="btn btn-primary btn-sm" onclick="triggerScreenshotUpload()">📸 Upload Screenshots</button>`;
       } else if (keyword) {
         actions = `<span class="task-note">Enter the keyword to complete this check.</span>`;
       } else if (alphaTask) {
@@ -2073,7 +2123,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
             <div class="task-title">${esc(t.title)}</div>
             <div class="task-meta">${esc(t.platform || t.type || 'Task')} · ${esc(t.verifyMode || 'Scout QA')}</div>
             ${link && !alphaTask && !telegramTask ? `<a class="task-link" href="${esc(link)}" target="_blank" rel="noopener noreferrer" onclick="noteTaskLinkOpened(${jsArg(q.id)},${jsArg(t.id)})">Open task link ↗</a>` : ''}
-            ${screenshotTask && live ? `<div class="task-note">📸 Screenshot Proof required — attach a screenshot in the proof form below and this task marks done.</div>` : ''}
+            ${screenshotTask && live ? `<div class="task-note">📸 Screenshot Proof required — attach up to 12 screenshots (10MB total) in the proof form below and this task marks done.</div>` : ''}
             ${telegramTask && live ? `<div class="task-note">✈️ Auto-verified: join ${esc(t.telegram_chat || 'the Telegram channel/group')} with your linked Telegram account${telegramJoinUrl(t) ? ` — <a class="task-link" href="${esc(telegramJoinUrl(t))}" target="_blank" rel="noopener noreferrer">Open Telegram ↗</a>` : ''} — then tap Verify Join. No screenshot needed.${!state.config.telegramEnabled ? ' Telegram verification is not switched on yet, so this task cannot be completed right now.' : ''}</div>` : ''}
             ${link && !alphaTask && !screenshotTask && !telegramTask && !isDone ? `<div class="task-note">We can't auto-check external follows yet — open the link, do the task, then mark it done. Scout QA reviews your proof before rewards.</div>` : ''}
             ${keyword && live && !isDone ? `
@@ -2096,8 +2146,14 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
     function openQuestModal(id) {
       const q = state.quests.find(x => String(x.id) === String(id));
       if (!q) return;
+      // Re-rendering the same quest (task done, Telegram verified, link
+      // opened) must not wipe screenshots the user already attached.
+      if (String(state.activeQuest?.id || '') !== String(q.id)) {
+        state.proofImages = [];
+        state.proofFiles = [];
+      }
       state.activeQuest = q;
-      state.proofImage = null;
+      setQuestInUrl(q.id);
       const status = statusOf(q);
       const tasks = Array.isArray(q.tasks) ? q.tasks : [];
       const myState = questStateFor(q);
@@ -2112,6 +2168,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
             ${questStateHTML(q)}
             <h2>${esc(q.title)}</h2>
             <p class="modal-reward">Total reward pool: ${esc(formatReward(q))} · ${esc(q.duration)} sprint${earnText(q) ? `<br/>Per approved participant: ${esc(earnText(q).replace(/^Earn /, ''))} when approved` : ''}</p>
+            <div class="share-campaign-row"><button type="button" class="btn btn-secondary btn-sm" onclick="copyAdminValue(campaignUrl(${jsArg(q.id)}))">🔗 Copy Campaign Link</button></div>
           </div>
           <button class="btn btn-secondary modal-close" onclick="closeQuestModal()" aria-label="Close quest details">✕</button>
         </div>
@@ -2142,15 +2199,15 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
           <div class="signin-prompt">
             <h4>Sign in to enter this sprint</h4>
             <p>Create your free AMPYFLY pass or sign in first — submissions are tied to your account so rewards land in the right wallet.</p>
-            <button class="btn btn-primary" onclick="closeQuestModal(); openSettings();">Sign In / Create Account →</button>
+            <button class="btn btn-primary" onclick="closeQuestModal({ keepQuestParam: true }); openSettings();">Sign In / Create Account →</button>
           </div>
         ` : status === 'LIVE' ? `
           <div class="proof-panel">
             <h4>Submit your proof</h4>
-            <p>${questRequiresScreenshot(q) ? '📸 This quest has a Screenshot Proof task — a screenshot is required to submit. You can add a proof link too.' : questRequiresTelegram(q) ? '✈️ Telegram Join tasks must show "Telegram verified" above before you submit. A proof link is optional for those.' : 'Drop the link that proves you did the work, upload a screenshot, or both.'} Scout QA reviews every submission before rewards are approved.</p>
+            <p>${questRequiresScreenshot(q) ? '📸 This quest has a Screenshot Proof task — upload up to 12 screenshots (10MB total) to submit. You can add a proof link too.' : questRequiresTelegram(q) ? '✈️ Telegram Join tasks must show "Telegram verified" above before you submit. A proof link is optional for those.' : 'Drop the link that proves you did the work, upload screenshots, or both.'} Scout QA reviews every submission before rewards are approved. Never upload your PIN, OTP, password, BVN or NIN.</p>
             <div class="field"><label for="subProofUrl">Proof Link / Post URL</label><input id="subProofUrl" placeholder="https://x.com/yourhandle/status/..." inputmode="url" /></div>
-            <div class="field proof-upload" id="proofUploadField"><label for="subProofImage">${questRequiresScreenshot(q) ? '📸 Screenshot Proof (required)' : 'Screenshot Proof (optional)'}</label>
-              <input id="subProofImage" type="file" accept="image/*" onchange="onProofImageChange(event)" />
+            <div class="field proof-upload" id="proofUploadField"><label for="subProofImage">${questRequiresScreenshot(q) ? '📸 Screenshot Proof (required — up to 12 images, 10MB total)' : 'Screenshot Proof (optional — up to 12 images, 10MB total)'}</label>
+              <input id="subProofImage" type="file" accept="image/*" multiple onchange="onProofImageChange(event)" />
               <div id="proofImagePreview"></div>
             </div>
             <div class="field"><label for="subProofNote">Notes / Referral Handle</label><input id="subProofNote" placeholder="Optional clan ID or note..." /></div>
@@ -2167,11 +2224,13 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       `;
       document.getElementById('questModal').classList.add('open');
       setScrollLock();
+      renderProofPreview();
       renderTurnstileWidgets(document.getElementById('questModalBody'));
     }
 
-    function closeQuestModal() {
+    function closeQuestModal(opts = {}) {
       document.getElementById('questModal').classList.remove('open');
+      if (!opts.keepQuestParam) clearQuestFromUrl();
       setScrollLock();
     }
 
@@ -2247,7 +2306,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
     }
     function triggerScreenshotUpload() {
       const input = document.getElementById('subProofImage');
-      if (!input) return showToast('Sign in and open the proof form first to upload your screenshot.');
+      if (!input) return showToast('Sign in and open the proof form first to upload your screenshots.');
       document.getElementById('proofUploadField')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       window.setTimeout(() => input.click(), 250);
     }
@@ -2262,67 +2321,124 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
           row.classList.toggle('done', attached);
           const actions = row.querySelector('.task-actions');
           if (actions) actions.innerHTML = attached
-            ? '<button class="btn btn-secondary btn-sm" disabled>Done ✓ Screenshot attached</button>'
-            : '<button class="btn btn-primary btn-sm" onclick="triggerScreenshotUpload()">📸 Upload Screenshot</button>';
+            ? `<button class="btn btn-secondary btn-sm" disabled>Done ✓ ${state.proofImages.length} screenshot${state.proofImages.length === 1 ? '' : 's'} attached</button>`
+            : '<button class="btn btn-primary btn-sm" onclick="triggerScreenshotUpload()">📸 Upload Screenshots</button>';
         }
       }
+    }
+    // Screenshot proof bundle: max 12 images, 10MB total as selected.
+    // Originals are NEVER uploaded raw — each screenshot is compressed in
+    // the browser first, so 12 phone screenshots (~10MB) become roughly
+    // 1–2.5MB stored. That protects the 1GB database and stays under
+    // Vercel's ~4.5MB request limit.
+    const PROOF_MAX_IMAGES = 12;
+    const PROOF_MAX_ORIGINAL_BYTES = 10 * 1024 * 1024;
+    function formatMB(bytes) { return `${(bytes / (1024 * 1024)).toFixed(2)}MB`; }
+    function dataUrlBytes(dataUrl) { return Math.floor(String(dataUrl || '').length * 3 / 4); }
+    async function compressProofFile(file, targetChars, count) {
+      let dim = count <= 3 ? 1200 : count <= 6 ? 1100 : 1000;
+      let quality = 0.8;
+      let dataUrl = await compressImageFile(file, dim, quality);
+      while (dataUrl.length > targetChars && dim > 640) {
+        dim = Math.max(640, Math.round(dim * 0.88));
+        quality = Math.max(0.38, quality - 0.11);
+        dataUrl = await compressImageFile(file, dim, quality);
+      }
+      return dataUrl;
+    }
+    async function recompressProofImages() {
+      const count = state.proofFiles.length;
+      const targetChars = Math.min(620000, Math.floor(3300000 / Math.max(1, count)));
+      const images = [];
+      for (const file of state.proofFiles) {
+        images.push(await compressProofFile(file, targetChars, count));
+      }
+      state.proofImages = images;
+    }
+    function renderProofPreview() {
+      const preview = document.getElementById('proofImagePreview');
+      if (!preview) return;
+      if (!state.proofImages.length) { preview.innerHTML = ''; return; }
+      const originalBytes = state.proofFiles.reduce((sum, f) => sum + Number(f.size || 0), 0);
+      const storedBytes = state.proofImages.reduce((sum, img) => sum + dataUrlBytes(img), 0);
+      preview.innerHTML = `
+        <div class="proof-grid">
+          ${state.proofImages.map((img, i) => `
+            <div class="proof-thumb">
+              <img src="${esc(img)}" alt="Screenshot proof ${i + 1} preview" />
+              <span>Screenshot ${i + 1}</span>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="removeProofImage(${i})">Remove</button>
+            </div>`).join('')}
+        </div>
+        <div class="proof-summary">${state.proofImages.length}/${PROOF_MAX_IMAGES} screenshots · selected ${formatMB(originalBytes)} of 10MB · compressed to ${formatMB(storedBytes)} for upload.
+          <button type="button" class="text-link" onclick="clearProofImages()">Remove all</button>
+        </div>`;
     }
     async function onProofImageChange(event) {
-      const file = event.target.files?.[0];
-      const preview = document.getElementById('proofImagePreview');
-      if (!file) return;
+      const selected = [...(event.target.files || [])];
+      event.target.value = '';
+      if (!selected.length) return;
+      if (selected.some(f => !String(f.type || '').startsWith('image/'))) {
+        return showToast('Choose image files only for screenshot proof.');
+      }
+      const combined = [...state.proofFiles, ...selected];
+      if (combined.length > PROOF_MAX_IMAGES) {
+        return showToast(`Maximum ${PROOF_MAX_IMAGES} screenshots — you already have ${state.proofFiles.length}, so you can add ${PROOF_MAX_IMAGES - state.proofFiles.length} more.`);
+      }
+      const totalBytes = combined.reduce((sum, f) => sum + Number(f.size || 0), 0);
+      if (totalBytes > PROOF_MAX_ORIGINAL_BYTES) {
+        return showToast(`Screenshots must be under 10MB total — yours are ${formatMB(totalBytes)}. Remove a few or use cropped screenshots.`);
+      }
       try {
-        let dataUrl = await compressImageFile(file, 1200, 0.8);
-        // Keep well under the server 700KB cap even for busy screenshots.
-        let quality = 0.65;
-        while (dataUrl.length > 900000 && quality >= 0.35) {
-          dataUrl = await compressImageFile(file, 1000, quality);
-          quality -= 0.15;
-        }
-        state.proofImage = dataUrl;
-        if (preview) {
-          preview.innerHTML = `
-            <div class="image-preview">
-              <img src="${esc(dataUrl)}" alt="Screenshot proof preview" />
-              <button type="button" class="btn btn-secondary btn-sm" onclick="clearProofImage()">Remove Screenshot</button>
-            </div>`;
-        }
+        showToast('Compressing screenshots…');
+        state.proofFiles = combined;
+        await recompressProofImages();
+        renderProofPreview();
         syncScreenshotTasks(true);
-        showToast('Screenshot attached — Screenshot Proof task done ✓');
+        showToast(`${state.proofImages.length} screenshot${state.proofImages.length === 1 ? '' : 's'} attached — Screenshot Proof task done ✓`);
       } catch (e) {
-        state.proofImage = null;
-        showToast(e.message || 'Could not read that image.');
+        state.proofFiles = state.proofFiles.slice(0, combined.length - selected.length);
+        try { await recompressProofImages(); } catch { state.proofImages = []; state.proofFiles = []; }
+        renderProofPreview();
+        syncScreenshotTasks(state.proofImages.length > 0);
+        showToast(e.message || 'Could not read those images.');
       }
     }
-    function clearProofImage() {
-      state.proofImage = null;
+    async function removeProofImage(index) {
+      state.proofFiles.splice(index, 1);
+      try { await recompressProofImages(); } catch { state.proofImages.splice(index, 1); }
+      renderProofPreview();
+      syncScreenshotTasks(state.proofImages.length > 0);
+    }
+    function clearProofImages() {
+      state.proofImages = [];
+      state.proofFiles = [];
       const input = document.getElementById('subProofImage');
       if (input) input.value = '';
-      const preview = document.getElementById('proofImagePreview');
-      if (preview) preview.innerHTML = '';
+      renderProofPreview();
       syncScreenshotTasks(false);
     }
 
     async function submitQuestProof(qId) {
       if (!state.user) {
         showToast('Sign in first to submit proof.');
-        closeQuestModal();
+        closeQuestModal({ keepQuestParam: true });
         openSettings();
         return;
       }
       const proof_url = document.getElementById('subProofUrl').value.trim();
       const proof_note = document.getElementById('subProofNote').value.trim();
       const activeQ = state.quests.find(x => String(x.id) === String(qId)) || state.activeQuest;
-      if (questRequiresScreenshot(activeQ) && !state.proofImage) {
+      if (questRequiresScreenshot(activeQ) && !state.proofImages.length) {
         triggerScreenshotUpload();
-        return showToast('📸 Screenshot Proof required — upload a screenshot to submit this quest.');
+        return showToast('📸 Screenshot Proof required — upload at least one screenshot to submit this quest.');
       }
       const tgTasks = (Array.isArray(activeQ?.tasks) ? activeQ.tasks : []).filter(isTelegramTask);
       const tgMissing = tgTasks.filter(t => !telegramVerifiedFor(qId, t.id));
       if (tgMissing.length) {
         return showToast(`✈️ Telegram Join not verified yet for ${tgMissing.map(t => t.telegram_chat || t.title).join(', ')} — join, then tap Verify Join on the task.`);
       }
-      if (!proof_url && !state.proofImage && !tgTasks.length) return showToast('Enter a proof link or upload a screenshot first.');
+      if (!proof_url && !state.proofImages.length && !tgTasks.length) return showToast('Enter a proof link or upload screenshots first.');
       try {
         await api('/api/submissions', {
           method: 'POST',
@@ -2330,12 +2446,13 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
             quest_id: qId,
             proof_url,
             proof_note,
-            proof_image: state.proofImage || undefined,
+            proof_images: state.proofImages.length ? state.proofImages : undefined,
             completed_task_ids: state.completedTasks[qId] || [],
             ...spamFields('submission', 'subWebsite')
           })
         });
-        state.proofImage = null;
+        state.proofImages = [];
+        state.proofFiles = [];
         showToast('Proof submitted to AMP Scout QA queue!');
         closeQuestModal();
         bootstrap();
@@ -3208,7 +3325,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
           state.builderTasks = [];
           document.getElementById('qTitle').value = '';
           renderBuilderTasks();
-          showToast('Campaign published live!');
+          showToast('Campaign published live! Copy its campaign link in Manage Quests below.');
         }
         await bootstrap();
         loadAdminOverview();
@@ -3490,6 +3607,26 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       }
     }
 
+    async function loadProofImages(submissionId, btn) {
+      const box = document.getElementById(`qaGallery-${submissionId}`);
+      if (!box) return;
+      if (box.innerHTML) { box.innerHTML = ''; if (btn) btn.textContent = btn.textContent.replace('Hide', 'View'); return; }
+      if (btn) { btn.disabled = true; btn.textContent = 'Loading screenshots…'; }
+      try {
+        const data = await api(`/api/admin/submissions/${encodeURIComponent(submissionId)}/proof-images`);
+        const images = (data.proof_images || []).filter(v => typeof v === 'string' && v.startsWith('data:image/'));
+        box.innerHTML = images.length
+          ? `<div class="qa-gallery">${images.map((img, i) => `<a href="${esc(img)}" target="_blank" rel="noopener noreferrer"><img src="${esc(img)}" alt="Screenshot proof ${i + 1}" />Screenshot ${i + 1} ↗</a>`).join('')}</div>`
+          : '<div class="admin-item-meta">No screenshots on this submission.</div>';
+        if (btn) btn.textContent = `📸 Hide ${images.length} screenshot${images.length === 1 ? '' : 's'}`;
+      } catch (e) {
+        showToast(e.message);
+        if (btn) btn.textContent = '📸 View screenshots';
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
     async function loadAdminOverview() {
       renderExportQuestOptions();
       loadAdminUsers();
@@ -3509,6 +3646,9 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
             <strong>${esc(q.title)}</strong>
             <div class="admin-item-meta"><span class="status-chip status-${status}">${status}</span> ${esc(q.brand || '')} · ${esc(formatReward(q))}${earnText(q) ? ` · ${esc(earnText(q))}/approved` : ''} · ${esc(participantsLabel(q))} · Tasks v${questVersionOf(q)}</div>
             ${capacityHTML(q, 'admin')}
+            <div class="campaign-link-box"><strong>Campaign link:</strong> ${esc(campaignUrl(q.id))}<br/>
+              <button type="button" class="btn btn-secondary btn-sm" style="margin-top:7px;" onclick="copyAdminValue(campaignUrl(${jsArg(q.id)}))">🔗 Copy Campaign Link</button>
+            </div>
             <div class="admin-capacity-edit">
               <label for="capInput-${esc(q.id)}">Participants needed</label>
               <input id="capInput-${esc(q.id)}" data-capacity-for="${esc(q.id)}" type="number" min="1" step="1" inputmode="numeric" value="${capacityOf(q) ?? ''}" placeholder="No cap" aria-label="Participants needed for ${esc(q.title)}" />
@@ -3539,7 +3679,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
               : `<span class="proof-text">${esc(s.proof_url)}</span>`}</div>
             ${s.proof_note ? `<div class="admin-item-meta">Note: ${esc(s.proof_note)}</div>` : ''}
             <div class="admin-item-meta">${esc((state.quests.find(q => String(q.id) === String(s.quest_id)) || {}).title || s.quest_id || '')} · Quest v${Number(s.quest_version || 1)}</div>
-            ${s.proof_image ? `<a href="${esc(s.proof_image)}" target="_blank" rel="noopener noreferrer"><img class="qa-thumb" src="${esc(s.proof_image)}" alt="Screenshot proof from ${esc(s.user_handle)}" /></a><div class="admin-item-meta"><a class="proof-link" href="${esc(s.proof_image)}" target="_blank" rel="noopener noreferrer">View screenshot ↗</a></div>` : ''}
+            ${Number(s.proof_image_count || 0) > 0 ? `<div style="margin-top:9px;"><button type="button" class="btn btn-secondary btn-sm" onclick="loadProofImages(${jsArg(s.id)}, this)">📸 View ${Number(s.proof_image_count)} screenshot${Number(s.proof_image_count) === 1 ? '' : 's'}</button><div id="qaGallery-${esc(s.id)}"></div></div>` : ''}
           </div>
           ${subStatus === 'PENDING' ? `
             <div class="admin-actions">

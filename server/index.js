@@ -1981,7 +1981,7 @@ app.get('/api/admin/overview', requireAdmin, async (req, res) => {
                 CASE WHEN jsonb_typeof(proof_images) = 'array' AND jsonb_array_length(proof_images) > 0
                      THEN jsonb_array_length(proof_images)
                      WHEN proof_image IS NOT NULL THEN 1 ELSE 0 END AS proof_image_count
-         FROM submissions ORDER BY created_at DESC LIMIT 100`
+         FROM submissions ORDER BY (status = 'PENDING') DESC, created_at DESC LIMIT 100`
       ),
       pool.query('SELECT * FROM brand_briefs ORDER BY created_at DESC LIMIT 100'),
       pool.query('SELECT * FROM alpha_posts ORDER BY created_at DESC LIMIT 100'),

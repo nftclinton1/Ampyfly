@@ -1092,7 +1092,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
 <footer class="site-footer">
   <div class="footer-brand">
     <span class="brand-word" style="font-size:24px;">AMPY<em>FLY</em></span>
-    <p>© 2026 <strong>AMPYFLY</strong> — Verified Human Growth Infrastructure.<br/>Amplify your reach. Mobilize your crowd.</p>
+    <p>© 2026 <strong>AMPYFLY</strong> — Verified Human Growth Infrastructure.<br/>Amplify your reach. Mobilize your crowd. · v1.2.3</p>
   </div>
   <nav class="footer-nav" aria-label="Footer">
     <button onclick="switchView('quests')">Quests</button>
@@ -1160,7 +1160,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
             <option value="USD">$ Dollar (USD)</option>
           </select>
         </div>
-        <p class="muted small">Rewards are paid in each campaign's currency. This setting only changes how your balance and campaign rewards are displayed, converted at each campaign's exchange rate.</p>
+        <p class="muted small">Rewards are paid in each campaign's currency, and campaign reward pools always show in that currency. This setting only changes how your own balance is displayed, converted at each campaign's exchange rate.</p>
       </div>
       <div class="panel">
         <h4 class="drawer-subhead">Payout Wallets</h4>
@@ -1451,9 +1451,11 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
     }
 
     function formatReward(q) {
+      // Reward pool always shows in the campaign's own currency as set in
+      // Ops ($ stays $, ₦ stays ₦) — never converted by the balance toggle.
       const amount = Number(q.prize_amount ?? q.prize_usd ?? 0);
       const xp = Number(q.prize_xp || 0);
-      const moneyText = amount > 0 ? displayMoney(amount, questCurrency(q), questFx(q)) : '';
+      const moneyText = amount > 0 ? formatMoney(amount, questCurrency(q)) : '';
       if (moneyText && xp > 0) return `${moneyText} + ${xp.toLocaleString()} XP`;
       if (moneyText) return moneyText;
       return `${xp.toLocaleString()} XP`;
@@ -1470,7 +1472,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
     function earnText(q) {
       const amount = rewardPerParticipant(q);
       const xp = rewardXpPerParticipant(q);
-      const moneyText = amount ? displayMoney(amount, questCurrency(q), questFx(q)) : '';
+      const moneyText = amount ? formatMoney(amount, questCurrency(q)) : '';
       if (moneyText && xp) return `Earn ${moneyText} + ${xp.toLocaleString()} XP`;
       if (moneyText) return `Earn ${moneyText}`;
       if (xp) return `Earn ${xp.toLocaleString()} XP`;

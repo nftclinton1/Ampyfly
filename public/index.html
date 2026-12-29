@@ -605,6 +605,18 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
 .share-campaign-row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
 .currency-toggle{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0}
 .currency-toggle .btn.active{background:var(--lime);color:var(--navy);border-color:var(--lime)}
+.task-template-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:9px;margin:14px 0}
+.task-template-btn{min-height:58px;padding:10px 12px;text-align:left;background:rgba(5,18,33,.78);border:1.5px solid var(--line-soft);color:#fff;font-weight:850;font-size:13.5px;clip-path:var(--clip-sm);cursor:pointer}
+.task-template-btn small{display:block;margin-top:3px;color:var(--muted);font-weight:650;font-size:11.5px}
+.task-template-btn:hover{border-color:var(--cyan)}
+.task-template-btn.active{background:rgba(163,230,53,.16);border-color:var(--lime);color:#fff}
+.quick-socials{margin-top:14px;padding:14px;background:rgba(56,189,248,.07);border:1.5px dashed rgba(56,189,248,.45);clip-path:var(--clip-sm)}
+.builder-task-card{margin-bottom:12px;padding:14px;background:rgba(5,18,33,.78);border:1px solid var(--line-soft);border-left:5px solid var(--lime);clip-path:var(--clip-sm)}
+.builder-task-head{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:11px}
+.builder-task-head strong{font-size:15px}
+.admin-task-list{margin-top:11px;padding-top:10px;border-top:1px dashed rgba(56,189,248,.3)}
+.admin-task-row{display:flex;justify-content:space-between;gap:9px;align-items:center;padding:7px 0;border-bottom:1px solid rgba(56,189,248,.12);font-size:12.5px}
+.admin-task-row span{min-width:0;overflow-wrap:anywhere}
 @media (max-width:640px){.builder-task-edit{grid-template-columns:1fr}.task-actions{min-width:0;width:100%}.avatar-img,.avatar-fallback{width:68px;height:68px}}
 </style>
 </head>
@@ -976,62 +988,47 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       <div class="field"><label for="qHighlights">Highlights (one per line)</label><textarea id="qHighlights" rows="3" placeholder="7,000 XP Only Reward&#10;Unlocks Tier 2 Cash Quests"></textarea></div>
 
       <div class="builder-block">
-        <h4>Auto-Generate Social Follow &amp; Verify Tasks</h4>
-        <p class="muted small" style="margin-bottom:14px;">Paste a project link and we will add a follow-and-verify task to the stack.</p>
-        <div class="grid-2">
-          <div class="field"><label for="socPlatform">Platform</label>
-            <select id="socPlatform">
-              <option>X (Twitter) Profile</option>
-              <option>X (Twitter) Post (Like/Repost/Reply)</option>
-              <option>Instagram</option>
-              <option>Telegram Channel</option>
-              <option>Discord Server</option>
-              <option>YouTube</option>
-              <option>TikTok</option>
-              <option>Website / App Store URL</option>
-            </select></div>
-          <div class="field"><label for="socUrl">Project URL</label><input id="socUrl" placeholder="https://x.com/project" inputmode="url" /></div>
+        <h4>Add Tasks</h4>
+        <p class="muted small" style="margin:8px 0 0;">Pick a task type, paste the link or handle, set XP, tap <strong>Add Task</strong>. Repeat for as many tasks as you want — X, Telegram, Discord and more, all in one place.</p>
+
+        <div class="quick-socials">
+          <strong>⚡ Add All Socials At Once</strong>
+          <p class="muted small" style="margin:6px 0 12px;">Paste every social you want, then one tap adds them all as separate tasks. Leave blank any you don't need. Handles work too — e.g. @AMPYFLY.</p>
+          <div class="grid-2">
+            <div class="field"><label for="qsX">Follow on X</label><input id="qsX" placeholder="@AMPYFLY or https://x.com/AMPYFLY" autocomplete="off" /></div>
+            <div class="field"><label for="qsTelegram">Join Telegram (auto-verify)</label><input id="qsTelegram" placeholder="@ampyfly or https://t.me/ampyfly" autocomplete="off" /></div>
+            <div class="field"><label for="qsDiscord">Join Discord</label><input id="qsDiscord" placeholder="https://discord.gg/…" autocomplete="off" /></div>
+            <div class="field"><label for="qsInstagram">Follow Instagram</label><input id="qsInstagram" placeholder="@handle or https://instagram.com/…" autocomplete="off" /></div>
+            <div class="field"><label for="qsYoutube">Subscribe YouTube</label><input id="qsYoutube" placeholder="@channel or https://youtube.com/@…" autocomplete="off" /></div>
+            <div class="field"><label for="qsTiktok">Follow TikTok</label><input id="qsTiktok" placeholder="@handle or https://tiktok.com/@…" autocomplete="off" /></div>
+            <div class="field"><label for="qsXp">XP per social task</label><input id="qsXp" type="number" value="10" min="0" step="1" inputmode="numeric" /></div>
+          </div>
+          <button type="button" class="btn btn-lime" onclick="addAllSocialTasks()">⚡ Add All Social Tasks</button>
+          <p class="muted small" style="margin:10px 0 0;">✈️ Telegram auto-verify needs the AMPYFLY bot as <strong>admin</strong> in that channel/group.</p>
         </div>
-        <label class="check-row" style="display:flex;gap:8px;align-items:center;margin:0 0 12px;"><input type="checkbox" id="socScreenshot" /> 📸 Screenshot Proof — user must upload a screenshot for this task</label>
-        <label class="check-row" style="display:flex;gap:8px;align-items:center;margin:0 0 12px;"><input type="checkbox" id="socTelegram" /> ✈️ Telegram Join (auto-verify) — we check membership via the bot, no screenshot needed</label>
-        <div class="field"><label for="socTelegramChat">Telegram Channel/Group (for auto-verify)</label><input id="socTelegramChat" placeholder="@channelname or -1001234567890 (private)" autocomplete="off" /></div>
-        <p class="muted small" style="margin:0 0 12px;">✈️ For Telegram auto-verify, the client must add the AMPYFLY bot as an <strong>admin</strong> of their channel/group first — otherwise membership checks fail. Public channels: use @username. Private: use the numeric -100… chat id.</p>
-        <button type="button" class="btn btn-primary" onclick="addSocialAutoTask()">YES — Add Follow &amp; Verify Task</button>
+
+        <div id="taskTemplateGrid" class="task-template-grid" role="group" aria-label="Task types"></div>
+        <div class="grid-2">
+          <div class="field"><label for="taskTitle">Task Title</label><input id="taskTitle" placeholder="e.g. Follow @AMPYFLY on X" /></div>
+          <div class="field"><label for="taskLink" id="taskLinkLabel">Link or Handle</label><input id="taskLink" placeholder="https://… or @handle" autocomplete="off" /></div>
+          <div class="field"><label for="taskXp">XP for this task</label><input id="taskXp" type="number" value="10" min="0" step="1" inputmode="numeric" /></div>
+          <div class="field"><label for="taskVerify">How do we verify?</label>
+            <select id="taskVerify">
+              <option value="Follow & Verify">User marks done (Scout QA checks proof)</option>
+              <option value="Screenshot Proof">📸 Screenshot proof required</option>
+              <option value="Telegram Join (auto-verify)">✈️ Telegram auto-verify (bot checks membership)</option>
+              <option value="Post URL Proof">Post URL proof</option>
+              <option value="Scout QA">Scout QA review</option>
+              <option value="Auto-Checked">Auto-checked on Ampyfly</option>
+            </select></div>
+          <div class="field" id="taskTelegramField" style="display:none;"><label for="taskTelegramChat">Telegram Channel/Group</label><input id="taskTelegramChat" placeholder="@ampyfly or -1001234567890" autocomplete="off" /></div>
+          <div class="field" id="taskKeywordField" style="display:none;"><label for="taskKeyword">Secret Keyword</label><input id="taskKeyword" placeholder="Keyword users must enter" autocomplete="off" /></div>
+        </div>
+        <button type="button" class="btn btn-primary" style="min-height:50px;" onclick="addTemplateTask()">+ Add Task</button>
       </div>
 
-      <div class="builder-block">
-        <h4>Modular Tasks</h4>
-        <p class="muted small" style="margin-bottom:14px;">Stack extra mission steps — downloads, milestones, quizzes, UGC proof and more.</p>
-        <div class="grid-2">
-          <div class="field"><label for="modType">Task Module Type</label>
-            <select id="modType">
-              <option value="clan_referral">Clan / Referral Code Growth</option>
-              <option value="app_download">App Download &amp; Signup Proof</option>
-              <option value="ingame_milestone">In-Game Milestone / UID Check</option>
-              <option value="voting_poll">Creator Award / Voting Poll</option>
-              <option value="daily_checkin">Daily Check-In Streak</option>
-              <option value="site_visit">15s Website Visit Verification</option>
-              <option value="ai_capture">Voice / Video AI Data Capture</option>
-              <option value="quiz">Auto-Graded Knowledge Quiz</option>
-              <option value="secret_keyword">Secret Keyword Gate</option>
-              <option value="ugc_proof">UGC Video / Thread Submission</option>
-              <option value="screenshot_proof">📸 Screenshot Proof (user must upload a screenshot)</option>
-              <option value="telegram_join">✈️ Telegram Join (auto-verify membership)</option>
-              <option value="onchain_check">On-Chain Wallet Verification</option>
-            </select></div>
-          <div class="field"><label for="modTitle">Task Label</label><input id="modTitle" placeholder="e.g. Reach Level 5 &amp; submit UID" /></div>
-          <div class="field"><label for="modXp">XP Value</label><input id="modXp" type="number" value="500" /></div>
-          <div class="field"><label for="modMeta">Target Link / Keyword (Optional)</label><input id="modMeta" placeholder="URL or secret keyword" /></div>
-          <div class="field"><label for="modPlatform">Platform (Optional)</label><input id="modPlatform" placeholder="e.g. X (Twitter)" /></div>
-          <div class="field"><label for="modVerify">Verify Mode (Optional)</label><input id="modVerify" placeholder="e.g. Scout QA" /></div>
-          <div class="field"><label for="modTelegramChat">Telegram Channel/Group (Telegram Join tasks)</label><input id="modTelegramChat" placeholder="@channelname or -1001234567890" autocomplete="off" /></div>
-        </div>
-        <p class="muted small" style="margin:0 0 12px;">✈️ Telegram Join: the client must add the AMPYFLY bot as an <strong>admin</strong> of their channel/group, or auto-verification cannot read membership.</p>
-        <button type="button" class="btn btn-secondary" onclick="addModularTask()">+ Add Modular Task to Stack</button>
-      </div>
-
-      <div class="builder-stack-head"><h4>Task Stack</h4><span class="muted small">Tasks publish with the campaign, in this order.</span></div>
-      <div id="builderTaskStack" style="margin:12px 0 18px;"><div class="empty-state"><strong>No tasks yet</strong>Add a social or modular task above.</div></div>
+      <div class="builder-stack-head"><h4>Your Tasks</h4><span class="muted small" id="builderTaskSummary">No tasks yet.</span></div>
+      <div id="builderTaskStack" style="margin:12px 0 18px;"><div class="empty-state"><strong>No tasks yet</strong>Use Add All Socials or pick a task type above.</div></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;">
         <button type="button" class="btn btn-coral" id="publishQuestBtn" style="min-height:54px;flex:1;" onclick="publishAdminQuest()">Publish Campaign Live →</button>
         <button type="button" class="btn btn-secondary" id="cancelEditQuestBtn" style="min-height:54px;display:none;" onclick="cancelEditQuest()">Cancel Edit</button>
@@ -1092,7 +1089,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
 <footer class="site-footer">
   <div class="footer-brand">
     <span class="brand-word" style="font-size:24px;">AMPY<em>FLY</em></span>
-    <p>© 2026 <strong>AMPYFLY</strong> — Verified Human Growth Infrastructure.<br/>Amplify your reach. Mobilize your crowd. · v1.2.3</p>
+    <p>© 2026 <strong>AMPYFLY</strong> — Verified Human Growth Infrastructure.<br/>Amplify your reach. Mobilize your crowd. · v1.2.4</p>
   </div>
   <nav class="footer-nav" aria-label="Footer">
     <button onclick="switchView('quests')">Quests</button>
@@ -1199,6 +1196,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       activeQuest: null,
       completedTasks: {},
       builderTasks: [],
+      selectedTaskTemplate: 'follow_x',
       adminUsers: [],
       adminUserSummary: null,
       isAdmin: false,
@@ -3179,68 +3177,166 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       showToast('Admin locked.');
     }
 
-    function addSocialAutoTask() {
-      const platform = document.getElementById('socPlatform').value;
-      const url = document.getElementById('socUrl').value.trim();
-      const telegram = Boolean(document.getElementById('socTelegram')?.checked);
-      const telegramChat = document.getElementById('socTelegramChat')?.value.trim() || '';
-      if (telegram && !telegramChat && !/t\.me\//i.test(url)) {
-        return showToast('✈️ Enter the Telegram channel/group (@username or -100… id) for auto-verify.');
-      }
-      if (!url && !telegram) return showToast('Enter a project URL first.');
-      const screenshot = !telegram && Boolean(document.getElementById('socScreenshot')?.checked);
-      state.builderTasks.push({
-        id: 't_' + Date.now().toString(36),
-        type: telegram ? 'telegram_join' : screenshot ? 'screenshot_proof' : 'social_follow',
-        platform: telegram ? 'Telegram' : platform,
-        title: telegram
-          ? `Join ${telegramChat || 'Telegram channel/group'} on Telegram`
-          : screenshot ? `Follow on ${platform} & Upload Screenshot Proof` : `Follow & Verify on ${platform}`,
-        url,
-        telegram_chat: telegram ? telegramChat : undefined,
-        xp: 500,
-        verifyMode: telegram ? 'Telegram Join (auto-verify)' : screenshot ? 'Screenshot Proof' : 'Follow & Verify'
-      });
-      if (document.getElementById('socScreenshot')) document.getElementById('socScreenshot').checked = false;
-      if (document.getElementById('socTelegram')) document.getElementById('socTelegram').checked = false;
-      if (document.getElementById('socTelegramChat')) document.getElementById('socTelegramChat').value = '';
-      document.getElementById('socUrl').value = '';
-      renderBuilderTasks();
+    // ---------- Galxe/TaskOn-style task templates ----------
+    const TASK_TEMPLATES = [
+      { key:'follow_x', icon:'𝕏', label:'Follow on X', hint:'Profile link or @handle', type:'social_follow', platform:'X (Twitter)', title:'Follow on X', verify:'Follow & Verify', xp:10, linkLabel:'X Profile Link or @handle', urlBase:'https://x.com/' },
+      { key:'engage_x', icon:'𝕏', label:'Like / Repost on X', hint:'Post link', type:'social_engage', platform:'X (Twitter)', title:'Like & Repost on X', verify:'Post URL Proof', xp:10, linkLabel:'X Post Link' },
+      { key:'join_telegram', icon:'✈️', label:'Join Telegram', hint:'Auto-verified by bot', type:'telegram_join', platform:'Telegram', title:'Join on Telegram', verify:'Telegram Join (auto-verify)', xp:10, linkLabel:'Telegram Link or @channel', urlBase:'https://t.me/' },
+      { key:'join_discord', icon:'💬', label:'Join Discord', hint:'Server invite link', type:'social_follow', platform:'Discord', title:'Join Discord Server', verify:'Follow & Verify', xp:10, linkLabel:'Discord Invite Link' },
+      { key:'follow_instagram', icon:'◎', label:'Follow Instagram', hint:'Profile link or @handle', type:'social_follow', platform:'Instagram', title:'Follow on Instagram', verify:'Follow & Verify', xp:10, linkLabel:'Instagram Link or @handle', urlBase:'https://instagram.com/' },
+      { key:'subscribe_youtube', icon:'▶', label:'Subscribe YouTube', hint:'Channel link or @handle', type:'social_follow', platform:'YouTube', title:'Subscribe on YouTube', verify:'Follow & Verify', xp:10, linkLabel:'YouTube Link or @channel', urlBase:'https://youtube.com/@' },
+      { key:'follow_tiktok', icon:'♪', label:'Follow TikTok', hint:'Profile link or @handle', type:'social_follow', platform:'TikTok', title:'Follow on TikTok', verify:'Follow & Verify', xp:10, linkLabel:'TikTok Link or @handle', urlBase:'https://tiktok.com/@' },
+      { key:'visit_website', icon:'🌐', label:'Visit Website', hint:'Any link', type:'site_visit', platform:'Website', title:'Visit Website', verify:'Follow & Verify', xp:5, linkLabel:'Website Link' },
+      { key:'app_download', icon:'📱', label:'Download App', hint:'Play Store / App Store', type:'app_download', platform:'App Download', title:'Download the App', verify:'Screenshot Proof', xp:20, linkLabel:'App Download Link' },
+      { key:'app_signup', icon:'✅', label:'Sign Up in App', hint:'Create account', type:'app_download', platform:'App Signup', title:'Create Your Account', verify:'Screenshot Proof', xp:50, linkLabel:'App / Signup Link' },
+      { key:'screenshot_proof', icon:'📸', label:'Screenshot Proof', hint:'Up to 12 images', type:'screenshot_proof', platform:'Screenshot Proof', title:'Upload Screenshot Proof', verify:'Screenshot Proof', xp:10, linkLabel:'Link (optional)' },
+      { key:'ugc_proof', icon:'🎬', label:'Post / UGC Proof', hint:'Thread, video, content', type:'ugc_proof', platform:'UGC', title:'Create a Post / UGC', verify:'Post URL Proof', xp:20, linkLabel:'Link (optional)' },
+      { key:'secret_keyword', icon:'🔑', label:'Secret Keyword', hint:'Keyword gate', type:'secret_keyword', platform:'Keyword', title:'Enter the Secret Keyword', verify:'Instant Check', xp:10, linkLabel:'Link (optional)' },
+      { key:'custom', icon:'✎', label:'Custom Task', hint:'Anything else', type:'task', platform:'Custom', title:'', verify:'Scout QA', xp:10, linkLabel:'Link (optional)' }
+    ];
+    function taskTemplate(key) {
+      return TASK_TEMPLATES.find(t => t.key === key) || TASK_TEMPLATES[0];
     }
-
-    function addModularTask() {
-      const type = document.getElementById('modType').value;
-      const title = document.getElementById('modTitle').value.trim();
-      const xp = Number(document.getElementById('modXp').value || 500);
-      const meta = document.getElementById('modMeta').value.trim();
-      const platform = document.getElementById('modPlatform')?.value.trim();
-      const verifyMode = document.getElementById('modVerify')?.value.trim();
-      const telegramChat = document.getElementById('modTelegramChat')?.value.trim() || '';
-      if (!title) return showToast('Enter a task label.');
-      if (type === 'telegram_join' && !telegramChat && !/^(@|https?:\/\/t\.me\/|-?\d+$)/i.test(meta)) {
-        return showToast('✈️ Enter the Telegram channel/group (@username or -100… id) for auto-verify.');
+    function renderTaskTemplates() {
+      const grid = document.getElementById('taskTemplateGrid');
+      if (!grid) return;
+      grid.innerHTML = TASK_TEMPLATES.map(t => `
+        <button type="button" class="task-template-btn ${state.selectedTaskTemplate === t.key ? 'active' : ''}"
+          onclick="selectTaskTemplate('${t.key}')" aria-pressed="${state.selectedTaskTemplate === t.key}">
+          ${t.icon} ${esc(t.label)}<small>${esc(t.hint)}</small>
+        </button>`).join('');
+    }
+    function selectTaskTemplate(key, focusLink = true) {
+      state.selectedTaskTemplate = key;
+      const t = taskTemplate(key);
+      renderTaskTemplates();
+      const titleEl = document.getElementById('taskTitle');
+      if (titleEl) titleEl.value = t.title;
+      const xpEl = document.getElementById('taskXp');
+      if (xpEl) xpEl.value = t.xp;
+      const verifyEl = document.getElementById('taskVerify');
+      if (verifyEl) {
+        if (![...verifyEl.options].some(o => o.value === t.verify)) {
+          const opt = document.createElement('option');
+          opt.value = t.verify; opt.textContent = t.verify;
+          verifyEl.appendChild(opt);
+        }
+        verifyEl.value = t.verify;
       }
-      state.builderTasks.push({
-        id: 'm_' + Date.now().toString(36),
-        type,
-        platform: platform || (type === 'screenshot_proof' ? 'Screenshot Proof' : type === 'telegram_join' ? 'Telegram' : type.replace(/_/g, ' ').toUpperCase()),
-        title,
-        url: meta.startsWith('http') ? meta : '',
-        keyword: type !== 'telegram_join' && !meta.startsWith('http') ? meta : '',
-        telegram_chat: type === 'telegram_join' ? (telegramChat || meta) : undefined,
-        xp,
-        verifyMode: type === 'telegram_join' ? 'Telegram Join (auto-verify)' : verifyMode || (type === 'screenshot_proof' ? 'Screenshot Proof' : 'Modular Audit')
+      const linkLabel = document.getElementById('taskLinkLabel');
+      if (linkLabel) linkLabel.textContent = t.linkLabel;
+      const tgField = document.getElementById('taskTelegramField');
+      if (tgField) tgField.style.display = t.type === 'telegram_join' ? '' : 'none';
+      const kwField = document.getElementById('taskKeywordField');
+      if (kwField) kwField.style.display = t.type === 'secret_keyword' ? '' : 'none';
+      if (focusLink) document.getElementById('taskLink')?.focus();
+    }
+    function normalizeTaskUrl(template, raw) {
+      let value = String(raw || '').trim();
+      if (!value) return '';
+      if (value.startsWith('@') && template.urlBase) {
+        return template.urlBase + value.slice(1).replace(/^@/, '');
+      }
+      if (!/^https?:\/\//i.test(value) && /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(value)) {
+        return 'https://' + value;
+      }
+      return value;
+    }
+    function telegramChatFrom(value, url) {
+      const raw = String(value || '').trim();
+      if (raw) return raw;
+      const match = String(url || '').match(/t\.me\/([A-Za-z0-9_]+)/i);
+      return match ? '@' + match[1] : '';
+    }
+    function pushBuilderTask(task) {
+      const duplicate = state.builderTasks.some(t =>
+        t.type === task.type && t.url && task.url && t.url === task.url);
+      if (duplicate) return false;
+      state.builderTasks.push({ id: 't_' + Date.now().toString(36) + '_' + state.builderTasks.length, ...task });
+      return true;
+    }
+    function addTemplateTask() {
+      const t = taskTemplate(state.selectedTaskTemplate);
+      const title = document.getElementById('taskTitle').value.trim() || t.title;
+      if (!title) return showToast('Give the task a title first.');
+      const url = normalizeTaskUrl(t, document.getElementById('taskLink').value);
+      const linkOptional = ['screenshot_proof', 'ugc_proof', 'secret_keyword', 'custom'].includes(t.key);
+      if (!url && !linkOptional) return showToast(`Paste the ${t.linkLabel.toLowerCase()} first.`);
+      if (url && !/^https?:\/\//i.test(url)) return showToast('That link does not look right — paste a full link or @handle.');
+      const xp = Number(document.getElementById('taskXp').value || 0);
+      if (!Number.isFinite(xp) || xp < 0) return showToast('XP must be 0 or more.');
+      const verifyMode = document.getElementById('taskVerify').value;
+      const telegramChat = t.type === 'telegram_join' || verifyMode === 'Telegram Join (auto-verify)'
+        ? telegramChatFrom(document.getElementById('taskTelegramChat').value, url) : '';
+      if ((t.type === 'telegram_join' || verifyMode === 'Telegram Join (auto-verify)') && !telegramChat) {
+        return showToast('✈️ Enter the Telegram channel/group (@username) for auto-verify.');
+      }
+      const keyword = t.type === 'secret_keyword'
+        ? document.getElementById('taskKeyword').value.trim() : '';
+      if (t.type === 'secret_keyword' && !keyword) return showToast('Enter the secret keyword.');
+      const added = pushBuilderTask({
+        type: verifyMode === 'Telegram Join (auto-verify)' ? 'telegram_join'
+          : verifyMode === 'Screenshot Proof' && t.type === 'social_follow' ? 'screenshot_proof' : t.type,
+        platform: t.platform, title, url, xp: Math.floor(xp), verifyMode,
+        telegram_chat: telegramChat || undefined,
+        keyword: keyword || undefined
       });
-      if (document.getElementById('modTelegramChat')) document.getElementById('modTelegramChat').value = '';
-      document.getElementById('modTitle').value = '';
-      document.getElementById('modMeta').value = '';
-      if (document.getElementById('modPlatform')) document.getElementById('modPlatform').value = '';
-      if (document.getElementById('modVerify')) document.getElementById('modVerify').value = '';
+      if (!added) return showToast('That task is already in your list.');
+      document.getElementById('taskLink').value = '';
+      if (document.getElementById('taskTelegramChat')) document.getElementById('taskTelegramChat').value = '';
+      if (document.getElementById('taskKeyword')) document.getElementById('taskKeyword').value = '';
       renderBuilderTasks();
+      showToast(`✅ Task added: ${title}. Add the next one, or publish below.`);
+      document.getElementById('builderTaskStack')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    function addAllSocialTasks() {
+      const xp = Math.max(0, Math.floor(Number(document.getElementById('qsXp').value || 10)) || 0);
+      const rows = [
+        ['follow_x', 'qsX'], ['join_telegram', 'qsTelegram'], ['join_discord', 'qsDiscord'],
+        ['follow_instagram', 'qsInstagram'], ['subscribe_youtube', 'qsYoutube'], ['follow_tiktok', 'qsTiktok']
+      ];
+      let added = 0, skipped = 0;
+      for (const [key, inputId] of rows) {
+        const raw = document.getElementById(inputId)?.value.trim();
+        if (!raw) continue;
+        const t = taskTemplate(key);
+        const url = normalizeTaskUrl(t, raw);
+        const handle = raw.startsWith('@') ? raw : '';
+        const title = key === 'join_telegram'
+          ? `Join ${telegramChatFrom(raw, url) || 'Telegram'} on Telegram`
+          : handle ? `${t.title.replace(/ on | Server$/, ' ')}${handle}`.replace(/\s+/g, ' ').trim()
+          : t.title;
+        const ok = pushBuilderTask({
+          type: t.type, platform: t.platform,
+          title: key === 'follow_x' && handle ? `Follow ${handle} on X`
+            : key === 'follow_instagram' && handle ? `Follow ${handle} on Instagram`
+            : key === 'subscribe_youtube' && handle ? `Subscribe to ${handle} on YouTube`
+            : key === 'follow_tiktok' && handle ? `Follow ${handle} on TikTok`
+            : title,
+          url, xp, verifyMode: t.verify,
+          telegram_chat: key === 'join_telegram' ? telegramChatFrom(raw, url) : undefined
+        });
+        if (ok) { added += 1; document.getElementById(inputId).value = ''; }
+        else skipped += 1;
+      }
+      if (!added && !skipped) return showToast('Paste at least one social link or handle first.');
+      renderBuilderTasks();
+      showToast(`✅ ${added} social task${added === 1 ? '' : 's'} added${skipped ? ` · ${skipped} already in list` : ''}.`);
+      document.getElementById('builderTaskStack')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
     function removeBuilderTask(idx) {
+      const task = state.builderTasks[idx];
       state.builderTasks.splice(idx, 1);
+      renderBuilderTasks();
+      showToast(task ? `🗑 Task deleted: ${task.title}` : 'Task deleted.');
+    }
+    function duplicateBuilderTask(idx) {
+      const task = state.builderTasks[idx];
+      if (!task) return;
+      state.builderTasks.splice(idx + 1, 0, {
+        ...task, id: 't_' + Date.now().toString(36) + '_copy'
+      });
       renderBuilderTasks();
     }
     function moveBuilderTask(idx, direction) {
@@ -3263,40 +3359,56 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
     function renderBuilderTasks() {
       const stack = document.getElementById('builderTaskStack');
       if (!stack) return;
+      const summary = document.getElementById('builderTaskSummary');
+      const totalXp = state.builderTasks.reduce((n, t) => n + Number(t.xp || 0), 0);
+      if (summary) {
+        summary.textContent = state.builderTasks.length
+          ? `${state.builderTasks.length} task${state.builderTasks.length === 1 ? '' : 's'} · ${totalXp.toLocaleString()} task XP total · publish in this order`
+          : 'No tasks yet.';
+      }
       if (!state.builderTasks.length) {
-        stack.innerHTML = emptyHTML('No tasks yet', 'Add a social or modular task above.');
+        stack.innerHTML = emptyHTML('No tasks yet', 'Use Add All Socials or pick a task type above.');
         return;
       }
+      const typeOptions = ['social_follow','social_engage','app_download','screenshot_proof','telegram_join','ugc_proof','secret_keyword','site_visit','alpha_post','clan_referral','voting_poll','quiz','onchain_check','task'];
+      const verifyOptions = ['Follow & Verify','Screenshot Proof','Telegram Join (auto-verify)','Post URL Proof','Scout QA','Auto-Checked','Referral Code','Instant Check','Modular Audit'];
       stack.innerHTML = state.builderTasks.map((t, idx) => `
-        <div class="task-row" style="align-items:flex-start;">
+        <div class="builder-task-card">
+          <div class="builder-task-head">
+            <strong>Task ${idx + 1} · ${esc(t.platform || 'Task')}</strong>
+            <span class="status-chip status-LIVE">${Number(t.xp || 0).toLocaleString()} XP</span>
+          </div>
           <div class="builder-task-edit">
-            <div class="field wide"><label>Task ${idx + 1} Title</label>
+            <div class="field wide"><label>Title</label>
               <input value="${esc(t.title || '')}" oninput="updateBuilderTask(${idx},'title',this.value)" aria-label="Task ${idx + 1} title" /></div>
+            <div class="field wide"><label>Link</label>
+              <input value="${esc(t.url || '')}" placeholder="https://…" oninput="updateBuilderTask(${idx},'url',this.value)" aria-label="Task ${idx + 1} link" /></div>
+            <div class="field"><label>XP</label>
+              <input type="number" min="0" step="1" value="${Number(t.xp || 0)}" oninput="updateBuilderTask(${idx},'xp',this.value)" aria-label="Task ${idx + 1} XP" /></div>
+            <div class="field"><label>Verify</label>
+              <select onchange="updateBuilderTask(${idx},'verifyMode',this.value)" aria-label="Task ${idx + 1} verify mode">
+                ${verifyOptions.map(v => `<option value="${v}" ${t.verifyMode === v ? 'selected' : ''}>${v === 'Screenshot Proof' ? '📸 Screenshot Proof' : v === 'Telegram Join (auto-verify)' ? '✈️ Telegram auto-verify' : v}</option>`).join('')}
+                ${t.verifyMode && !verifyOptions.includes(t.verifyMode) ? `<option value="${esc(t.verifyMode)}" selected>${esc(t.verifyMode)}</option>` : ''}
+              </select></div>
             <div class="field"><label>Platform</label>
               <input value="${esc(t.platform || '')}" oninput="updateBuilderTask(${idx},'platform',this.value)" aria-label="Task ${idx + 1} platform" /></div>
             <div class="field"><label>Type</label>
               <select onchange="updateBuilderTask(${idx},'type',this.value)" aria-label="Task ${idx + 1} type">
-                ${['social_follow','social_engage','alpha_post','clan_referral','secret_keyword','app_download','ugc_proof','screenshot_proof','telegram_join','voting_poll','site_visit','quiz','onchain_check','task'].map(v => `<option value="${v}" ${t.type === v ? 'selected' : ''}>${v === 'screenshot_proof' ? '📸 Screenshot Proof' : v === 'telegram_join' ? '✈️ Telegram Join (auto-verify)' : v}</option>`).join('')}
-                ${t.type && !['social_follow','social_engage','alpha_post','clan_referral','secret_keyword','app_download','ugc_proof','screenshot_proof','telegram_join','voting_poll','site_visit','quiz','onchain_check','task'].includes(t.type) ? `<option value="${esc(t.type)}" selected>${esc(t.type)}</option>` : ''}
+                ${typeOptions.map(v => `<option value="${v}" ${t.type === v ? 'selected' : ''}>${v.replace(/_/g, ' ')}</option>`).join('')}
+                ${t.type && !typeOptions.includes(t.type) ? `<option value="${esc(t.type)}" selected>${esc(t.type)}</option>` : ''}
               </select></div>
-            <div class="field"><label>Verify Mode</label>
-              <select onchange="updateBuilderTask(${idx},'verifyMode',this.value)" aria-label="Task ${idx + 1} verify mode">
-                ${['Follow & Verify','Post URL Proof','Screenshot Proof','Telegram Join (auto-verify)','Scout QA','Auto-Checked','Referral Code','Instant Check','Modular Audit'].map(v => `<option value="${v}" ${t.verifyMode === v ? 'selected' : ''}>${v === 'Screenshot Proof' ? '📸 Screenshot Proof' : v === 'Telegram Join (auto-verify)' ? '✈️ Telegram Join (auto-verify)' : v}</option>`).join('')}
-                ${t.verifyMode && !['Follow & Verify','Post URL Proof','Screenshot Proof','Telegram Join (auto-verify)','Scout QA','Auto-Checked','Referral Code','Instant Check','Modular Audit'].includes(t.verifyMode) ? `<option value="${esc(t.verifyMode)}" selected>${esc(t.verifyMode)}</option>` : ''}
-              </select></div>
-            <div class="field"><label>XP</label>
-              <input type="number" min="0" step="1" value="${Number(t.xp || 0)}" oninput="updateBuilderTask(${idx},'xp',this.value)" aria-label="Task ${idx + 1} XP" /></div>
-            <div class="field wide"><label>Task URL</label>
-              <input value="${esc(t.url || '')}" placeholder="https://…" oninput="updateBuilderTask(${idx},'url',this.value)" aria-label="Task ${idx + 1} URL" /></div>
-            <div class="field wide"><label>Keyword (keyword tasks only)</label>
-              <input value="${esc(t.keyword || '')}" oninput="updateBuilderTask(${idx},'keyword',this.value)" aria-label="Task ${idx + 1} keyword" /></div>
-            <div class="field wide"><label>✈️ Telegram Channel/Group (Telegram Join tasks — bot must be admin there)</label>
-              <input value="${esc(t.telegram_chat || '')}" placeholder="@channelname or -1001234567890" oninput="updateBuilderTask(${idx},'telegram_chat',this.value)" aria-label="Task ${idx + 1} Telegram channel or group" /></div>
+            ${t.type === 'telegram_join' || t.verifyMode === 'Telegram Join (auto-verify)' ? `
+            <div class="field wide"><label>✈️ Telegram Channel/Group (bot must be admin there)</label>
+              <input value="${esc(t.telegram_chat || '')}" placeholder="@channelname or -1001234567890" oninput="updateBuilderTask(${idx},'telegram_chat',this.value)" aria-label="Task ${idx + 1} Telegram channel" /></div>` : ''}
+            ${t.type === 'secret_keyword' ? `
+            <div class="field wide"><label>Secret Keyword</label>
+              <input value="${esc(t.keyword || '')}" oninput="updateBuilderTask(${idx},'keyword',this.value)" aria-label="Task ${idx + 1} keyword" /></div>` : ''}
           </div>
-          <div class="task-actions">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
             <button type="button" class="btn btn-secondary btn-sm" onclick="moveBuilderTask(${idx},-1)" ${idx === 0 ? 'disabled' : ''}>↑ Move Up</button>
             <button type="button" class="btn btn-secondary btn-sm" onclick="moveBuilderTask(${idx},1)" ${idx === state.builderTasks.length - 1 ? 'disabled' : ''}>↓ Move Down</button>
-            <button type="button" class="btn btn-coral btn-sm" onclick="removeBuilderTask(${idx})">Remove</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="duplicateBuilderTask(${idx})">⧉ Duplicate</button>
+            <button type="button" class="btn btn-coral btn-sm" onclick="removeBuilderTask(${idx})">🗑 Delete Task</button>
           </div>
         </div>`).join('');
     }
@@ -3405,6 +3517,9 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
     async function publishAdminQuest() {
       const title = document.getElementById('qTitle').value.trim();
       if (!title) return showToast('Campaign title is required.');
+      if (!state.builderTasks.length) {
+        return showToast('Add at least one task first — use Add All Socials or pick a task type.');
+      }
       const badTelegramTask = state.builderTasks.find(t => isTelegramTask(t) && !String(t.telegram_chat || '').trim());
       if (badTelegramTask) {
         return showToast(`✈️ Telegram Join task "${badTelegramTask.title}" needs a channel/group (@username or -100… id) in the task stack.`);
@@ -3792,6 +3907,14 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
             <strong>${esc(q.title)}</strong>
             <div class="admin-item-meta"><span class="status-chip status-${status}">${status}</span> ${esc(q.brand || '')} · ${esc(formatReward(q))}${earnText(q) ? ` · ${esc(earnText(q))}/approved` : ''} · ${esc(participantsLabel(q))} · Tasks v${questVersionOf(q)}</div>
             ${capacityHTML(q, 'admin')}
+            <div class="admin-task-list">
+              <strong style="font-size:12.5px;">Tasks (${(q.tasks || []).length})</strong>
+              ${(q.tasks || []).map((t, ti) => `
+                <div class="admin-task-row">
+                  <span>${ti + 1}. ${esc(t.title || 'Task')} · ${Number(t.xp || 0).toLocaleString()} XP</span>
+                  <button type="button" class="btn btn-coral btn-sm" onclick="deleteQuestTask(${jsArg(q.id)},${ti})">🗑 Delete Task</button>
+                </div>`).join('') || '<div class="admin-item-meta">No tasks on this campaign.</div>'}
+            </div>
             <div class="campaign-link-box"><strong>Campaign link:</strong> ${esc(campaignUrl(q.id))}<br/>
               <button type="button" class="btn btn-secondary btn-sm" style="margin-top:7px;" onclick="copyAdminValue(campaignUrl(${jsArg(q.id)}))">🔗 Copy Campaign Link</button>
             </div>
@@ -3806,7 +3929,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
             <button class="btn ${status === 'LIVE' ? 'btn-secondary' : 'btn-lime'} btn-sm" onclick="toggleQuestStatus(${jsArg(q.id)},${jsArg(status === 'LIVE' ? 'ENDED' : 'LIVE')})">${status === 'LIVE' ? 'End Quest' : 'Go Live'}</button>
             <button class="btn btn-secondary btn-sm" onclick="downloadCampaignExport(${jsArg(q.id)},false)">Export Users</button>
             <button class="btn btn-lime btn-sm" onclick="downloadCampaignExport(${jsArg(q.id)},true)">Payout List</button>
-            <button class="btn btn-coral btn-sm" onclick="deleteQuest(${jsArg(q.id)})">Delete</button>
+            <button class="btn btn-coral btn-sm" onclick="deleteQuest(${jsArg(q.id)})">🗑 Delete Campaign</button>
           </div>
         </div>`;
       }).join('') : emptyHTML('No quests yet', 'Publish your first campaign with the builder above.');
@@ -4031,8 +4154,30 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         showToast(e.message);
       }
     }
+    async function deleteQuestTask(questId, taskIndex) {
+      const q = state.quests.find(x => String(x.id) === String(questId));
+      const tasks = Array.isArray(q?.tasks) ? q.tasks : [];
+      const task = tasks[taskIndex];
+      if (!q || !task) return showToast('Task not found. Refresh Ops and try again.');
+      if (tasks.length <= 1) {
+        return showToast('This is the only task on the campaign. Add another task first (Edit Quest), then delete this one.');
+      }
+      if (!window.confirm(`Delete task "${task.title}" from "${q.title}"?\n\nThis saves immediately and bumps the task version, so completed users can re-enter for the updated tasks.`)) return;
+      try {
+        await api(`/api/admin/quests/${encodeURIComponent(questId)}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ tasks: tasks.filter((_, i) => i !== taskIndex) })
+        });
+        showToast(`🗑 Task deleted: ${task.title}`);
+        await bootstrap();
+        loadAdminOverview();
+      } catch (e) {
+        showToast(e.message);
+      }
+    }
     async function deleteQuest(id) {
-      if (!window.confirm('Delete this quest permanently? This cannot be undone.')) return;
+      const q = state.quests.find(x => String(x.id) === String(id));
+      if (!window.confirm(`Delete the whole campaign "${q?.title || id}" permanently?\n\nThis deletes the campaign itself, not just one task. This cannot be undone.`)) return;
       try {
         await api(`/api/admin/quests/${encodeURIComponent(id)}`, { method: 'DELETE' });
         showToast('Quest deleted.');
@@ -4075,6 +4220,9 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
     })();
 
     updateBuilderCurrencyLabels();
+    renderTaskTemplates();
+    selectTaskTemplate(state.selectedTaskTemplate, false);
+    renderBuilderTasks();
     setupCarousel();
     bootstrap();
   </script>

@@ -1835,7 +1835,7 @@ app.post('/api/submissions', submissionLimiter, async (req, res) => {
   if (!quest_id) return res.status(400).json({ error: 'Campaign is required.' });
   const proofImages = parseProofImages(req.body);
   if (!proofImages.ok) return res.status(400).json({ error: proofImages.error });
-  const proofEmpty = !String(proof_url || '').trim() && !proofImages.values.length;
+  const proofEmpty = !String(proof_url || '').trim() && !proofImages.values.length && !String(proof_note || '').trim() && !(Array.isArray(completed_task_ids) && completed_task_ids.length);
 
   const makeEntry = (questVersion) => ({
     id: crypto.randomUUID(),
@@ -1877,7 +1877,7 @@ app.post('/api/submissions', submissionLimiter, async (req, res) => {
       }
     }
     if (proofEmpty && !tgTasks.length) {
-      return res.status(400).json({ error: 'Enter a proof link or upload a screenshot first.' });
+      return res.status(400).json({ error: 'Complete the tasks, upload screenshots, or add a note first.' });
     }
     if (questRequiresScreenshot(quest) && !proofImages.values.length) {
       return res.status(400).json({ error: '📸 Screenshot Proof required — upload at least one screenshot to submit this quest.' });
@@ -1941,7 +1941,7 @@ app.post('/api/submissions', submissionLimiter, async (req, res) => {
     }
   }
   if (proofEmpty && !tgTasks.length) {
-    return res.status(400).json({ error: 'Enter a proof link or upload a screenshot first.' });
+    return res.status(400).json({ error: 'Complete the tasks, upload screenshots, or add a note first.' });
   }
   if (questRequiresScreenshot(q) && !proofImages.values.length) {
     return res.status(400).json({ error: '📸 Screenshot Proof required — upload at least one screenshot to submit this quest.' });

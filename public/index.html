@@ -592,6 +592,19 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
 .builder-task-edit .field{margin:0}
 .builder-task-edit .wide{grid-column:1/-1}
 .qa-thumb{margin-top:9px;max-width:240px;max-height:180px;object-fit:contain;display:block;border:1px solid var(--line-soft);clip-path:var(--clip-sm);background:#fff}
+.proof-grid{margin-top:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.proof-thumb{position:relative;background:#fff;border:1px solid var(--line-soft);clip-path:var(--clip-sm);padding:6px}
+.proof-thumb img{width:100%;height:118px;object-fit:contain;display:block;background:#fff}
+.proof-thumb span{display:block;font-size:11px;font-weight:800;color:var(--navy);margin:5px 0}
+.proof-thumb .btn{width:100%;padding:6px 8px;font-size:11px}
+.proof-summary{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5}
+.qa-gallery{margin-top:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.qa-gallery a{display:block;background:#fff;border:1px solid var(--line-soft);clip-path:var(--clip-sm);padding:6px;color:var(--navy);font-size:11px;font-weight:800;text-decoration:none}
+.qa-gallery img{width:100%;height:170px;object-fit:contain;display:block;background:#fff}
+.campaign-link-box{margin-top:10px;padding:10px 12px;background:rgba(56,189,248,.08);border:1px dashed rgba(56,189,248,.45);clip-path:var(--clip-sm);font-size:12px;overflow-wrap:anywhere;line-height:1.5}
+.share-campaign-row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+.currency-toggle{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0}
+.currency-toggle .btn.active{background:var(--lime);color:var(--navy);border-color:var(--lime)}
 @media (max-width:640px){.builder-task-edit{grid-template-columns:1fr}.task-actions{min-width:0;width:100%}.avatar-img,.avatar-fallback{width:68px;height:68px}}
 </style>
 </head>
@@ -758,6 +771,12 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
     <div><span class="eyebrow">Your pass</span><h2 class="page-title">Profile</h2><p>Your reputation, rewards and payout rail — all in one place.</p></div>
   </div>
   <div class="panel profile-hero" id="profileHero"><div class="loading-state">Loading profile…</div></div>
+  <div class="currency-toggle" role="group" aria-label="Show balance in">
+    <strong>Show balance in:</strong>
+    <button type="button" class="btn btn-secondary btn-sm" id="currencyBtnNGN" onclick="setDisplayCurrency('NGN')">₦ Naira</button>
+    <button type="button" class="btn btn-secondary btn-sm" id="currencyBtnUSD" onclick="setDisplayCurrency('USD')">$ Dollar</button>
+    <span class="muted small">Campaigns keep their own currency — this only changes how amounts are shown to you.</span>
+  </div>
   <div class="kpi-grid" id="profileKpis"></div>
   <div class="panel payout-history" id="profilePayouts" style="display:none;"></div>
   <div class="panel">
@@ -941,10 +960,13 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         <div class="field"><label for="qBrand">Brand / Partner</label><input id="qBrand" placeholder="e.g. NovaPay" /></div>
         <div class="field"><label for="qSector">Sector</label><select id="qSector"><option>Gaming</option><option>AI</option><option>Web3</option><option>Fintech</option><option>Web2 Tech</option></select></div>
         <div class="field"><label for="qStatus">Status</label><select id="qStatus"><option>LIVE</option><option>UPCOMING</option><option>ENDED</option></select></div>
-        <div class="field"><label for="qUsd">Prize Pool (USD, 0 for XP-only)</label><input id="qUsd" type="number" value="500" /></div>
+        <div class="field"><label for="qCurrency">Campaign Currency</label><select id="qCurrency" onchange="updateBuilderCurrencyLabels()"><option value="USD">$ Dollar (USD)</option><option value="NGN">₦ Naira (NGN)</option></select></div>
+        <div class="field"><label for="qFxRate">Exchange Rate (₦ per $1, for display conversion)</label><input id="qFxRate" type="number" value="1400" min="1" step="0.01" inputmode="decimal" oninput="updateBuilderCurrencyLabels()" /></div>
+        <div class="field"><label for="qUsd" id="qUsdLabel">Prize Pool ($, 0 for XP-only)</label><input id="qUsd" type="number" value="500" min="0" step="0.01" inputmode="decimal" oninput="updateBuilderCurrencyLabels()" /></div>
         <div class="field"><label for="qXp">XP Prize Pool (total)</label><input id="qXp" type="number" value="2000" /></div>
         <div class="field"><label for="qMaxParticipants">Participants Needed (capacity)</label><input id="qMaxParticipants" type="number" value="100" min="1" step="1" inputmode="numeric" placeholder="e.g. 500 — blank for no cap" /></div>
-        <div class="field"><label for="qRewardPerParticipant">Reward $ per approved participant</label><input id="qRewardPerParticipant" type="number" value="5" min="0" step="0.01" inputmode="decimal" placeholder="Auto: pool ÷ capacity" /></div>
+        <div class="field"><label for="qRewardPerParticipant" id="qRewardLabel">Reward $ per approved participant</label><input id="qRewardPerParticipant" type="number" value="5" min="0" step="0.01" inputmode="decimal" placeholder="Auto: pool ÷ capacity" oninput="updateBuilderCurrencyLabels()" /></div>
+        <div class="field"><label>Conversion preview</label><div id="qCurrencyPreview" class="muted small" style="padding:12px 0;">$5.00 per approved participant</div></div>
         <div class="field"><label for="qRewardXpPerParticipant">Reward XP per approved participant</label><input id="qRewardXpPerParticipant" type="number" value="20" min="0" step="1" inputmode="numeric" placeholder="Auto: XP pool ÷ capacity" /></div>
         <div class="field"><label for="qDuration">Duration</label><input id="qDuration" value="7 Days" /></div>
         <div class="field"><label for="qNda">NDA Protected?</label><select id="qNda"><option value="false">No</option><option value="true">Yes (Undisclosed)</option></select></div>
@@ -1070,7 +1092,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
 <footer class="site-footer">
   <div class="footer-brand">
     <span class="brand-word" style="font-size:24px;">AMPY<em>FLY</em></span>
-    <p>© 2026 <strong>AMPYFLY</strong> — Verified Human Growth Infrastructure.<br/>Amplify your reach. Mobilize your crowd.</p>
+    <p>© 2026 <strong>AMPYFLY</strong> — Verified Human Growth Infrastructure.<br/>Amplify your reach. Mobilize your crowd. · v1.2.3</p>
   </div>
   <nav class="footer-nav" aria-label="Footer">
     <button onclick="switchView('quests')">Quests</button>
@@ -1131,6 +1153,16 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         <div class="field"><label for="setBio">Bio</label><input id="setBio" /></div>
       </div>
       <div class="panel">
+        <h4 class="drawer-subhead">Balance Display</h4>
+        <div class="field"><label for="setDisplayCurrency">Show balance in</label>
+          <select id="setDisplayCurrency" onchange="setDisplayCurrency(this.value)">
+            <option value="NGN">₦ Naira (NGN)</option>
+            <option value="USD">$ Dollar (USD)</option>
+          </select>
+        </div>
+        <p class="muted small">Rewards are paid in each campaign's currency, and campaign reward pools always show in that currency. This setting only changes how your own balance is displayed, converted at each campaign's exchange rate.</p>
+      </div>
+      <div class="panel">
         <h4 class="drawer-subhead">Payout Wallets</h4>
         <div class="field"><label for="setBase">Base / EVM USDC Wallet</label><input id="setBase" placeholder="0x..." autocomplete="off" /></div>
         <div class="field"><label for="setSol">Solana Address</label><input id="setSol" placeholder="Solana wallet..." autocomplete="off" /></div>
@@ -1177,13 +1209,15 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       mySubmissions: [],
       myPayouts: [],
       payoutTotals: { paid_usd: 0, pending_usd: 0 },
+      displayCurrency: (() => { try { return localStorage.getItem('ampyfly_display_currency') === 'NGN' ? 'NGN' : 'USD'; } catch { return 'USD'; } })(),
       adminPayouts: [],
       adminPayoutQuests: [],
       adminPayoutSummary: null,
       editingQuestId: null,
       alphaReturnQuestId: null,
       alphaReturnTaskId: null,
-      proofImage: null,
+      proofImages: [],
+      proofFiles: [],
       pendingAvatar: undefined,
       alphaSector: 'ALL',
       alphaSort: 'latest',
@@ -1215,6 +1249,42 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       } catch {
         return '';
       }
+    }
+    // Campaign deep links: https://ampyfly.xyz/?quest=<quest-id>
+    // Opening a campaign writes ?quest= into the address bar, so the link in
+    // the browser (or Copy Campaign Link in admin / the modal) always lands
+    // the next person directly on that campaign — even after sign-in.
+    function campaignUrl(questOrId) {
+      const id = typeof questOrId === 'object' ? questOrId?.id : questOrId;
+      return `${window.location.origin}/?quest=${encodeURIComponent(String(id || ''))}`;
+    }
+    function questIdFromUrl() {
+      const fromQuery = new URLSearchParams(window.location.search).get('quest');
+      if (fromQuery) return fromQuery;
+      const m = String(window.location.hash || '').match(/^#quest\/(.+)$/);
+      return m ? decodeURIComponent(m[1]) : '';
+    }
+    function setQuestInUrl(id) {
+      const url = new URL(window.location.href);
+      url.searchParams.set('quest', String(id));
+      if (url.hash.startsWith('#quest/')) url.hash = '';
+      history.replaceState(null, '', url.pathname + url.search + url.hash);
+    }
+    function clearQuestFromUrl() {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('quest');
+      if (url.hash.startsWith('#quest/')) url.hash = '';
+      history.replaceState(null, '', url.pathname + url.search + url.hash);
+    }
+    function openDeepLinkedQuest() {
+      const id = questIdFromUrl();
+      if (!id || !state.quests.length) return false;
+      const q = state.quests.find(x => String(x.id) === String(id));
+      if (!q) return false;
+      const alreadyOpen = document.getElementById('questModal').classList.contains('open')
+        && String(state.activeQuest?.id || '') === String(id);
+      if (!alreadyOpen) openQuestModal(id);
+      return true;
     }
     function statusOf(q) {
       const s = String(q?.status || '').toUpperCase();
@@ -1308,16 +1378,91 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         ? `<div class="turnstile-slot" data-turnstile-action="${action}"></div>` : '';
     }
 
+    // ---------- Naira / dollar display ----------
+    // Campaigns are priced natively in USD or NGN (e.g. ₦1,000 per user).
+    // The user's toggle only changes display: amounts convert at each
+    // campaign's own fx_rate (₦ per $1, set by admin in Ops).
+    const DEFAULT_FX_RATE = 1400;
+    function cleanCurrency(value) { return String(value || '').toUpperCase() === 'NGN' ? 'NGN' : 'USD'; }
+    function questCurrency(q) { return cleanCurrency(q?.currency); }
+    function questFx(q) {
+      const n = Number(q?.fx_rate_ngn_per_usd || DEFAULT_FX_RATE);
+      return Number.isFinite(n) && n >= 1 ? n : DEFAULT_FX_RATE;
+    }
+    function convertMoney(amount, fromCurrency, toCurrency, fxRate) {
+      const n = Number(amount || 0);
+      const from = cleanCurrency(fromCurrency), to = cleanCurrency(toCurrency);
+      if (from === to) return n;
+      const fx = Number(fxRate) >= 1 ? Number(fxRate) : DEFAULT_FX_RATE;
+      return from === 'NGN' ? n / fx : n * fx;
+    }
+    function formatMoney(amount, currency) {
+      const n = Number.isFinite(Number(amount)) ? Number(amount) : 0;
+      if (cleanCurrency(currency) === 'NGN') {
+        const whole = Math.round(n * 100) % 100 === 0;
+        return '₦' + n.toLocaleString('en-NG', {
+          minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2
+        });
+      }
+      return formatUSD(n);
+    }
+    function displayMoney(amount, fromCurrency, fxRate) {
+      return formatMoney(
+        convertMoney(amount, fromCurrency, state.displayCurrency, fxRate),
+        state.displayCurrency
+      );
+    }
+    function setDisplayCurrency(currency) {
+      state.displayCurrency = cleanCurrency(currency);
+      try { localStorage.setItem('ampyfly_display_currency', state.displayCurrency); } catch {}
+      const sel = document.getElementById('setDisplayCurrency');
+      if (sel) sel.value = state.displayCurrency;
+      renderAll();
+      if (state.activeQuest && document.getElementById('questModal').classList.contains('open')) {
+        openQuestModal(state.activeQuest.id);
+      }
+      if (state.user) {
+        api('/api/auth/profile', {
+          method: 'PATCH',
+          body: JSON.stringify({ display_currency: state.displayCurrency })
+        }).then(res => { if (res.user) state.user = { ...state.user, ...res.user }; }).catch(() => {});
+      }
+      showToast(`Balance now showing in ${state.displayCurrency === 'NGN' ? '₦ Naira' : '$ Dollars'}.`);
+    }
+    function syncCurrencyToggle() {
+      document.getElementById('currencyBtnNGN')?.classList.toggle('active', state.displayCurrency === 'NGN');
+      document.getElementById('currencyBtnUSD')?.classList.toggle('active', state.displayCurrency === 'USD');
+      const sel = document.getElementById('setDisplayCurrency');
+      if (sel) sel.value = state.displayCurrency;
+    }
+    // Balance in display currency, converting each payout at its campaign rate.
+    function balanceInDisplayCurrency(statusFilter) {
+      const payouts = (state.myPayouts || []).filter(p =>
+        !statusFilter || (statusFilter === 'paid' ? p.payout_status === 'paid' : p.payout_status !== 'paid'));
+      if (payouts.length) {
+        return payouts.reduce((sum, p) => sum + convertMoney(
+          Number(p.amount ?? p.amount_usd ?? 0), p.currency || 'USD',
+          state.displayCurrency, p.fx_rate_ngn_per_usd), 0);
+      }
+      const usd = statusFilter === 'paid' ? Number(state.payoutTotals?.paid_usd || 0)
+        : statusFilter === 'pending' ? Number(state.payoutTotals?.pending_usd || 0)
+        : Number(state.user?.earned_usd || 0);
+      return convertMoney(usd, 'USD', state.displayCurrency, DEFAULT_FX_RATE);
+    }
+
     function formatReward(q) {
-      const usd = Number(q.prize_usd || 0);
+      // Reward pool always shows in the campaign's own currency as set in
+      // Ops ($ stays $, ₦ stays ₦) — never converted by the balance toggle.
+      const amount = Number(q.prize_amount ?? q.prize_usd ?? 0);
       const xp = Number(q.prize_xp || 0);
-      if (usd > 0 && xp > 0) return `$${usd.toLocaleString()} + ${xp.toLocaleString()} XP`;
-      if (usd > 0) return `$${usd.toLocaleString()}`;
+      const moneyText = amount > 0 ? formatMoney(amount, questCurrency(q)) : '';
+      if (moneyText && xp > 0) return `${moneyText} + ${xp.toLocaleString()} XP`;
+      if (moneyText) return moneyText;
       return `${xp.toLocaleString()} XP`;
     }
 
     function rewardPerParticipant(q) {
-      const value = Number(q?.reward_usd_per_participant || 0);
+      const value = Number(q?.reward_amount_per_participant ?? q?.reward_usd_per_participant ?? 0);
       return Number.isFinite(value) && value > 0 ? value : 0;
     }
     function rewardXpPerParticipant(q) {
@@ -1325,10 +1470,11 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       return Number.isInteger(value) && value > 0 ? value : 0;
     }
     function earnText(q) {
-      const usd = rewardPerParticipant(q);
+      const amount = rewardPerParticipant(q);
       const xp = rewardXpPerParticipant(q);
-      if (usd && xp) return `Earn ${formatUSD(usd)} + ${xp.toLocaleString()} XP`;
-      if (usd) return `Earn ${formatUSD(usd)}`;
+      const moneyText = amount ? formatMoney(amount, questCurrency(q)) : '';
+      if (moneyText && xp) return `Earn ${moneyText} + ${xp.toLocaleString()} XP`;
+      if (moneyText) return `Earn ${moneyText}`;
       if (xp) return `Earn ${xp.toLocaleString()} XP`;
       return '';
     }
@@ -1512,6 +1658,8 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         switchView('terms');
       } else if (hash === '#privacy') {
         switchView('privacy');
+      } else {
+        openDeepLinkedQuest();
       }
     }
     window.addEventListener('hashchange', checkHashRoute);
@@ -1549,6 +1697,10 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       }
       if (meRes.status === 'fulfilled') {
         state.user = meRes.value.user || null;
+        if (state.user?.display_currency) {
+          state.displayCurrency = cleanCurrency(state.user.display_currency);
+          try { localStorage.setItem('ampyfly_display_currency', state.displayCurrency); } catch {}
+        }
         state.mySubmissions = meRes.value.my_submissions || [];
         state.myPayouts = meRes.value.my_payouts || [];
         state.payoutTotals = meRes.value.payout_totals || { paid_usd: 0, pending_usd: 0 };
@@ -1576,15 +1728,16 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
 
     function renderAll() {
       const xp = state.user ? Number(state.user.xp || 0) : 0;
-      const usd = state.user ? Number(state.user.earned_usd || 0) : 0;
       const xpPill = document.getElementById('topXp');
       const usdPill = document.getElementById('topUsd');
       xpPill.textContent = `⚡ ${xp.toLocaleString()} XP`;
-      usdPill.textContent = `$${usd.toFixed(2)}`;
+      const earnedDisplay = state.user ? balanceInDisplayCurrency() : 0;
+      const pendingDisplay = state.user ? balanceInDisplayCurrency('pending') : 0;
+      usdPill.textContent = formatMoney(earnedDisplay, state.displayCurrency);
       xpPill.setAttribute('aria-label', `Your total XP: ${xp.toLocaleString()}. View profile`);
-      const pendingUsd = Number(state.payoutTotals?.pending_usd || 0);
-      usdPill.setAttribute('aria-label', `Amount earned: $${usd.toFixed(2)}${pendingUsd > 0 ? `, $${pendingUsd.toFixed(2)} pending payout` : ''}. View profile`);
-      usdPill.title = pendingUsd > 0 ? `$${pendingUsd.toFixed(2)} pending payout` : '';
+      usdPill.setAttribute('aria-label', `Amount earned: ${formatMoney(earnedDisplay, state.displayCurrency)}${pendingDisplay > 0 ? `, ${formatMoney(pendingDisplay, state.displayCurrency)} pending payout` : ''}. View profile`);
+      usdPill.title = pendingDisplay > 0 ? `${formatMoney(pendingDisplay, state.displayCurrency)} pending payout` : '';
+      syncCurrencyToggle();
       const headerAvatar = document.getElementById('headerAvatar');
       if (headerAvatar) {
         if (state.user?.avatar_url) {
@@ -1660,7 +1813,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
     async function linkTelegram() {
       if (!state.user) {
         showToast('Sign in first to link Telegram.');
-        closeQuestModal();
+        closeQuestModal({ keepQuestParam: true });
         openSettings();
         return;
       }
@@ -1757,15 +1910,15 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         maximumFractionDigits: 2
       });
     }
-    function animateTotal(el, value) {
+    function animateTotal(el, valueUsd) {
       if (!el) return;
-      const target = Number(value) || 0;
+      const target = convertMoney(Number(valueUsd) || 0, 'USD', state.displayCurrency, DEFAULT_FX_RATE);
       const from = Number(el.dataset.value || 0);
       el.dataset.value = String(target);
       if (el._totalRaf) cancelAnimationFrame(el._totalRaf);
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (reduceMotion || from === target) {
-        el.textContent = formatUSD(target);
+        el.textContent = formatMoney(target, state.displayCurrency);
         return;
       }
       const started = performance.now();
@@ -1773,9 +1926,9 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       const tick = (now) => {
         const progress = Math.min(1, (now - started) / duration);
         const eased = 1 - Math.pow(1 - progress, 3);
-        el.textContent = formatUSD(from + (target - from) * eased);
+        el.textContent = formatMoney(from + (target - from) * eased, state.displayCurrency);
         if (progress < 1) el._totalRaf = requestAnimationFrame(tick);
-        else el.textContent = formatUSD(target);
+        else el.textContent = formatMoney(target, state.displayCurrency);
       };
       el._totalRaf = requestAnimationFrame(tick);
     }
@@ -2031,7 +2184,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       const telegramTask = isTelegramTask(t);
       const telegramDone = telegramTask && telegramVerifiedFor(q.id, t.id);
       const screenshotTask = isScreenshotTask(t);
-      const screenshotDone = screenshotTask && Boolean(state.proofImage);
+      const screenshotDone = screenshotTask && state.proofImages.length > 0;
       const referralTask = isReferralTask(t);
       const live = status === 'LIVE';
       let actions = '';
@@ -2043,7 +2196,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         } else if (!state.config.telegramEnabled) {
           actions = `<button class="btn btn-secondary btn-sm" disabled title="Telegram verification is not configured yet">✈️ Unavailable</button>`;
         } else if (!state.user) {
-          actions = `<button class="btn btn-primary btn-sm" onclick="closeQuestModal(); openSettings();">Sign In to Verify</button>`;
+          actions = `<button class="btn btn-primary btn-sm" onclick="closeQuestModal({ keepQuestParam: true }); openSettings();">Sign In to Verify</button>`;
         } else if (!state.user.telegram_id) {
           actions = `<button class="btn btn-primary btn-sm" onclick="linkTelegram()">✈️ Link Telegram</button>`;
         } else {
@@ -2053,8 +2206,8 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         actions = `<button class="btn btn-secondary btn-sm" disabled>Done ✓ (Scout QA will check)</button>`;
       } else if (screenshotTask) {
         actions = screenshotDone
-          ? `<button class="btn btn-secondary btn-sm" disabled>Done ✓ Screenshot attached</button>`
-          : `<button class="btn btn-primary btn-sm" onclick="triggerScreenshotUpload()">📸 Upload Screenshot</button>`;
+          ? `<button class="btn btn-secondary btn-sm" disabled>Done ✓ ${state.proofImages.length} screenshot${state.proofImages.length === 1 ? '' : 's'} attached</button>`
+          : `<button class="btn btn-primary btn-sm" onclick="triggerScreenshotUpload()">📸 Upload Screenshots</button>`;
       } else if (keyword) {
         actions = `<span class="task-note">Enter the keyword to complete this check.</span>`;
       } else if (alphaTask) {
@@ -2073,7 +2226,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
             <div class="task-title">${esc(t.title)}</div>
             <div class="task-meta">${esc(t.platform || t.type || 'Task')} · ${esc(t.verifyMode || 'Scout QA')}</div>
             ${link && !alphaTask && !telegramTask ? `<a class="task-link" href="${esc(link)}" target="_blank" rel="noopener noreferrer" onclick="noteTaskLinkOpened(${jsArg(q.id)},${jsArg(t.id)})">Open task link ↗</a>` : ''}
-            ${screenshotTask && live ? `<div class="task-note">📸 Screenshot Proof required — attach a screenshot in the proof form below and this task marks done.</div>` : ''}
+            ${screenshotTask && live ? `<div class="task-note">📸 Screenshot Proof required — attach up to 12 screenshots (10MB total) in the proof form below and this task marks done.</div>` : ''}
             ${telegramTask && live ? `<div class="task-note">✈️ Auto-verified: join ${esc(t.telegram_chat || 'the Telegram channel/group')} with your linked Telegram account${telegramJoinUrl(t) ? ` — <a class="task-link" href="${esc(telegramJoinUrl(t))}" target="_blank" rel="noopener noreferrer">Open Telegram ↗</a>` : ''} — then tap Verify Join. No screenshot needed.${!state.config.telegramEnabled ? ' Telegram verification is not switched on yet, so this task cannot be completed right now.' : ''}</div>` : ''}
             ${link && !alphaTask && !screenshotTask && !telegramTask && !isDone ? `<div class="task-note">We can't auto-check external follows yet — open the link, do the task, then mark it done. Scout QA reviews your proof before rewards.</div>` : ''}
             ${keyword && live && !isDone ? `
@@ -2096,8 +2249,14 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
     function openQuestModal(id) {
       const q = state.quests.find(x => String(x.id) === String(id));
       if (!q) return;
+      // Re-rendering the same quest (task done, Telegram verified, link
+      // opened) must not wipe screenshots the user already attached.
+      if (String(state.activeQuest?.id || '') !== String(q.id)) {
+        state.proofImages = [];
+        state.proofFiles = [];
+      }
       state.activeQuest = q;
-      state.proofImage = null;
+      setQuestInUrl(q.id);
       const status = statusOf(q);
       const tasks = Array.isArray(q.tasks) ? q.tasks : [];
       const myState = questStateFor(q);
@@ -2112,6 +2271,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
             ${questStateHTML(q)}
             <h2>${esc(q.title)}</h2>
             <p class="modal-reward">Total reward pool: ${esc(formatReward(q))} · ${esc(q.duration)} sprint${earnText(q) ? `<br/>Per approved participant: ${esc(earnText(q).replace(/^Earn /, ''))} when approved` : ''}</p>
+            <div class="share-campaign-row"><button type="button" class="btn btn-secondary btn-sm" onclick="copyAdminValue(campaignUrl(${jsArg(q.id)}))">🔗 Copy Campaign Link</button></div>
           </div>
           <button class="btn btn-secondary modal-close" onclick="closeQuestModal()" aria-label="Close quest details">✕</button>
         </div>
@@ -2142,15 +2302,15 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
           <div class="signin-prompt">
             <h4>Sign in to enter this sprint</h4>
             <p>Create your free AMPYFLY pass or sign in first — submissions are tied to your account so rewards land in the right wallet.</p>
-            <button class="btn btn-primary" onclick="closeQuestModal(); openSettings();">Sign In / Create Account →</button>
+            <button class="btn btn-primary" onclick="closeQuestModal({ keepQuestParam: true }); openSettings();">Sign In / Create Account →</button>
           </div>
         ` : status === 'LIVE' ? `
           <div class="proof-panel">
             <h4>Submit your proof</h4>
-            <p>${questRequiresScreenshot(q) ? '📸 This quest has a Screenshot Proof task — a screenshot is required to submit. You can add a proof link too.' : questRequiresTelegram(q) ? '✈️ Telegram Join tasks must show "Telegram verified" above before you submit. A proof link is optional for those.' : 'Drop the link that proves you did the work, upload a screenshot, or both.'} Scout QA reviews every submission before rewards are approved.</p>
+            <p>${questRequiresScreenshot(q) ? '📸 This quest has a Screenshot Proof task — upload up to 12 screenshots (10MB total) to submit. You can add a proof link too.' : questRequiresTelegram(q) ? '✈️ Telegram Join tasks must show "Telegram verified" above before you submit. A proof link is optional for those.' : 'Drop the link that proves you did the work, upload screenshots, or both.'} Scout QA reviews every submission before rewards are approved. Never upload your PIN, OTP, password, BVN or NIN.</p>
             <div class="field"><label for="subProofUrl">Proof Link / Post URL</label><input id="subProofUrl" placeholder="https://x.com/yourhandle/status/..." inputmode="url" /></div>
-            <div class="field proof-upload" id="proofUploadField"><label for="subProofImage">${questRequiresScreenshot(q) ? '📸 Screenshot Proof (required)' : 'Screenshot Proof (optional)'}</label>
-              <input id="subProofImage" type="file" accept="image/*" onchange="onProofImageChange(event)" />
+            <div class="field proof-upload" id="proofUploadField"><label for="subProofImage">${questRequiresScreenshot(q) ? '📸 Screenshot Proof (required — up to 12 images, 10MB total)' : 'Screenshot Proof (optional — up to 12 images, 10MB total)'}</label>
+              <input id="subProofImage" type="file" accept="image/*" multiple onchange="onProofImageChange(event)" />
               <div id="proofImagePreview"></div>
             </div>
             <div class="field"><label for="subProofNote">Notes / Referral Handle</label><input id="subProofNote" placeholder="Optional clan ID or note..." /></div>
@@ -2167,11 +2327,13 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       `;
       document.getElementById('questModal').classList.add('open');
       setScrollLock();
+      renderProofPreview();
       renderTurnstileWidgets(document.getElementById('questModalBody'));
     }
 
-    function closeQuestModal() {
+    function closeQuestModal(opts = {}) {
       document.getElementById('questModal').classList.remove('open');
+      if (!opts.keepQuestParam) clearQuestFromUrl();
       setScrollLock();
     }
 
@@ -2247,7 +2409,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
     }
     function triggerScreenshotUpload() {
       const input = document.getElementById('subProofImage');
-      if (!input) return showToast('Sign in and open the proof form first to upload your screenshot.');
+      if (!input) return showToast('Sign in and open the proof form first to upload your screenshots.');
       document.getElementById('proofUploadField')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       window.setTimeout(() => input.click(), 250);
     }
@@ -2262,67 +2424,124 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
           row.classList.toggle('done', attached);
           const actions = row.querySelector('.task-actions');
           if (actions) actions.innerHTML = attached
-            ? '<button class="btn btn-secondary btn-sm" disabled>Done ✓ Screenshot attached</button>'
-            : '<button class="btn btn-primary btn-sm" onclick="triggerScreenshotUpload()">📸 Upload Screenshot</button>';
+            ? `<button class="btn btn-secondary btn-sm" disabled>Done ✓ ${state.proofImages.length} screenshot${state.proofImages.length === 1 ? '' : 's'} attached</button>`
+            : '<button class="btn btn-primary btn-sm" onclick="triggerScreenshotUpload()">📸 Upload Screenshots</button>';
         }
       }
+    }
+    // Screenshot proof bundle: max 12 images, 10MB total as selected.
+    // Originals are NEVER uploaded raw — each screenshot is compressed in
+    // the browser first, so 12 phone screenshots (~10MB) become roughly
+    // 1–2.5MB stored. That protects the 1GB database and stays under
+    // Vercel's ~4.5MB request limit.
+    const PROOF_MAX_IMAGES = 12;
+    const PROOF_MAX_ORIGINAL_BYTES = 10 * 1024 * 1024;
+    function formatMB(bytes) { return `${(bytes / (1024 * 1024)).toFixed(2)}MB`; }
+    function dataUrlBytes(dataUrl) { return Math.floor(String(dataUrl || '').length * 3 / 4); }
+    async function compressProofFile(file, targetChars, count) {
+      let dim = count <= 3 ? 1200 : count <= 6 ? 1100 : 1000;
+      let quality = 0.8;
+      let dataUrl = await compressImageFile(file, dim, quality);
+      while (dataUrl.length > targetChars && dim > 640) {
+        dim = Math.max(640, Math.round(dim * 0.88));
+        quality = Math.max(0.38, quality - 0.11);
+        dataUrl = await compressImageFile(file, dim, quality);
+      }
+      return dataUrl;
+    }
+    async function recompressProofImages() {
+      const count = state.proofFiles.length;
+      const targetChars = Math.min(620000, Math.floor(3300000 / Math.max(1, count)));
+      const images = [];
+      for (const file of state.proofFiles) {
+        images.push(await compressProofFile(file, targetChars, count));
+      }
+      state.proofImages = images;
+    }
+    function renderProofPreview() {
+      const preview = document.getElementById('proofImagePreview');
+      if (!preview) return;
+      if (!state.proofImages.length) { preview.innerHTML = ''; return; }
+      const originalBytes = state.proofFiles.reduce((sum, f) => sum + Number(f.size || 0), 0);
+      const storedBytes = state.proofImages.reduce((sum, img) => sum + dataUrlBytes(img), 0);
+      preview.innerHTML = `
+        <div class="proof-grid">
+          ${state.proofImages.map((img, i) => `
+            <div class="proof-thumb">
+              <img src="${esc(img)}" alt="Screenshot proof ${i + 1} preview" />
+              <span>Screenshot ${i + 1}</span>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="removeProofImage(${i})">Remove</button>
+            </div>`).join('')}
+        </div>
+        <div class="proof-summary">${state.proofImages.length}/${PROOF_MAX_IMAGES} screenshots · selected ${formatMB(originalBytes)} of 10MB · compressed to ${formatMB(storedBytes)} for upload.
+          <button type="button" class="text-link" onclick="clearProofImages()">Remove all</button>
+        </div>`;
     }
     async function onProofImageChange(event) {
-      const file = event.target.files?.[0];
-      const preview = document.getElementById('proofImagePreview');
-      if (!file) return;
+      const selected = [...(event.target.files || [])];
+      event.target.value = '';
+      if (!selected.length) return;
+      if (selected.some(f => !String(f.type || '').startsWith('image/'))) {
+        return showToast('Choose image files only for screenshot proof.');
+      }
+      const combined = [...state.proofFiles, ...selected];
+      if (combined.length > PROOF_MAX_IMAGES) {
+        return showToast(`Maximum ${PROOF_MAX_IMAGES} screenshots — you already have ${state.proofFiles.length}, so you can add ${PROOF_MAX_IMAGES - state.proofFiles.length} more.`);
+      }
+      const totalBytes = combined.reduce((sum, f) => sum + Number(f.size || 0), 0);
+      if (totalBytes > PROOF_MAX_ORIGINAL_BYTES) {
+        return showToast(`Screenshots must be under 10MB total — yours are ${formatMB(totalBytes)}. Remove a few or use cropped screenshots.`);
+      }
       try {
-        let dataUrl = await compressImageFile(file, 1200, 0.8);
-        // Keep well under the server 700KB cap even for busy screenshots.
-        let quality = 0.65;
-        while (dataUrl.length > 900000 && quality >= 0.35) {
-          dataUrl = await compressImageFile(file, 1000, quality);
-          quality -= 0.15;
-        }
-        state.proofImage = dataUrl;
-        if (preview) {
-          preview.innerHTML = `
-            <div class="image-preview">
-              <img src="${esc(dataUrl)}" alt="Screenshot proof preview" />
-              <button type="button" class="btn btn-secondary btn-sm" onclick="clearProofImage()">Remove Screenshot</button>
-            </div>`;
-        }
+        showToast('Compressing screenshots…');
+        state.proofFiles = combined;
+        await recompressProofImages();
+        renderProofPreview();
         syncScreenshotTasks(true);
-        showToast('Screenshot attached — Screenshot Proof task done ✓');
+        showToast(`${state.proofImages.length} screenshot${state.proofImages.length === 1 ? '' : 's'} attached — Screenshot Proof task done ✓`);
       } catch (e) {
-        state.proofImage = null;
-        showToast(e.message || 'Could not read that image.');
+        state.proofFiles = state.proofFiles.slice(0, combined.length - selected.length);
+        try { await recompressProofImages(); } catch { state.proofImages = []; state.proofFiles = []; }
+        renderProofPreview();
+        syncScreenshotTasks(state.proofImages.length > 0);
+        showToast(e.message || 'Could not read those images.');
       }
     }
-    function clearProofImage() {
-      state.proofImage = null;
+    async function removeProofImage(index) {
+      state.proofFiles.splice(index, 1);
+      try { await recompressProofImages(); } catch { state.proofImages.splice(index, 1); }
+      renderProofPreview();
+      syncScreenshotTasks(state.proofImages.length > 0);
+    }
+    function clearProofImages() {
+      state.proofImages = [];
+      state.proofFiles = [];
       const input = document.getElementById('subProofImage');
       if (input) input.value = '';
-      const preview = document.getElementById('proofImagePreview');
-      if (preview) preview.innerHTML = '';
+      renderProofPreview();
       syncScreenshotTasks(false);
     }
 
     async function submitQuestProof(qId) {
       if (!state.user) {
         showToast('Sign in first to submit proof.');
-        closeQuestModal();
+        closeQuestModal({ keepQuestParam: true });
         openSettings();
         return;
       }
       const proof_url = document.getElementById('subProofUrl').value.trim();
       const proof_note = document.getElementById('subProofNote').value.trim();
       const activeQ = state.quests.find(x => String(x.id) === String(qId)) || state.activeQuest;
-      if (questRequiresScreenshot(activeQ) && !state.proofImage) {
+      if (questRequiresScreenshot(activeQ) && !state.proofImages.length) {
         triggerScreenshotUpload();
-        return showToast('📸 Screenshot Proof required — upload a screenshot to submit this quest.');
+        return showToast('📸 Screenshot Proof required — upload at least one screenshot to submit this quest.');
       }
       const tgTasks = (Array.isArray(activeQ?.tasks) ? activeQ.tasks : []).filter(isTelegramTask);
       const tgMissing = tgTasks.filter(t => !telegramVerifiedFor(qId, t.id));
       if (tgMissing.length) {
         return showToast(`✈️ Telegram Join not verified yet for ${tgMissing.map(t => t.telegram_chat || t.title).join(', ')} — join, then tap Verify Join on the task.`);
       }
-      if (!proof_url && !state.proofImage && !tgTasks.length) return showToast('Enter a proof link or upload a screenshot first.');
+      if (!proof_url && !state.proofImages.length && !tgTasks.length) return showToast('Enter a proof link or upload screenshots first.');
       try {
         await api('/api/submissions', {
           method: 'POST',
@@ -2330,12 +2549,13 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
             quest_id: qId,
             proof_url,
             proof_note,
-            proof_image: state.proofImage || undefined,
+            proof_images: state.proofImages.length ? state.proofImages : undefined,
             completed_task_ids: state.completedTasks[qId] || [],
             ...spamFields('submission', 'subWebsite')
           })
         });
-        state.proofImage = null;
+        state.proofImages = [];
+        state.proofFiles = [];
         showToast('Proof submitted to AMP Scout QA queue!');
         closeQuestModal();
         bootstrap();
@@ -2647,13 +2867,12 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         </div>
       `;
 
-      const paidUsd = Number(state.payoutTotals?.paid_usd || 0);
-      const pendUsd = Number(state.payoutTotals?.pending_usd || 0);
+      syncCurrencyToggle();
       document.getElementById('profileKpis').innerHTML = `
         <div class="kpi-box"><div class="kpi-val">${u ? Number(u.xp || 0).toLocaleString() : 0}<em> XP</em></div><div class="kpi-lbl">Season 1 Reputation</div></div>
-        <div class="kpi-box"><div class="kpi-val">$${u ? Number(u.earned_usd || 0).toFixed(2) : '0.00'}</div><div class="kpi-lbl">Total Earned</div></div>
-        <div class="kpi-box"><div class="kpi-val">$${paidUsd.toFixed(2)}</div><div class="kpi-lbl">Paid Out</div></div>
-        <div class="kpi-box"><div class="kpi-val">$${pendUsd.toFixed(2)}</div><div class="kpi-lbl">Pending Payout</div></div>
+        <div class="kpi-box"><div class="kpi-val">${formatMoney(u ? balanceInDisplayCurrency() : 0, state.displayCurrency)}</div><div class="kpi-lbl">Total Earned</div></div>
+        <div class="kpi-box"><div class="kpi-val">${formatMoney(u ? balanceInDisplayCurrency('paid') : 0, state.displayCurrency)}</div><div class="kpi-lbl">Paid Out</div></div>
+        <div class="kpi-box"><div class="kpi-val">${formatMoney(u ? balanceInDisplayCurrency('pending') : 0, state.displayCurrency)}</div><div class="kpi-lbl">Pending Payout</div></div>
         <div class="kpi-box"><div class="kpi-val">${u?.wallets?.baseUsdc ? 'SAVED' : 'ADD WALLET'}</div><div class="kpi-lbl">Payout Wallet</div></div>
       `;
       const payEl = document.getElementById('profilePayouts');
@@ -2668,7 +2887,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
                   <div class="admin-item-meta">${p.payout_status === 'paid'
                     ? `Paid${p.paid_at ? ' · ' + esc(new Date(p.paid_at).toLocaleDateString()) : ''}${p.payout_tx ? ' · Tx: ' + esc(p.payout_tx) : ''}`
                     : 'Pending payout'}</div></div>
-                <span class="status-chip ${p.payout_status === 'paid' ? 'status-LIVE' : 'status-UPCOMING'}">${p.payout_status === 'paid' ? 'PAID' : 'PENDING'} $${Number(p.amount_usd || 0).toFixed(2)}</span>
+                <span class="status-chip ${p.payout_status === 'paid' ? 'status-LIVE' : 'status-UPCOMING'}">${p.payout_status === 'paid' ? 'PAID' : 'PENDING'} ${esc(displayMoney(Number(p.amount ?? p.amount_usd ?? 0), p.currency || 'USD', p.fx_rate_ngn_per_usd))}${cleanCurrency(p.currency) !== state.displayCurrency ? ` <span style="opacity:.75;">(${esc(formatMoney(Number(p.amount ?? p.amount_usd ?? 0), p.currency || 'USD'))})</span>` : ''}</span>
               </div>`).join('');
         } else {
           payEl.style.display = 'none';
@@ -2690,6 +2909,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
 
     function renderSettingsContent() {
       const u = state.user;
+      syncCurrencyToggle();
       const authBox = document.getElementById('authBox');
       const formWrap = document.getElementById('profileSettingsForm');
       const signOutBtn = document.getElementById('signOutBtn');
@@ -2871,6 +3091,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
               solana: document.getElementById('setSol').value.trim(),
               fiatRail: document.getElementById('setFiat').value.trim()
             },
+            display_currency: state.displayCurrency,
             ...(state.pendingAvatar !== undefined ? { avatar_url: state.pendingAvatar } : {}),
             socials: {
               x: document.getElementById('setX').value.trim(),
@@ -3104,6 +3325,31 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       if (publishBtn) publishBtn.textContent = 'Save Quest Changes →';
       if (cancelBtn) cancelBtn.style.display = '';
     }
+    function builderCurrency() {
+      return cleanCurrency(document.getElementById('qCurrency')?.value);
+    }
+    function builderFx() {
+      const n = Number(document.getElementById('qFxRate')?.value || DEFAULT_FX_RATE);
+      return Number.isFinite(n) && n >= 1 ? n : DEFAULT_FX_RATE;
+    }
+    function updateBuilderCurrencyLabels() {
+      const currency = builderCurrency();
+      const symbol = currency === 'NGN' ? '₦' : '$';
+      const poolLabel = document.getElementById('qUsdLabel');
+      const rewardLabel = document.getElementById('qRewardLabel');
+      if (poolLabel) poolLabel.textContent = `Prize Pool (${symbol}, 0 for XP-only)`;
+      if (rewardLabel) rewardLabel.textContent = `Reward ${symbol} per approved participant`;
+      const preview = document.getElementById('qCurrencyPreview');
+      if (preview) {
+        const reward = Number(document.getElementById('qRewardPerParticipant')?.value || 0);
+        const pool = Number(document.getElementById('qUsd')?.value || 0);
+        const other = currency === 'NGN' ? 'USD' : 'NGN';
+        preview.textContent =
+          `${formatMoney(reward, currency)} per approved participant ≈ ${formatMoney(convertMoney(reward, currency, other, builderFx()), other)}` +
+          ` · Pool ${formatMoney(pool, currency)} ≈ ${formatMoney(convertMoney(pool, currency, other, builderFx()), other)}` +
+          ` · Rate ₦${builderFx().toLocaleString()} = $1`;
+      }
+    }
     function editQuest(id) {
       const q = state.quests.find(x => String(x.id) === String(id));
       if (!q) return showToast('Quest not found.');
@@ -3120,10 +3366,13 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         sectorEl.value = q.sector;
       }
       setBuilderValue('qStatus', statusOf(q));
-      setBuilderValue('qUsd', Number(q.prize_usd || 0));
+      setBuilderValue('qCurrency', questCurrency(q));
+      setBuilderValue('qFxRate', questFx(q));
+      setBuilderValue('qUsd', Number(q.prize_amount ?? q.prize_usd ?? 0));
       setBuilderValue('qXp', Number(q.prize_xp || 0));
       setBuilderValue('qMaxParticipants', capacityOf(q) ?? '');
-      setBuilderValue('qRewardPerParticipant', Number(q.reward_usd_per_participant || 0));
+      setBuilderValue('qRewardPerParticipant', Number(q.reward_amount_per_participant ?? q.reward_usd_per_participant ?? 0));
+      updateBuilderCurrencyLabels();
       setBuilderValue('qRewardXpPerParticipant', Number(q.reward_xp_per_participant || 0));
       document.getElementById('qRewardPerParticipant').dataset.touched = '1';
       document.getElementById('qRewardXpPerParticipant').dataset.touched = '1';
@@ -3143,6 +3392,9 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       state.builderTasks = [];
       setBuilderValue('qTitle', '');
       setBuilderValue('qBrand', '');
+      setBuilderValue('qCurrency', 'USD');
+      setBuilderValue('qFxRate', DEFAULT_FX_RATE);
+      updateBuilderCurrencyLabels();
       setBuilderValue('qSummary', '');
       setBuilderValue('qHighlights', '');
       renderBuilderTasks();
@@ -3165,8 +3417,14 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       const rewardRaw = document.getElementById('qRewardPerParticipant').value.trim();
       const rewardPerParticipant = rewardRaw === '' ? null : Number(rewardRaw);
       if (rewardPerParticipant !== null && (!Number.isFinite(rewardPerParticipant) || rewardPerParticipant < 0)) {
-        return showToast('Reward $ per approved participant must be 0 or more.');
+        return showToast('Reward per approved participant must be 0 or more.');
       }
+      const prizeAmount = Number(document.getElementById('qUsd').value || 0);
+      if (!Number.isFinite(prizeAmount) || prizeAmount < 0) {
+        return showToast('Prize pool must be 0 or more.');
+      }
+      const currency = builderCurrency();
+      const fxRate = builderFx();
       const rewardXpRaw = document.getElementById('qRewardXpPerParticipant').value.trim();
       const rewardXpPerParticipant = rewardXpRaw === '' ? null : Number(rewardXpRaw);
       if (rewardXpPerParticipant !== null && (!Number.isInteger(rewardXpPerParticipant) || rewardXpPerParticipant < 0)) {
@@ -3177,10 +3435,15 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         brand: document.getElementById('qBrand').value.trim() || 'Partner',
         sector: document.getElementById('qSector').value,
         status: document.getElementById('qStatus').value,
-        prize_usd: Number(document.getElementById('qUsd').value || 0),
+        currency,
+        prize_amount: prizeAmount,
+        reward_amount_per_participant: rewardPerParticipant,
+        fx_rate_ngn_per_usd: fxRate,
+        prize_usd: Math.round(convertMoney(prizeAmount, currency, 'USD', fxRate) * 100) / 100,
         prize_xp: Number(document.getElementById('qXp').value || 0),
         max_participants: maxParticipants,
-        reward_usd_per_participant: rewardPerParticipant,
+        reward_usd_per_participant: rewardPerParticipant === null ? null
+          : Math.round(convertMoney(rewardPerParticipant, currency, 'USD', fxRate) * 100) / 100,
         reward_xp_per_participant: rewardXpPerParticipant,
         duration: document.getElementById('qDuration').value.trim() || '7 Days',
         nda_protected: document.getElementById('qNda').value === 'true',
@@ -3208,7 +3471,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
           state.builderTasks = [];
           document.getElementById('qTitle').value = '';
           renderBuilderTasks();
-          showToast('Campaign published live!');
+          showToast('Campaign published live! Copy its campaign link in Manage Quests below.');
         }
         await bootstrap();
         loadAdminOverview();
@@ -3490,6 +3753,26 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       }
     }
 
+    async function loadProofImages(submissionId, btn) {
+      const box = document.getElementById(`qaGallery-${submissionId}`);
+      if (!box) return;
+      if (box.innerHTML) { box.innerHTML = ''; if (btn) btn.textContent = btn.textContent.replace('Hide', 'View'); return; }
+      if (btn) { btn.disabled = true; btn.textContent = 'Loading screenshots…'; }
+      try {
+        const data = await api(`/api/admin/submissions/${encodeURIComponent(submissionId)}/proof-images`);
+        const images = (data.proof_images || []).filter(v => typeof v === 'string' && v.startsWith('data:image/'));
+        box.innerHTML = images.length
+          ? `<div class="qa-gallery">${images.map((img, i) => `<a href="${esc(img)}" target="_blank" rel="noopener noreferrer"><img src="${esc(img)}" alt="Screenshot proof ${i + 1}" />Screenshot ${i + 1} ↗</a>`).join('')}</div>`
+          : '<div class="admin-item-meta">No screenshots on this submission.</div>';
+        if (btn) btn.textContent = `📸 Hide ${images.length} screenshot${images.length === 1 ? '' : 's'}`;
+      } catch (e) {
+        showToast(e.message);
+        if (btn) btn.textContent = '📸 View screenshots';
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
     async function loadAdminOverview() {
       renderExportQuestOptions();
       loadAdminUsers();
@@ -3509,6 +3792,9 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
             <strong>${esc(q.title)}</strong>
             <div class="admin-item-meta"><span class="status-chip status-${status}">${status}</span> ${esc(q.brand || '')} · ${esc(formatReward(q))}${earnText(q) ? ` · ${esc(earnText(q))}/approved` : ''} · ${esc(participantsLabel(q))} · Tasks v${questVersionOf(q)}</div>
             ${capacityHTML(q, 'admin')}
+            <div class="campaign-link-box"><strong>Campaign link:</strong> ${esc(campaignUrl(q.id))}<br/>
+              <button type="button" class="btn btn-secondary btn-sm" style="margin-top:7px;" onclick="copyAdminValue(campaignUrl(${jsArg(q.id)}))">🔗 Copy Campaign Link</button>
+            </div>
             <div class="admin-capacity-edit">
               <label for="capInput-${esc(q.id)}">Participants needed</label>
               <input id="capInput-${esc(q.id)}" data-capacity-for="${esc(q.id)}" type="number" min="1" step="1" inputmode="numeric" value="${capacityOf(q) ?? ''}" placeholder="No cap" aria-label="Participants needed for ${esc(q.title)}" />
@@ -3539,7 +3825,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
               : `<span class="proof-text">${esc(s.proof_url)}</span>`}</div>
             ${s.proof_note ? `<div class="admin-item-meta">Note: ${esc(s.proof_note)}</div>` : ''}
             <div class="admin-item-meta">${esc((state.quests.find(q => String(q.id) === String(s.quest_id)) || {}).title || s.quest_id || '')} · Quest v${Number(s.quest_version || 1)}</div>
-            ${s.proof_image ? `<a href="${esc(s.proof_image)}" target="_blank" rel="noopener noreferrer"><img class="qa-thumb" src="${esc(s.proof_image)}" alt="Screenshot proof from ${esc(s.user_handle)}" /></a><div class="admin-item-meta"><a class="proof-link" href="${esc(s.proof_image)}" target="_blank" rel="noopener noreferrer">View screenshot ↗</a></div>` : ''}
+            ${Number(s.proof_image_count || 0) > 0 ? `<div style="margin-top:9px;"><button type="button" class="btn btn-secondary btn-sm" onclick="loadProofImages(${jsArg(s.id)}, this)">📸 View ${Number(s.proof_image_count)} screenshot${Number(s.proof_image_count) === 1 ? '' : 's'}</button><div id="qaGallery-${esc(s.id)}"></div></div>` : ''}
           </div>
           ${subStatus === 'PENDING' ? `
             <div class="admin-actions">
@@ -3593,7 +3879,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       const statsEl = document.getElementById('payoutStats');
       if (statsEl && s) {
         statsEl.innerHTML = `
-          <div class="export-stat"><strong>${money(s.allocated_usd)}</strong><span>Allocated</span></div>
+          <div class="export-stat"><strong>${money(s.allocated_usd)}</strong><span>Allocated ($ equiv.)</span></div>
           <div class="export-stat"><strong>${money(s.paid_usd)}</strong><span>Paid (${s.paid_count})</span></div>
           <div class="export-stat"><strong>${money(s.pending_usd)}</strong><span>Pending (${s.unpaid_count})</span></div>`;
       }
@@ -3609,9 +3895,9 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
           return `
           <div class="admin-item-meta" style="padding:6px 0;border-bottom:1px solid rgba(56,189,248,.14);${legacySettled ? 'opacity:.65;' : ''}">
             <strong>${esc(q.quest_title)}</strong>${legacySettled
-              ? ` · Legacy — settled · Paid ${money(q.paid_usd)}`
-              : ` · Pool ${money(q.pool_usd)} · Allocated ${money(q.allocated_usd)}
-            · Paid ${money(q.paid_usd)} · Pending ${money(q.pending_usd)} · Remaining ${money(q.remaining_usd)}
+              ? ` · Legacy — settled · Paid ${esc(formatMoney(q.paid_amount ?? q.paid_usd, q.currency || 'USD'))}`
+              : ` · Pool ${esc(formatMoney(q.pool_amount ?? q.pool_usd, q.currency || 'USD'))} · Allocated ${esc(formatMoney(q.allocated_amount ?? q.allocated_usd, q.currency || 'USD'))}
+            · Paid ${esc(formatMoney(q.paid_amount ?? q.paid_usd, q.currency || 'USD'))} · Pending ${esc(formatMoney(q.pending_amount ?? q.pending_usd, q.currency || 'USD'))} · Remaining ${esc(formatMoney(q.remaining_amount ?? q.remaining_usd, q.currency || 'USD'))}
             ${q.over_pool ? '<span class="pool-warn">⚠ Over pool — allocated exceeds prize pool</span>' : ''}`}
           </div>`;
         }).join('');
@@ -3634,12 +3920,12 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
               <strong>${esc(p.display_name || p.user_handle)}</strong> <span class="muted">${esc(p.user_handle)}</span>
               <span class="status-chip ${p.payout_status === 'paid' ? 'status-LIVE' : 'status-UPCOMING'}">${p.payout_status === 'paid' ? 'PAID' : 'PENDING'}</span>
             </label>
-            <div class="admin-item-meta">${esc(p.quest_title)} · Earned total ${money(p.user_earned_usd)} · ${esc(walletText)}</div>
+            <div class="admin-item-meta">${esc(p.quest_title)} · Earned total ${money(p.user_earned_usd)} ($ equiv.) · ${esc(walletText)}</div>
             ${p.payout_status === 'paid' ? `<div class="admin-item-meta">Paid ${p.paid_at ? esc(new Date(p.paid_at).toLocaleString()) : ''}${p.payout_tx ? ' · Tx: ' + esc(p.payout_tx) : ''}</div>` : ''}
             ${p.payout_note ? `<div class="admin-item-meta">Note: ${esc(p.payout_note)}</div>` : ''}
             <div class="payout-controls" style="margin:8px 0 0;">
-              <div class="field"><label>Amount $</label>
-                <input class="payout-amount" id="payAmt-${esc(p.submission_id)}" type="number" min="0" step="0.01" value="${Number(p.amount_usd || 0).toFixed(2)}" ${p.payout_status === 'paid' ? 'disabled' : ''} /></div>
+              <div class="field"><label>Amount ${cleanCurrency(p.currency) === 'NGN' ? '₦' : '$'}</label>
+                <input class="payout-amount" id="payAmt-${esc(p.submission_id)}" type="number" min="0" step="0.01" value="${Number(p.amount ?? p.amount_usd ?? 0).toFixed(2)}" ${p.payout_status === 'paid' ? 'disabled' : ''} /></div>
               ${p.payout_status !== 'paid' ? `
                 <button class="btn btn-secondary btn-sm" onclick="savePayoutAmount(${jsArg(p.submission_id)})">Save Amount</button>
                 <div class="field"><label>Tx hash / ref</label><input id="payTx-${esc(p.submission_id)}" placeholder="Optional" /></div>
@@ -3654,10 +3940,10 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
     async function savePayoutAmount(id) {
       const input = document.getElementById(`payAmt-${id}`);
       const amount = Number(input?.value);
-      if (!Number.isFinite(amount) || amount < 0) return showToast('Amount must be $0 or more.');
+      if (!Number.isFinite(amount) || amount < 0) return showToast('Amount must be 0 or more.');
       try {
         await api(`/api/admin/payouts/${encodeURIComponent(id)}`, {
-          method: 'PATCH', body: JSON.stringify({ amount_usd: amount })
+          method: 'PATCH', body: JSON.stringify({ amount })
         });
         showToast('Payout amount saved.');
         loadPayoutLedger();
@@ -3667,10 +3953,11 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
     async function markOnePaid(id) {
       const amount = Number(document.getElementById(`payAmt-${id}`)?.value);
       const tx = document.getElementById(`payTx-${id}`)?.value.trim() || '';
-      if (!window.confirm(`Mark this payout paid${Number.isFinite(amount) ? ` (${money(amount)})` : ''}?`)) return;
+      const payoutRow = state.adminPayouts.find(x => String(x.submission_id) === String(id));
+      if (!window.confirm(`Mark this payout paid${Number.isFinite(amount) ? ` (${formatMoney(amount, payoutRow?.currency || 'USD')})` : ''}?`)) return;
       try {
         await api(`/api/admin/payouts/${encodeURIComponent(id)}/mark-paid`, {
-          method: 'POST', body: JSON.stringify({ amount_usd: amount, tx })
+          method: 'POST', body: JSON.stringify({ amount, tx })
         });
         showToast('Marked paid.');
         loadPayoutLedger(); loadAdminUsers();
@@ -3787,6 +4074,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       wire('qXp', 'qRewardXpPerParticipant', v => String(Math.floor(v)));
     })();
 
+    updateBuilderCurrencyLabels();
     setupCarousel();
     bootstrap();
   </script>

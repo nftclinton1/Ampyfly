@@ -261,6 +261,67 @@ function parseRewardXpPerParticipant(value, prizeXp, maxParticipants) {
   return { ok: true, value: num };
 }
 
+// ---------- Naira / dollar money ----------
+// Campaigns are priced natively in USD or NGN (e.g. NGN 1,000 per user).
+// Native amounts are authoritative; *_usd fields are equivalents converted
+// at the campaign's fx_rate (NGN per 1 USD, admin-set, default 1400).
+const DEFAULT_FX_RATE = 1400;
+const moneyRound = n => Math.round(Number(n || 0) * 100) / 100;
+function cleanCurrency(value, fallback = 'USD') {
+  const c = String(value || '').trim().toUpperCase();
+  return ['USD', 'NGN'].includes(c) ? c : fallback;
+}
+function parseFxRate(value, fallback = DEFAULT_FX_RATE) {
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 1 && n <= 100000 ? Math.round(n * 10000) / 10000 : fallback;
+}
+function amountToUsd(amount, currency, fxRate) {
+  const n = Number(amount || 0);
+  return moneyRound(cleanCurrency(currency) === 'NGN' ? n / parseFxRate(fxRate) : n);
+}
+function questCurrencyOf(q) { return cleanCurrency(q?.currency); }
+function questFxOf(q) { return parseFxRate(q?.fx_rate_ngn_per_usd); }
+function questPrizeAmount(q) {
+  return Number(q?.prize_amount ?? q?.prize_usd ?? 0) || 0;
+}
+function questRewardAmount(q) {
+  return Number(q?.reward_amount_per_participant ?? q?.reward_usd_per_participant ?? 0) || 0;
+}
+// Normalise money input from admin (new native fields, or legacy *_usd).
+function questMoneyFromInput(input, capacity, current = null) {
+  const has = k => Object.prototype.hasOwnProperty.call(input || {}, k);
+  const currency = cleanCurrency(has('currency') ? input.currency : current?.currency);
+  const fx = parseFxRate(has('fx_rate_ngn_per_usd') ? input.fx_rate_ngn_per_usd : current?.fx_rate_ngn_per_usd);
+  let prizeAmount;
+  if (has('prize_amount')) prizeAmount = Number(input.prize_amount || 0);
+  else if (has('prize_usd')) prizeAmount = currency === 'NGN'
+    ? moneyRound(Number(input.prize_usd || 0) * fx) : Number(input.prize_usd || 0);
+  else prizeAmount = current ? questPrizeAmount(current) : 0;
+  if (!Number.isFinite(prizeAmount) || prizeAmount < 0) return { ok: false, error: 'Prize pool must be 0 or more.' };
+  prizeAmount = moneyRound(prizeAmount);
+  let rewardAmount;
+  const rawReward = has('reward_amount_per_participant') ? input.reward_amount_per_participant
+    : has('reward_usd_per_participant') ? input.reward_usd_per_participant : undefined;
+  if (rawReward === undefined) {
+    rewardAmount = current ? questRewardAmount(current)
+      : (prizeAmount > 0 && capacity > 0 ? moneyRound(prizeAmount / capacity) : 0);
+  } else if (rawReward === null || rawReward === '') {
+    rewardAmount = prizeAmount > 0 && capacity > 0 ? moneyRound(prizeAmount / capacity) : 0;
+  } else {
+    rewardAmount = Number(rawReward);
+    if (!Number.isFinite(rewardAmount) || rewardAmount < 0) {
+      return { ok: false, error: 'Reward per approved participant must be 0 or more.' };
+    }
+    rewardAmount = moneyRound(rewardAmount);
+  }
+  return {
+    ok: true, currency, fx_rate_ngn_per_usd: fx,
+    prize_amount: prizeAmount, reward_amount_per_participant: rewardAmount,
+    prize_usd: amountToUsd(prizeAmount, currency, fx),
+    reward_usd_per_participant: amountToUsd(rewardAmount, currency, fx)
+  };
+}
+
 
 // ---------- Feature pack helpers: quest editing, images ----------
 function cleanText(value, max = 500) {
@@ -363,6 +424,57 @@ function parseDataImage(value, maxBytes) {
   if (bytes > maxBytes) return { ok: false, value: null };
   return { ok: true, value: `data:image/${m[1]};base64,${b64}` };
 }
+// Multi-image screenshot proof: up to 12 images. The browser compresses each
+// screenshot before sending, so these caps are on the *stored* (compressed)
+// size, not the user's original files (selection cap: 12 files / 10MB total).
+// Stored total is capped at 2.8MB so one submission can never eat the Neon
+// free tier, and the JSON body stays under Vercel's ~4.5MB request limit.
+const PROOF_IMAGES_MAX = 12;
+const PROOF_IMAGE_EACH_MAX_BYTES = 350 * 1024;
+const PROOF_IMAGES_TOTAL_MAX_BYTES = Math.floor(2.8 * 1024 * 1024);
+function dataImageBytes(value) {
+  const m = String(value || '').match(/;base64,([A-Za-z0-9+/=\s]+)$/);
+  return m ? Math.floor((m[1].replace(/\s/g, '').length * 3) / 4) : 0;
+}
+function parseProofImages(body) {
+  const raw = body?.proof_images;
+  if (Array.isArray(raw) && raw.length) {
+    if (raw.length > PROOF_IMAGES_MAX) {
+      return { ok: false, error: `Upload a maximum of ${PROOF_IMAGES_MAX} screenshots.` };
+    }
+    const values = [];
+    let total = 0;
+    for (const item of raw) {
+      const parsed = parseDataImage(item, PROOF_IMAGE_EACH_MAX_BYTES);
+      if (!parsed.ok || !parsed.value) {
+        return { ok: false, error: 'Each screenshot must be a JPEG, PNG or WebP image. Please re-select your screenshots so they can be compressed.' };
+      }
+      total += dataImageBytes(parsed.value);
+      if (total > PROOF_IMAGES_TOTAL_MAX_BYTES) {
+        return { ok: false, error: 'Screenshots are too large together after compression. Remove a few or use clearer, cropped screenshots.' };
+      }
+      values.push(parsed.value);
+    }
+    return { ok: true, values };
+  }
+  if (raw !== undefined && !Array.isArray(raw)) {
+    return { ok: false, error: 'Screenshots must be uploaded as a list of images.' };
+  }
+  // Legacy single-image clients.
+  const single = parseDataImage(body?.proof_image, 700 * 1024);
+  if (body?.proof_image && !single.ok) {
+    return { ok: false, error: 'Screenshot must be a JPEG, PNG or WebP image under 700KB.' };
+  }
+  return { ok: true, values: single.value ? [single.value] : [] };
+}
+function proofImagesOf(sub) {
+  let images = sub?.proof_images;
+  if (typeof images === 'string') { try { images = JSON.parse(images); } catch { images = []; } }
+  if (Array.isArray(images) && images.length) {
+    return images.filter(v => typeof v === 'string' && v.startsWith('data:image/')).slice(0, PROOF_IMAGES_MAX);
+  }
+  return sub?.proof_image ? [sub.proof_image] : [];
+}
 // ---------- v1.2 Alpha Social helpers ----------
 const ALPHA_SECTORS = ['Gaming', 'AI', 'Web3', 'Fintech'];
 const ALPHA_IMAGE_MAX_BYTES = 300 * 1024;
@@ -435,13 +547,26 @@ function loadLocalDb() {
     if (!Number.isInteger(Number(quest.tasks_version)) || Number(quest.tasks_version) < 1) {
       quest.tasks_version = 1; changed = true;
     }
+    if (!quest.currency) { quest.currency = 'USD'; changed = true; }
+    if (quest.prize_amount === undefined || quest.prize_amount === null) {
+      quest.prize_amount = Number(quest.prize_usd || 0); changed = true;
+    }
+    if (quest.reward_amount_per_participant === undefined || quest.reward_amount_per_participant === null) {
+      quest.reward_amount_per_participant = Number(quest.reward_usd_per_participant || 0); changed = true;
+    }
+    if (!quest.fx_rate_ngn_per_usd) { quest.fx_rate_ngn_per_usd = DEFAULT_FX_RATE; changed = true; }
   }
   for (const sub of db.submissions || []) {
     if (!Number.isInteger(Number(sub.quest_version)) || Number(sub.quest_version) < 1) {
       sub.quest_version = 1; changed = true;
     }
     if (sub.proof_image === undefined) { sub.proof_image = null; changed = true; }
+    if (!Array.isArray(sub.proof_images)) { sub.proof_images = sub.proof_image ? [sub.proof_image] : []; changed = true; }
     if (sub.payout_status === undefined) { sub.payout_status = 'unpaid'; changed = true; }
+    if (sub.payout_amount === undefined) {
+      sub.payout_amount = sub.payout_amount_usd ?? null; changed = true;
+    }
+    if (!sub.payout_currency) { sub.payout_currency = 'USD'; changed = true; }
     if (sub.payout_amount_usd === undefined) {
       const q = (db.quests || []).find(x => x.id === sub.quest_id);
       sub.payout_amount_usd = String(sub.status || '').toUpperCase() === 'APPROVED'
@@ -533,7 +658,7 @@ app.use(helmet({
   contentSecurityPolicy: false
 }));
 app.use(cors({ origin: true, credentials: true }));
-app.use(express.json({ limit: '2mb' }));
+app.use(express.json({ limit: '4mb' })); // 12 compressed screenshots; Vercel caps requests ~4.5MB
 app.use(cookieParser());
 
 // Serverless (Vercel): make sure the database schema and seeds are ready before any request.
@@ -976,6 +1101,7 @@ app.post('/api/auth/register', authLimiter, async (req, res) => {
       avatar_url: null,
       telegram_id: null,
       telegram_username: null,
+      display_currency: 'USD',
       created_at: new Date().toISOString()
     };
     db.users.push(user);
@@ -1114,13 +1240,15 @@ app.get('/api/auth/me', async (req, res) => {
   if (!session) return res.json({ user: null, my_submissions: [], my_payouts: [], payout_totals: { paid_usd: 0, pending_usd: 0 } });
   if (usePg) {
     const { rows } = await pool.query(
-      'SELECT id, email, display_name, handle, bio, xp, earned_usd, trust_tier, wallets, socials, avatar_url, telegram_id, telegram_username FROM users WHERE id = $1',
+      'SELECT id, email, display_name, handle, bio, xp, earned_usd, trust_tier, wallets, socials, avatar_url, telegram_id, telegram_username, display_currency FROM users WHERE id = $1',
       [session.id]
     );
     const subs = rows[0] ? await pool.query(
       `SELECT s.quest_id, s.status, s.quest_version, s.created_at,
-              s.payout_status, s.payout_amount_usd, s.paid_at, s.payout_tx,
-              q.title AS quest_title
+              s.payout_status, s.payout_amount_usd, s.payout_amount, s.payout_currency,
+              s.paid_at, s.payout_tx,
+              q.title AS quest_title, q.currency AS quest_currency,
+              q.fx_rate_ngn_per_usd AS fx_rate_ngn_per_usd
        FROM submissions s LEFT JOIN quests q ON q.id = s.quest_id
        WHERE lower(s.user_handle) = lower($1) ORDER BY s.created_at DESC`,
       [session.handle]
@@ -1128,6 +1256,9 @@ app.get('/api/auth/me', async (req, res) => {
     const my_telegram_verifications = rows[0] ? await myTelegramVerifications(session.id) : [];
     const my_payouts = subs.rows.filter(s => String(s.status).toUpperCase() === 'APPROVED')
       .map(s => ({ quest_id: s.quest_id, quest_title: s.quest_title || s.quest_id,
+        amount: Number(s.payout_amount ?? s.payout_amount_usd ?? 0),
+        currency: cleanCurrency(s.payout_currency || s.quest_currency),
+        fx_rate_ngn_per_usd: parseFxRate(s.fx_rate_ngn_per_usd),
         amount_usd: Number(s.payout_amount_usd || 0), payout_status: s.payout_status || 'unpaid',
         paid_at: s.paid_at || null, payout_tx: s.payout_tx || null, created_at: s.created_at }));
     const payout_totals = payoutTotals(subs.rows);
@@ -1145,10 +1276,16 @@ app.get('/api/auth/me', async (req, res) => {
   const my_submissions = mine
     .map(x => ({ quest_id: x.quest_id, status: x.status, quest_version: Number(x.quest_version || 1), created_at: x.created_at }));
   const my_payouts = mine.filter(x => String(x.status || '').toUpperCase() === 'APPROVED')
-    .map(x => ({ quest_id: x.quest_id,
-      quest_title: (db.quests || []).find(q => q.id === x.quest_id)?.title || x.quest_id,
-      amount_usd: Number(x.payout_amount_usd || 0), payout_status: x.payout_status || 'unpaid',
-      paid_at: x.paid_at || null, payout_tx: x.payout_tx || null, created_at: x.created_at }));
+    .map(x => {
+      const q = (db.quests || []).find(qq => qq.id === x.quest_id);
+      return { quest_id: x.quest_id,
+        quest_title: q?.title || x.quest_id,
+        amount: Number(x.payout_amount ?? x.payout_amount_usd ?? 0),
+        currency: cleanCurrency(x.payout_currency || q?.currency),
+        fx_rate_ngn_per_usd: questFxOf(q),
+        amount_usd: Number(x.payout_amount_usd || 0), payout_status: x.payout_status || 'unpaid',
+        paid_at: x.paid_at || null, payout_tx: x.payout_tx || null, created_at: x.created_at };
+    });
   const payout_totals = payoutTotals(mine);
   safeUser.earned_usd = Math.round((payout_totals.paid_usd + payout_totals.pending_usd) * 100) / 100;
   res.json({ user: safeUser, my_submissions, my_telegram_verifications: await myTelegramVerifications(session.id), my_payouts, payout_totals });
@@ -1158,6 +1295,8 @@ app.patch('/api/auth/profile', async (req, res) => {
   const session = getOptionalUser(req);
   if (!session) return res.status(401).json({ error: 'Sign in required' });
   const { display_name, bio, wallets, socials } = req.body;
+  const displayCurrency = Object.prototype.hasOwnProperty.call(req.body, 'display_currency')
+    ? cleanCurrency(req.body.display_currency) : null;
   const hasAvatar = Object.prototype.hasOwnProperty.call(req.body, 'avatar_url');
   const avatar = hasAvatar ? parseDataImage(req.body.avatar_url, 200 * 1024) : null;
   if (hasAvatar && req.body.avatar_url && !avatar.ok) {
@@ -1168,10 +1307,11 @@ app.patch('/api/auth/profile', async (req, res) => {
     const { rows } = await pool.query(
       `UPDATE users SET display_name = COALESCE($1, display_name), bio = COALESCE($2, bio),
        wallets = COALESCE($3, wallets), socials = COALESCE($4, socials),
-       avatar_url = CASE WHEN $6 THEN $7 ELSE avatar_url END
+       avatar_url = CASE WHEN $6 THEN $7 ELSE avatar_url END,
+       display_currency = COALESCE($8, display_currency)
        WHERE id = $5
-       RETURNING id, email, display_name, handle, bio, xp, earned_usd, trust_tier, wallets, socials, avatar_url, telegram_id, telegram_username`,
-      [display_name, bio, wallets ? JSON.stringify(wallets) : null, socials ? JSON.stringify(socials) : null, session.id, hasAvatar, hasAvatar ? avatar.value : null]
+       RETURNING id, email, display_name, handle, bio, xp, earned_usd, trust_tier, wallets, socials, avatar_url, telegram_id, telegram_username, display_currency`,
+      [display_name, bio, wallets ? JSON.stringify(wallets) : null, socials ? JSON.stringify(socials) : null, session.id, hasAvatar, hasAvatar ? avatar.value : null, displayCurrency]
     );
     if (rows[0]) {
       // Ledger-derived earned (see ledgerEarnedUsd): the frontend replaces
@@ -1193,6 +1333,7 @@ app.patch('/api/auth/profile', async (req, res) => {
   if (wallets) user.wallets = { ...user.wallets, ...wallets };
   if (socials) user.socials = { ...user.socials, ...socials };
   if (hasAvatar) user.avatar_url = avatar.value;
+  if (displayCurrency) user.display_currency = displayCurrency;
   saveLocalDb(db);
   const { password_hash, ...safeUser } = user;
   safeUser.earned_usd = ledgerEarnedUsd((db.submissions || [])
@@ -1490,10 +1631,8 @@ app.post('/api/admin/quests', requireAdmin, async (req, res) => {
   if (!capacity.ok) {
     return res.status(400).json({ error: 'Participants needed (max_participants) must be a positive whole number, or left empty for no cap.' });
   }
-  const reward = parseRewardPerParticipant(q.reward_usd_per_participant, q.prize_usd, capacity.value);
-  if (!reward.ok) {
-    return res.status(400).json({ error: 'Reward $ per approved participant must be 0 or more.' });
-  }
+  const money = questMoneyFromInput(q, capacity.value);
+  if (!money.ok) return res.status(400).json({ error: money.error });
   const rewardXp = parseRewardXpPerParticipant(q.reward_xp_per_participant, q.prize_xp, capacity.value);
   if (!rewardXp.ok) {
     return res.status(400).json({ error: 'Reward XP per approved participant must be a whole number, 0 or more.' });
@@ -1505,11 +1644,15 @@ app.post('/api/admin/quests', requireAdmin, async (req, res) => {
     brand: String(q.brand || 'AMPYFLY Partner').trim(),
     sector: String(q.sector || 'Web3').trim(),
     status: ['LIVE', 'ENDED', 'UPCOMING'].includes(q.status) ? q.status : 'LIVE',
-    prize_usd: Number(q.prize_usd || 0),
+    currency: money.currency,
+    prize_amount: money.prize_amount,
+    reward_amount_per_participant: money.reward_amount_per_participant,
+    fx_rate_ngn_per_usd: money.fx_rate_ngn_per_usd,
+    prize_usd: money.prize_usd,
     prize_xp: Number(q.prize_xp || 1000),
     participants: Number(q.participants || 0),
     max_participants: capacity.value,
-    reward_usd_per_participant: reward.value,
+    reward_usd_per_participant: money.reward_usd_per_participant,
     reward_xp_per_participant: rewardXp.value,
     approved_count: Number(q.approved_count || 0),
     duration: String(q.duration || '7 Days'),
@@ -1527,9 +1670,9 @@ app.post('/api/admin/quests', requireAdmin, async (req, res) => {
 
   if (usePg) {
     await pool.query(
-      `INSERT INTO quests (id, title, brand, sector, status, prize_usd, prize_xp, participants, max_participants, reward_usd_per_participant, reward_xp_per_participant, approved_count, duration, nda_protected, accent, summary, highlights, tasks, tasks_version)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)`,
-      [quest.id, quest.title, quest.brand, quest.sector, quest.status, quest.prize_usd, quest.prize_xp, quest.participants, quest.max_participants, quest.reward_usd_per_participant, quest.reward_xp_per_participant, quest.approved_count, quest.duration, quest.nda_protected, quest.accent, quest.summary, JSON.stringify(quest.highlights), JSON.stringify(quest.tasks), quest.tasks_version]
+      `INSERT INTO quests (id, title, brand, sector, status, prize_usd, prize_xp, participants, max_participants, reward_usd_per_participant, reward_xp_per_participant, approved_count, duration, nda_protected, accent, summary, highlights, tasks, tasks_version, currency, prize_amount, reward_amount_per_participant, fx_rate_ngn_per_usd)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23)`,
+      [quest.id, quest.title, quest.brand, quest.sector, quest.status, quest.prize_usd, quest.prize_xp, quest.participants, quest.max_participants, quest.reward_usd_per_participant, quest.reward_xp_per_participant, quest.approved_count, quest.duration, quest.nda_protected, quest.accent, quest.summary, JSON.stringify(quest.highlights), JSON.stringify(quest.tasks), quest.tasks_version, quest.currency, quest.prize_amount, quest.reward_amount_per_participant, quest.fx_rate_ngn_per_usd]
     );
   } else {
     const db = loadLocalDb();
@@ -1552,13 +1695,16 @@ app.patch('/api/admin/quests/:id', requireAdmin, async (req, res) => {
     capacity = parseMaxParticipants(body.max_participants);
     if (!capacity.ok) return res.status(400).json({ error: 'Participants needed (max_participants) must be a positive whole number, or empty to clear the cap.' });
   }
-  let reward = null;
-  if (has('reward_usd_per_participant')) {
-    if (body.reward_usd_per_participant === '' || body.reward_usd_per_participant === null) {
-      return res.status(400).json({ error: 'Reward $ per approved participant must be 0 or more.' });
+  if (has('currency') && !['USD', 'NGN'].includes(String(body.currency || '').toUpperCase())) {
+    return res.status(400).json({ error: 'Currency must be USD or NGN.' });
+  }
+  for (const k of ['prize_amount', 'reward_amount_per_participant', 'fx_rate_ngn_per_usd']) {
+    if (has(k) && body[k] !== null && body[k] !== '') {
+      const n = Number(body[k]);
+      if (!Number.isFinite(n) || n < 0 || (k === 'fx_rate_ngn_per_usd' && n < 1)) {
+        return res.status(400).json({ error: `${k} must be a valid number.` });
+      }
     }
-    reward = parseRewardPerParticipant(body.reward_usd_per_participant, 0, null);
-    if (!reward.ok) return res.status(400).json({ error: 'Reward $ per approved participant must be 0 or more.' });
   }
   let rewardXp = null;
   if (has('reward_xp_per_participant')) {
@@ -1568,7 +1714,7 @@ app.patch('/api/admin/quests/:id', requireAdmin, async (req, res) => {
     rewardXp = parseRewardXpPerParticipant(body.reward_xp_per_participant, 0, null);
     if (!rewardXp.ok) return res.status(400).json({ error: 'Reward XP per approved participant must be a whole number, 0 or more.' });
   }
-  for (const k of ['prize_usd', 'prize_xp']) {
+  for (const k of ['prize_xp']) {
     if (has(k)) {
       const n = Number(body[k]);
       if (!Number.isFinite(n) || n < 0) return res.status(400).json({ error: `${k} must be 0 or more.` });
@@ -1606,10 +1752,19 @@ app.patch('/api/admin/quests/:id', requireAdmin, async (req, res) => {
     if (has('status')) next.status = body.status;
     if (has('summary')) next.summary = cleanText(body.summary, 2000);
     if (has('duration')) next.duration = cleanText(body.duration, 60) || next.duration;
-    if (has('prize_usd')) next.prize_usd = Math.round(Number(body.prize_usd) * 100) / 100;
     if (has('prize_xp')) next.prize_xp = Math.floor(Number(body.prize_xp));
     if (has('max_participants')) next.max_participants = capacity.value;
-    if (has('reward_usd_per_participant')) next.reward_usd_per_participant = reward.value;
+    if (['currency', 'prize_amount', 'reward_amount_per_participant', 'fx_rate_ngn_per_usd', 'prize_usd', 'reward_usd_per_participant'].some(has)) {
+      const capForMoney = has('max_participants') ? capacity.value : current.max_participants;
+      const money = questMoneyFromInput(body, capForMoney, current);
+      if (money.ok) Object.assign(next, {
+        currency: money.currency, prize_amount: money.prize_amount,
+        reward_amount_per_participant: money.reward_amount_per_participant,
+        fx_rate_ngn_per_usd: money.fx_rate_ngn_per_usd,
+        prize_usd: money.prize_usd,
+        reward_usd_per_participant: money.reward_usd_per_participant
+      });
+    }
     if (has('reward_xp_per_participant')) next.reward_xp_per_participant = rewardXp.value;
     if (has('nda_protected')) next.nda_protected = Boolean(body.nda_protected);
     if (has('accent') && body.accent) next.accent = String(body.accent);
@@ -1637,14 +1792,16 @@ app.patch('/api/admin/quests/:id', requireAdmin, async (req, res) => {
       `UPDATE quests SET title=$1, brand=$2, sector=$3, status=$4, summary=$5, duration=$6,
          prize_usd=$7, prize_xp=$8, max_participants=$9, reward_usd_per_participant=$10,
          reward_xp_per_participant=$11, nda_protected=$12, accent=$13, highlights=$14,
-         tasks=$15, tasks_version=$16
-       WHERE id=$17 RETURNING *`,
+         tasks=$15, tasks_version=$16, currency=$17, prize_amount=$18,
+         reward_amount_per_participant=$19, fx_rate_ngn_per_usd=$20
+       WHERE id=$21 RETURNING *`,
       [next.title, next.brand, next.sector, next.status, next.summary, next.duration,
        next.prize_usd, next.prize_xp, next.max_participants ?? null,
        next.reward_usd_per_participant ?? 0, next.reward_xp_per_participant ?? 0,
        Boolean(next.nda_protected), next.accent || '#38BDF8',
        JSON.stringify(next.highlights || []), JSON.stringify(next.tasks || []),
-       questVersionOf(next), id]
+       questVersionOf(next), questCurrencyOf(next), questPrizeAmount(next),
+       questRewardAmount(next), questFxOf(next), id]
     );
     return res.json({ ok: true, quest: rows[0], tasks_version: questVersionOf(rows[0]), version_bumped: versionBumped });
   }
@@ -1676,11 +1833,9 @@ app.post('/api/submissions', submissionLimiter, async (req, res) => {
   if (!(await guardSpam(req, res, 'submission'))) return;
   const { quest_id, proof_url, proof_note, completed_task_ids } = req.body;
   if (!quest_id) return res.status(400).json({ error: 'Campaign is required.' });
-  const proofImage = parseDataImage(req.body.proof_image, 700 * 1024);
-  if (req.body.proof_image && !proofImage.ok) {
-    return res.status(400).json({ error: 'Screenshot must be a JPEG, PNG or WebP image under 700KB.' });
-  }
-  const proofEmpty = !String(proof_url || '').trim() && !proofImage.value;
+  const proofImages = parseProofImages(req.body);
+  if (!proofImages.ok) return res.status(400).json({ error: proofImages.error });
+  const proofEmpty = !String(proof_url || '').trim() && !proofImages.values.length;
 
   const makeEntry = (questVersion) => ({
     id: crypto.randomUUID(),
@@ -1689,11 +1844,14 @@ app.post('/api/submissions', submissionLimiter, async (req, res) => {
     user_handle: session.handle,
     proof_url: String(proof_url || '').trim(),
     proof_note: String(proof_note || '').trim(),
-    proof_image: proofImage.value,
+    proof_image: proofImages.values[0] || null,
+    proof_images: proofImages.values,
     completed_task_ids: Array.isArray(completed_task_ids) ? completed_task_ids.slice(0, 40) : [], // telegram ids appended below once verified
     status: 'PENDING',
     rewarded: false,
     payout_status: 'unpaid',
+    payout_amount: null,
+    payout_currency: 'USD',
     payout_amount_usd: null,
     paid_at: null,
     payout_tx: null,
@@ -1721,8 +1879,8 @@ app.post('/api/submissions', submissionLimiter, async (req, res) => {
     if (proofEmpty && !tgTasks.length) {
       return res.status(400).json({ error: 'Enter a proof link or upload a screenshot first.' });
     }
-    if (questRequiresScreenshot(quest) && !proofImage.value) {
-      return res.status(400).json({ error: '📸 Screenshot Proof required — upload a screenshot to submit this quest.' });
+    if (questRequiresScreenshot(quest) && !proofImages.values.length) {
+      return res.status(400).json({ error: '📸 Screenshot Proof required — upload at least one screenshot to submit this quest.' });
     }
     const version = questVersionOf(quest);
     const dup = await pool.query(
@@ -1755,10 +1913,11 @@ app.post('/api/submissions', submissionLimiter, async (req, res) => {
     }
     try {
       await pool.query(
-        `INSERT INTO submissions (id, quest_id, user_handle, proof_url, proof_note, completed_task_ids, quest_version, proof_image)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+        `INSERT INTO submissions (id, quest_id, user_handle, proof_url, proof_note, completed_task_ids, quest_version, proof_image, proof_images)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
         [entry.id, entry.quest_id, entry.user_handle, entry.proof_url, entry.proof_note,
-         JSON.stringify(entry.completed_task_ids), entry.quest_version, entry.proof_image]
+         JSON.stringify(entry.completed_task_ids), entry.quest_version, entry.proof_image,
+         JSON.stringify(entry.proof_images)]
       );
     } catch (err) {
       if (!returning) {
@@ -1784,8 +1943,8 @@ app.post('/api/submissions', submissionLimiter, async (req, res) => {
   if (proofEmpty && !tgTasks.length) {
     return res.status(400).json({ error: 'Enter a proof link or upload a screenshot first.' });
   }
-  if (questRequiresScreenshot(q) && !proofImage.value) {
-    return res.status(400).json({ error: '📸 Screenshot Proof required — upload a screenshot to submit this quest.' });
+  if (questRequiresScreenshot(q) && !proofImages.values.length) {
+    return res.status(400).json({ error: '📸 Screenshot Proof required — upload at least one screenshot to submit this quest.' });
   }
   const version = questVersionOf(q);
   const mine = (db.submissions || []).filter(x =>
@@ -1810,9 +1969,20 @@ app.post('/api/submissions', submissionLimiter, async (req, res) => {
 });
 
 app.get('/api/admin/overview', requireAdmin, async (req, res) => {
+  // Screenshot bundles are heavy (up to 12 images each): overview returns only
+  // the count, and QA loads one submission's images on demand below. This
+  // keeps the admin page fast and avoids re-downloading megabytes per visit.
   if (usePg) {
     const [subs, briefs, alpha, alphaReplies] = await Promise.all([
-      pool.query('SELECT * FROM submissions ORDER BY created_at DESC LIMIT 100'),
+      pool.query(
+        `SELECT id, quest_id, user_handle, proof_url, proof_note, completed_task_ids,
+                status, rewarded, quest_version, payout_status, payout_amount_usd,
+                paid_at, payout_tx, payout_note, created_at,
+                CASE WHEN jsonb_typeof(proof_images) = 'array' AND jsonb_array_length(proof_images) > 0
+                     THEN jsonb_array_length(proof_images)
+                     WHEN proof_image IS NOT NULL THEN 1 ELSE 0 END AS proof_image_count
+         FROM submissions ORDER BY created_at DESC LIMIT 100`
+      ),
       pool.query('SELECT * FROM brand_briefs ORDER BY created_at DESC LIMIT 100'),
       pool.query('SELECT * FROM alpha_posts ORDER BY created_at DESC LIMIT 100'),
       pool.query('SELECT * FROM alpha_replies ORDER BY created_at DESC LIMIT 200')
@@ -1820,7 +1990,27 @@ app.get('/api/admin/overview', requireAdmin, async (req, res) => {
     return res.json({ submissions: subs.rows, briefs: briefs.rows, alpha: alpha.rows, alpha_replies: alphaReplies.rows });
   }
   const db = loadLocalDb();
-  res.json({ submissions: db.submissions, briefs: db.brand_briefs, alpha: db.alpha_posts, alpha_replies: db.alpha_replies || [] });
+  const submissions = (db.submissions || []).map(({ proof_image, proof_images, ...rest }) => ({
+    ...rest,
+    proof_image_count: proofImagesOf({ proof_image, proof_images }).length
+  }));
+  res.json({ submissions, briefs: db.brand_briefs, alpha: db.alpha_posts, alpha_replies: db.alpha_replies || [] });
+});
+
+app.get('/api/admin/submissions/:id/proof-images', requireAdmin, async (req, res) => {
+  noStore(res);
+  if (usePg) {
+    const { rows } = await pool.query(
+      'SELECT proof_image, proof_images FROM submissions WHERE id = $1',
+      [req.params.id]
+    ).catch(() => ({ rows: [] }));
+    if (!rows[0]) return res.status(404).json({ error: 'Submission not found.' });
+    return res.json({ proof_images: proofImagesOf(rows[0]) });
+  }
+  const db = loadLocalDb();
+  const sub = (db.submissions || []).find(s => String(s.id) === String(req.params.id));
+  if (!sub) return res.status(404).json({ error: 'Submission not found.' });
+  return res.json({ proof_images: proofImagesOf(sub) });
 });
 
 // ---------- Admin User Data & Exports (never exposes password_hash) ----------
@@ -1850,15 +2040,15 @@ async function loadAdminDataset() {
   if (usePg) {
     const [users, quests, submissions] = await Promise.all([
       pool.query(
-        `SELECT id, email, display_name, handle, bio, xp, earned_usd, trust_tier, wallets, socials, avatar_url, telegram_id, telegram_username, created_at
+        `SELECT id, email, display_name, handle, bio, xp, earned_usd, trust_tier, wallets, socials, avatar_url, telegram_id, telegram_username, display_currency, created_at
          FROM users ORDER BY created_at ASC`
       ),
       pool.query(
-        `SELECT id, title, brand, sector, status, prize_usd, prize_xp, participants, max_participants, reward_usd_per_participant, reward_xp_per_participant, approved_count, duration, created_at
+        `SELECT id, title, brand, sector, status, prize_usd, prize_xp, participants, max_participants, reward_usd_per_participant, reward_xp_per_participant, approved_count, duration, currency, prize_amount, reward_amount_per_participant, fx_rate_ngn_per_usd, created_at
          FROM quests ORDER BY created_at DESC`
       ),
       pool.query(
-        `SELECT id, quest_id, user_handle, proof_url, proof_note, completed_task_ids, status, rewarded, quest_version, payout_status, payout_amount_usd, paid_at, payout_tx, payout_note, (proof_image IS NOT NULL) AS has_proof_image, created_at
+        `SELECT id, quest_id, user_handle, proof_url, proof_note, completed_task_ids, status, rewarded, quest_version, payout_status, payout_amount_usd, payout_amount, payout_currency, paid_at, payout_tx, payout_note, (proof_image IS NOT NULL OR (jsonb_typeof(proof_images) = 'array' AND jsonb_array_length(proof_images) > 0)) AS has_proof_image, created_at
          FROM submissions ORDER BY created_at ASC`
       )
     ]);
@@ -1873,11 +2063,12 @@ async function loadAdminDataset() {
       trust_tier: u.trust_tier ?? 1, wallets: safeJsonObject(u.wallets),
       socials: safeJsonObject(u.socials), avatar_url: u.avatar_url || null,
       telegram_id: u.telegram_id || null, telegram_username: u.telegram_username || null,
+      display_currency: cleanCurrency(u.display_currency),
       created_at: u.created_at || null
     })),
     quests: db.quests || [],
-    submissions: (db.submissions || []).map(({ proof_image, ...rest }) => ({
-      ...rest, has_proof_image: Boolean(proof_image)
+    submissions: (db.submissions || []).map(({ proof_image, proof_images, ...rest }) => ({
+      ...rest, has_proof_image: proofImagesOf({ proof_image, proof_images }).length > 0
     }))
   };
 }
@@ -1989,7 +2180,7 @@ function userExportRow(user, stats) {
 
 const CAMPAIGN_EXPORT_HEADERS = [
   'campaign_id', 'campaign_title', 'brand', 'campaign_status',
-  'prize_usd_pool', 'prize_xp_pool', 'reward_usd_per_participant', 'reward_xp_per_participant', 'capacity_max_participants', 'participants_in',
+  'currency', 'prize_amount_pool', 'reward_amount_per_participant', 'fx_rate_ngn_per_usd', 'prize_usd_pool', 'prize_xp_pool', 'reward_usd_per_participant', 'reward_xp_per_participant', 'capacity_max_participants', 'participants_in',
   'participant_name', 'participant_handle', 'participant_email',
   'base_usdc_wallet', 'solana_wallet', 'fiat_rail',
   'x', 'telegram', 'telegram_verified_id', 'telegram_verified_username', 'discord', 'whatsapp',
@@ -1997,7 +2188,7 @@ const CAMPAIGN_EXPORT_HEADERS = [
   'submission_status', 'latest_submission_status', 'submission_count',
   'proof_urls', 'proof_notes', 'completed_task_ids', 'proof_image',
   'first_submission_date', 'last_submission_date',
-  'payout_status', 'payout_amount_usd', 'paid_at', 'payout_tx'
+  'payout_status', 'payout_amount', 'payout_currency', 'payout_amount_usd', 'paid_at', 'payout_tx'
 ];
 
 function campaignParticipantRows(quest, users, submissions, approvedOnly) {
@@ -2039,6 +2230,7 @@ function campaignParticipantRows(quest, users, submissions, approvedOnly) {
     const dates = subs.map(s => s.created_at).filter(Boolean).sort();
     rows.push([
       quest.id, quest.title, quest.brand, quest.status,
+      questCurrencyOf(quest), questPrizeAmount(quest), questRewardAmount(quest), questFxOf(quest),
       Number(quest.prize_usd || 0), Number(quest.prize_xp || 0),
       Number(quest.reward_usd_per_participant || 0), Number(quest.reward_xp_per_participant || 0),
       quest.max_participants ?? '', Number(quest.participants || 0),
@@ -2057,6 +2249,9 @@ function campaignParticipantRows(quest, users, submissions, approvedOnly) {
       (() => { const a = subs.filter(s => String(s.status).toUpperCase() === 'APPROVED');
         if (!a.length) return '';
         return a.every(s => s.payout_status === 'paid') ? 'paid' : 'unpaid'; })(),
+      Math.round(subs.filter(s => String(s.status).toUpperCase() === 'APPROVED')
+        .reduce((n, s) => n + Number(s.payout_amount ?? s.payout_amount_usd ?? 0), 0) * 100) / 100,
+      questCurrencyOf(quest),
       Math.round(subs.filter(s => String(s.status).toUpperCase() === 'APPROVED')
         .reduce((n, s) => n + Number(s.payout_amount_usd || 0), 0) * 100) / 100,
       (() => { const a = subs.filter(s => s.paid_at).sort((x, y) => new Date(y.paid_at) - new Date(x.paid_at));
@@ -2214,6 +2409,10 @@ app.patch('/api/admin/submissions/:id', requireAdmin, async (req, res) => {
       // even across reject -> re-approve) counts approved_count and XP.
       const claim = await pool.query(
         `UPDATE submissions SET status = 'APPROVED', rewarded = TRUE,
+           payout_amount = COALESCE(payout_amount,
+             (SELECT COALESCE(reward_amount_per_participant, reward_usd_per_participant, 0) FROM quests WHERE quests.id = submissions.quest_id)),
+           payout_currency = COALESCE(
+             (SELECT currency FROM quests WHERE quests.id = submissions.quest_id), 'USD'),
            payout_amount_usd = COALESCE(payout_amount_usd,
              (SELECT COALESCE(reward_usd_per_participant,0) FROM quests WHERE quests.id = submissions.quest_id))
          WHERE id = $1 AND rewarded = FALSE RETURNING *`,
@@ -2236,6 +2435,10 @@ app.patch('/api/admin/submissions/:id', requireAdmin, async (req, res) => {
         // never reset a paid payout record.
         await pool.query(
           `UPDATE submissions SET status = $1,
+             payout_amount = COALESCE(payout_amount,
+               (SELECT COALESCE(reward_amount_per_participant, reward_usd_per_participant, 0) FROM quests WHERE quests.id = submissions.quest_id)),
+             payout_currency = COALESCE(
+               (SELECT currency FROM quests WHERE quests.id = submissions.quest_id), payout_currency, 'USD'),
              payout_amount_usd = COALESCE(payout_amount_usd,
                (SELECT COALESCE(reward_usd_per_participant,0) FROM quests WHERE quests.id = submissions.quest_id))
            WHERE id = $2`, [status, id]);
@@ -2250,8 +2453,12 @@ app.patch('/api/admin/submissions/:id', requireAdmin, async (req, res) => {
       sub.status = status;
       if (status === 'APPROVED') {
         const q0 = db.quests.find(x => x.id === sub.quest_id);
+        if (sub.payout_amount === null || sub.payout_amount === undefined) {
+          sub.payout_amount = questRewardAmount(q0);
+          sub.payout_currency = questCurrencyOf(q0);
+        }
         if (sub.payout_amount_usd === null || sub.payout_amount_usd === undefined) {
-          sub.payout_amount_usd = Number(q0?.reward_usd_per_participant || 0);
+          sub.payout_amount_usd = amountToUsd(sub.payout_amount, sub.payout_currency, questFxOf(q0));
         }
         if (!sub.payout_status) sub.payout_status = 'unpaid';
       }
@@ -2277,7 +2484,7 @@ app.patch('/api/admin/submissions/:id', requireAdmin, async (req, res) => {
 function parsePayoutAmount(v) {
   if (v === '' || v === null || v === undefined) return null;
   const n = Number(v);
-  if (!Number.isFinite(n) || n < 0 || n > 1000000) return null;
+  if (!Number.isFinite(n) || n < 0 || n > 100000000) return null;
   return Math.round(n * 100) / 100;
 }
 
@@ -2303,6 +2510,9 @@ app.get('/api/admin/payouts', requireAdmin, async (req, res) => {
         submission_id: s.id, quest_id: s.quest_id, quest_title: q ? q.title : s.quest_id,
         user_handle: s.user_handle, display_name: u ? u.display_name : '',
         email: u ? u.email : '', wallets: w, wallet_status: walletStatusOf(u),
+        amount: Number(s.payout_amount ?? s.payout_amount_usd ?? 0),
+        currency: cleanCurrency(s.payout_currency || q?.currency),
+        fx_rate_ngn_per_usd: questFxOf(q),
         amount_usd: Number(s.payout_amount_usd || 0),
         payout_status: s.payout_status === 'paid' ? 'paid' : 'unpaid',
         paid_at: s.paid_at || null, payout_tx: s.payout_tx || null,
@@ -2317,11 +2527,18 @@ app.get('/api/admin/payouts', requireAdmin, async (req, res) => {
     const allocated = r2(qr.reduce((n, x) => n + x.amount_usd, 0));
     const paid = r2(qr.filter(x => x.payout_status === 'paid').reduce((n, x) => n + x.amount_usd, 0));
     const poolUsd = Number(q.prize_usd || 0);
+    const allocatedNative = r2(qr.reduce((n, x) => n + x.amount, 0));
+    const paidNative = r2(qr.filter(x => x.payout_status === 'paid').reduce((n, x) => n + x.amount, 0));
+    const poolNative = questPrizeAmount(q);
     return { quest_id: q.id, quest_title: q.title, status: q.status, pool_usd: poolUsd,
+      currency: questCurrencyOf(q), fx_rate_ngn_per_usd: questFxOf(q),
+      pool_amount: poolNative, allocated_amount: allocatedNative,
+      paid_amount: paidNative, pending_amount: r2(allocatedNative - paidNative),
+      remaining_amount: r2(poolNative - allocatedNative),
       allocated_usd: allocated, paid_usd: paid, pending_usd: r2(allocated - paid),
-      remaining_usd: r2(poolUsd - allocated), over_pool: allocated > poolUsd + 0.001,
+      remaining_usd: r2(poolUsd - allocated), over_pool: allocatedNative > poolNative + 0.001,
       approved_count: qr.length };
-  }).filter(q => q.approved_count > 0 || q.pool_usd > 0);
+  }).filter(q => q.approved_count > 0 || q.pool_amount > 0);
   res.json({ payouts: rows, quests: questSummary, summary: {
     allocated_usd: r2(rows.reduce((n, x) => n + x.amount_usd, 0)),
     paid_usd: r2(rows.filter(x => x.payout_status === 'paid').reduce((n, x) => n + x.amount_usd, 0)),
@@ -2331,22 +2548,45 @@ app.get('/api/admin/payouts', requireAdmin, async (req, res) => {
   }});
 });
 
+async function payoutQuestFx(submissionId) {
+  if (usePg) {
+    const { rows } = await pool.query(
+      `SELECT s.payout_currency, q.currency, q.fx_rate_ngn_per_usd
+       FROM submissions s LEFT JOIN quests q ON q.id = s.quest_id WHERE s.id = $1`,
+      [submissionId]).catch(() => ({ rows: [] }));
+    if (!rows[0]) return null;
+    return { currency: cleanCurrency(rows[0].payout_currency || rows[0].currency),
+             fx: parseFxRate(rows[0].fx_rate_ngn_per_usd) };
+  }
+  const db = loadLocalDb();
+  const sub = (db.submissions || []).find(x => String(x.id) === String(submissionId));
+  if (!sub) return null;
+  const q = (db.quests || []).find(x => x.id === sub.quest_id);
+  return { currency: cleanCurrency(sub.payout_currency || q?.currency), fx: questFxOf(q) };
+}
+
 app.patch('/api/admin/payouts/:id', requireAdmin, async (req, res) => {
   noStore(res);
-  const hasAmount = Object.prototype.hasOwnProperty.call(req.body, 'amount_usd');
-  const amount = hasAmount ? parsePayoutAmount(req.body.amount_usd) : undefined;
-  if (hasAmount && amount === null) return res.status(400).json({ error: 'Amount must be a number of $0 or more.' });
+  const hasAmount = Object.prototype.hasOwnProperty.call(req.body, 'amount')
+    || Object.prototype.hasOwnProperty.call(req.body, 'amount_usd');
+  const amount = hasAmount
+    ? parsePayoutAmount(req.body.amount ?? req.body.amount_usd) : undefined;
+  if (hasAmount && amount === null) return res.status(400).json({ error: 'Amount must be a number of 0 or more.' });
+  const fxInfo = hasAmount ? await payoutQuestFx(req.params.id) : null;
+  if (hasAmount && !fxInfo) return res.status(404).json({ error: 'Approved submission not found.' });
+  const amountUsd = hasAmount ? amountToUsd(amount, fxInfo.currency, fxInfo.fx) : undefined;
   const note = Object.prototype.hasOwnProperty.call(req.body, 'note')
     ? String(req.body.note || '').trim().slice(0, 500) || null : undefined;
   if (amount === undefined && note === undefined) return res.status(400).json({ error: 'Nothing to update.' });
   if (usePg) {
     const { rows } = await pool.query(
       `UPDATE submissions SET
-         payout_amount_usd = CASE WHEN $2 THEN $3 ELSE payout_amount_usd END,
+         payout_amount = CASE WHEN $2 THEN $3 ELSE payout_amount END,
+         payout_amount_usd = CASE WHEN $2 THEN $6 ELSE payout_amount_usd END,
          payout_note = CASE WHEN $4 THEN $5 ELSE payout_note END
        WHERE id = $1 AND status = 'APPROVED'
-       RETURNING id, payout_amount_usd, payout_status, payout_note`,
-      [req.params.id, amount !== undefined, amount ?? null, note !== undefined, note ?? null]
+       RETURNING id, payout_amount, payout_currency, payout_amount_usd, payout_status, payout_note`,
+      [req.params.id, amount !== undefined, amount ?? null, note !== undefined, note ?? null, amountUsd ?? null]
     ).catch(() => ({ rows: [] }));
     if (!rows[0]) return res.status(404).json({ error: 'Approved submission not found.' });
     return res.json({ ok: true, payout: rows[0] });
@@ -2355,10 +2595,10 @@ app.patch('/api/admin/payouts/:id', requireAdmin, async (req, res) => {
   const sub = db.submissions.find(s => String(s.id) === String(req.params.id)
     && String(s.status || '').toUpperCase() === 'APPROVED');
   if (!sub) return res.status(404).json({ error: 'Approved submission not found.' });
-  if (amount !== undefined) sub.payout_amount_usd = amount;
+  if (amount !== undefined) { sub.payout_amount = amount; sub.payout_amount_usd = amountUsd; }
   if (note !== undefined) sub.payout_note = note;
   saveLocalDb(db);
-  res.json({ ok: true, payout: { id: sub.id, payout_amount_usd: sub.payout_amount_usd, payout_status: sub.payout_status, payout_note: sub.payout_note } });
+  res.json({ ok: true, payout: { id: sub.id, payout_amount: sub.payout_amount, payout_currency: sub.payout_currency, payout_amount_usd: sub.payout_amount_usd, payout_status: sub.payout_status, payout_note: sub.payout_note } });
 });
 
 async function setPayoutPaid(ids, paid, tx) {
@@ -2403,16 +2643,21 @@ async function setPayoutPaid(ids, paid, tx) {
 
 app.post('/api/admin/payouts/:id/mark-paid', requireAdmin, async (req, res) => {
   noStore(res);
-  if (Object.prototype.hasOwnProperty.call(req.body, 'amount_usd')) {
-    const amount = parsePayoutAmount(req.body.amount_usd);
-    if (amount === null) return res.status(400).json({ error: 'Amount must be a number of $0 or more.' });
+  if (Object.prototype.hasOwnProperty.call(req.body, 'amount')
+      || Object.prototype.hasOwnProperty.call(req.body, 'amount_usd')) {
+    const amount = parsePayoutAmount(req.body.amount ?? req.body.amount_usd);
+    if (amount === null) return res.status(400).json({ error: 'Amount must be a number of 0 or more.' });
+    const fxInfo = await payoutQuestFx(req.params.id);
+    const amountUsd = fxInfo ? amountToUsd(amount, fxInfo.currency, fxInfo.fx) : amount;
     if (usePg) {
-      await pool.query(`UPDATE submissions SET payout_amount_usd=$2 WHERE id=$1 AND status='APPROVED'`,
-        [req.params.id, amount]).catch(() => {});
+      await pool.query(
+        `UPDATE submissions SET payout_amount=$2, payout_amount_usd=$3
+         WHERE id=$1 AND status='APPROVED'`,
+        [req.params.id, amount, amountUsd]).catch(() => {});
     } else {
       const db = loadLocalDb();
       const sub = db.submissions.find(s => String(s.id) === String(req.params.id));
-      if (sub) { sub.payout_amount_usd = amount; saveLocalDb(db); }
+      if (sub) { sub.payout_amount = amount; sub.payout_amount_usd = amountUsd; saveLocalDb(db); }
     }
   }
   const updated = await setPayoutPaid([String(req.params.id)], true, req.body.tx);

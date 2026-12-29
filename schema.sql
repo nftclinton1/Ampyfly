@@ -297,3 +297,32 @@ CREATE TABLE IF NOT EXISTS alpha_replies (
 );
 CREATE INDEX IF NOT EXISTS alpha_replies_post_idx ON alpha_replies(alpha_post_id, created_at);
 CREATE INDEX IF NOT EXISTS alpha_posts_sector_created_idx ON alpha_posts(sector, created_at DESC);
+
+-- Campaign deep links + multi-image proof (Slake, 2026-12-29; additive only).
+-- Deep links need no column: the quest id in ?quest=<id> is the slug.
+-- proof_images holds up to 12 compressed data-URL screenshots (JSONB array);
+-- proof_image keeps the first image for backwards compatibility / exports.
+-- Clients compress before upload (see public/index.html) so a 12-image bundle
+-- is capped well under the raw 10MB selection limit; never store raw originals.
+ALTER TABLE submissions ADD COLUMN IF NOT EXISTS proof_images JSONB NOT NULL DEFAULT '[]'::jsonb;
+
+-- Naira / dollar campaigns + balance display (Slake, 2026-12-29; additive).
+-- A campaign is priced natively in ONE currency: e.g. Phoenix MFB pays
+-- NGN 1,000 per approved user, stored exactly as prize/reward amounts in
+-- NGN, never as a rounded dollar conversion. prize_usd /
+-- reward_usd_per_participant / payout_amount_usd stay as USD equivalents
+-- (converted at the campaign's own fx_rate) for legacy totals and exports.
+-- fx_rate_ngn_per_usd is set by admin per campaign (default 1400) and only
+-- drives display conversion + USD equivalents; native amounts never drift.
+ALTER TABLE quests ADD COLUMN IF NOT EXISTS currency TEXT NOT NULL DEFAULT 'USD';
+ALTER TABLE quests ADD COLUMN IF NOT EXISTS prize_amount NUMERIC(14,2);
+ALTER TABLE quests ADD COLUMN IF NOT EXISTS reward_amount_per_participant NUMERIC(14,2);
+ALTER TABLE quests ADD COLUMN IF NOT EXISTS fx_rate_ngn_per_usd NUMERIC(12,4) NOT NULL DEFAULT 1400;
+UPDATE quests SET prize_amount = COALESCE(prize_usd,0) WHERE prize_amount IS NULL;
+UPDATE quests SET reward_amount_per_participant = COALESCE(reward_usd_per_participant,0)
+  WHERE reward_amount_per_participant IS NULL;
+ALTER TABLE submissions ADD COLUMN IF NOT EXISTS payout_amount NUMERIC(14,2);
+ALTER TABLE submissions ADD COLUMN IF NOT EXISTS payout_currency TEXT NOT NULL DEFAULT 'USD';
+UPDATE submissions SET payout_amount = payout_amount_usd
+  WHERE payout_amount IS NULL AND payout_amount_usd IS NOT NULL;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS display_currency TEXT NOT NULL DEFAULT 'USD';

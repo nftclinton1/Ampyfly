@@ -617,6 +617,13 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
 .admin-task-list{margin-top:11px;padding-top:10px;border-top:1px dashed rgba(56,189,248,.3)}
 .admin-task-row{display:flex;justify-content:space-between;gap:9px;align-items:center;padding:7px 0;border-bottom:1px solid rgba(56,189,248,.12);font-size:12.5px}
 .admin-task-row span{min-width:0;overflow-wrap:anywhere}
+.ops-nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.ops-nav .btn{flex:1 1 auto}
+.ops-section{scroll-margin-top:150px}
+.admin-pager{display:flex;gap:9px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:14px 0;padding:12px;background:rgba(5,18,33,.78);border:1px solid var(--line-soft);clip-path:var(--clip-sm)}
+.admin-pager .pager-info{font-size:13px;color:var(--muted);font-weight:750}
+.admin-pager .pager-btns{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.admin-pager select{min-height:40px}
 @media (max-width:640px){.builder-task-edit{grid-template-columns:1fr}.task-actions{min-width:0;width:100%}.avatar-img,.avatar-fallback{width:68px;height:68px}}
 </style>
 </head>
@@ -962,9 +969,16 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       </div>
     </div>
 
+    <nav class="ops-nav" aria-label="Ops sections">
+      <button type="button" class="btn btn-secondary btn-sm" onclick="scrollToOps('ops-builder')">01 Builder</button>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="scrollToOps('ops-manage')">02 Manage</button>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="scrollToOps('ops-qa')">03 QA Queue</button>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="scrollToOps('ops-users')">05 Users</button>
+      <button type="button" class="btn btn-lime btn-sm" onclick="scrollToOps('ops-payouts')">07 Payouts ↓</button>
+    </nav>
     <div class="setup-notice" id="turnstileSetupNotice" style="display:none;"></div>
     <div class="setup-notice" id="telegramSetupNotice" style="display:none;"></div>
-    <div class="panel admin-panel">
+    <div class="panel admin-panel ops-section" id="ops-builder">
       <div class="admin-section-head"><span class="admin-num">01</span><div><h3>Campaign &amp; Task Builder</h3><p class="muted small">Build the mission, stack the tasks, publish it live — or edit a live quest from Manage Quests.</p></div></div>
       <div id="builderEditBanner"></div>
       <div class="grid-2">
@@ -1038,17 +1052,17 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
 
     <div class="admin-columns">
       <div class="panel admin-panel">
-        <div class="admin-section-head"><span class="admin-num">02</span><div><h3>Manage Quests</h3><p class="muted small">Take sprints live, end them, or remove them.</p></div></div>
+        <div class="admin-section-head ops-section" id="ops-manage"><span class="admin-num">02</span><div><h3>Manage Quests</h3><p class="muted small">Take sprints live, end them, or remove them.</p></div></div>
         <div id="adminQuestList"><div class="loading-state">Loading quests…</div></div>
       </div>
       <div class="panel admin-panel">
-        <div class="admin-section-head"><span class="admin-num">03</span><div><h3>Scout QA Queue</h3><p class="muted small">Approve proof that checks out. Reject the rest.</p></div></div>
-        <div id="adminQaList"><div class="loading-state">Loading submissions…</div></div>
+        <div class="admin-section-head ops-section" id="ops-qa"><span class="admin-num">03</span><div><h3>Scout QA Queue</h3><p class="muted small">Approve proof that checks out. Reject the rest.</p></div></div>
+        <div id="adminQaPager"></div><div id="adminQaList"><div class="loading-state">Loading submissions…</div></div><div id="adminQaPagerBottom"></div>
         <div class="admin-section-head" style="margin-top:26px;"><span class="admin-num">04</span><div><h3>Brand Briefs</h3><p class="muted small">New campaign requests from the brands page.</p></div></div>
         <div id="adminBriefList"><div class="loading-state">Loading briefs…</div></div>
       </div>
     </div>
-    <div class="panel admin-panel" style="margin-top:18px;">
+    <div class="panel admin-panel ops-section" id="ops-users" style="margin-top:18px;">
       <div class="admin-section-head"><span class="admin-num">05</span><div><h3>User Data &amp; Exports</h3><p class="muted small">Everyone who signed up, their wallets for payouts, and spreadsheet exports. Passwords are never shown or exported.</p></div></div>
       <div class="export-stats" id="adminUserStats">
         <div class="export-stat"><strong>—</strong><span>Total users</span></div>
@@ -1063,25 +1077,30 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         <button type="button" class="btn btn-primary" onclick="exportSelectedCampaign(false)">⬇ Campaign Users</button>
         <button type="button" class="btn btn-coral" onclick="exportSelectedCampaign(true)">⬇ Approved Payout List</button>
       </div>
-      <div class="field user-search"><label for="adminUserSearch">Search users</label><input id="adminUserSearch" placeholder="Search name, handle, email or wallet…" oninput="renderAdminUsers()" /></div>
+      <div class="field user-search"><label for="adminUserSearch">Search users</label><input id="adminUserSearch" placeholder="Search name, handle, email or wallet…" oninput="renderAdminUsers(true)" /></div>
+      <div id="adminUserPager"></div>
       <div id="adminUserList" class="admin-user-list"><div class="loading-state">Loading users…</div></div>
+      <div id="adminUserPagerBottom"></div>
     </div>
     <div class="panel admin-panel" style="margin-top:18px;">
       <div class="admin-section-head"><span class="admin-num">06</span><div><h3>Alpha Moderation</h3><p class="muted small">Hide or delete spam posts and replies. Hiding is reversible; deleting is permanent.</p></div></div>
       <div id="adminAlphaList"><div class="loading-state">Loading alpha posts…</div></div>
     </div>
-    <div class="panel admin-panel" style="margin-top:18px;">
+    <div class="panel admin-panel ops-section" id="ops-payouts" style="margin-top:18px;">
       <div class="admin-section-head"><span class="admin-num">07</span><div><h3>Payout Ledger</h3><p class="muted small">Every approved reward: edit the amount (leaderboard splits), mark paid one by one or in bulk, undo mistakes. Past campaigns are treated as already paid — tracking starts with new real-pool campaigns.</p></div></div>
       <div class="export-stats" id="payoutStats"></div>
       <div id="payoutQuestSummary"></div>
       <div class="payout-controls">
-        <div class="field"><label for="payoutQuestFilter">Quest</label><select id="payoutQuestFilter" onchange="renderPayoutLedger()"><option value="">All quests</option></select></div>
-        <div class="field"><label for="payoutStatusFilter">Status</label><select id="payoutStatusFilter" onchange="renderPayoutLedger()"><option value="unpaid">Pending</option><option value="paid">Paid</option><option value="">All</option></select></div>
+        <div class="field"><label for="payoutQuestFilter">Quest</label><select id="payoutQuestFilter" onchange="renderPayoutLedger(true)"><option value="">All quests</option></select></div>
+        <div class="field"><label for="payoutStatusFilter">Status</label><select id="payoutStatusFilter" onchange="renderPayoutLedger(true)"><option value="unpaid">Pending</option><option value="paid">Paid</option><option value="">All</option></select></div>
+        <div class="field"><label for="payoutSearch">Search payouts</label><input id="payoutSearch" placeholder="Name, handle, campaign or wallet…" oninput="renderPayoutLedger(true)" /></div>
         <div class="field"><label for="payoutBulkTx">Tx hash / reference (bulk)</label><input id="payoutBulkTx" placeholder="Optional" /></div>
         <button type="button" class="btn btn-lime" onclick="markSelectedPaid()">✓ Mark Selected Paid</button>
         <button type="button" class="btn btn-secondary" onclick="markQuestPaid()">Mark All Pending in Quest Paid</button>
       </div>
+      <div id="adminPayoutPager"></div>
       <div id="adminPayoutList"><div class="loading-state">Loading payouts…</div></div>
+      <div id="adminPayoutPagerBottom"></div>
     </div>
   </div>
 </section>
@@ -1090,7 +1109,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
 <footer class="site-footer">
   <div class="footer-brand">
     <span class="brand-word" style="font-size:24px;">AMPY<em>FLY</em></span>
-    <p>© 2026 <strong>AMPYFLY</strong> — Verified Human Growth Infrastructure.<br/>Amplify your reach. Mobilize your crowd. · v1.2.6</p>
+    <p>© 2026 <strong>AMPYFLY</strong> — Verified Human Growth Infrastructure.<br/>Amplify your reach. Mobilize your crowd. · v1.2.7</p>
   </div>
   <nav class="footer-nav" aria-label="Footer">
     <button onclick="switchView('quests')">Quests</button>
@@ -1199,6 +1218,12 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       builderTasks: [],
       selectedTaskTemplate: 'follow_x',
       adminUsers: [],
+      adminUserPage: 1,
+      adminUserPageSize: 20,
+      adminPayoutPage: 1,
+      adminPayoutPageSize: 20,
+      adminQaPage: 1,
+      adminQaPageSize: 20,
       adminUserSummary: null,
       isAdmin: false,
       config: { turnstileSiteKey: null, turnstileEnabled: false, telegramEnabled: false, telegramBotUsername: null },
@@ -3661,6 +3686,55 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       if (previous && state.quests.some(q => String(q.id) === previous)) select.value = previous;
     }
 
+    function scrollToOps(id) {
+      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    function adminPagerHTML(kind, page, pages, total, from, to, pageSize) {
+      if (!total) return '';
+      return `<div class="admin-pager">
+        <span class="pager-info">Showing ${from.toLocaleString()}–${to.toLocaleString()} of ${total.toLocaleString()} · Page ${page} of ${pages}</span>
+        <span class="pager-btns">
+          <label class="muted small">Per page
+            <select onchange="setAdminPageSize('${kind}', this.value)" aria-label="Items per page">
+              ${[20, 50, 100].map(n => `<option value="${n}" ${pageSize === n ? 'selected' : ''}>${n}</option>`).join('')}
+            </select></label>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="setAdminPage('${kind}',1)" ${page <= 1 ? 'disabled' : ''}>« First</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="setAdminPage('${kind}',${page - 1})" ${page <= 1 ? 'disabled' : ''}>← Prev</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="setAdminPage('${kind}',${page + 1})" ${page >= pages ? 'disabled' : ''}>Next →</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="setAdminPage('${kind}',${pages})" ${page >= pages ? 'disabled' : ''}>Last »</button>
+        </span>
+      </div>`;
+    }
+    function paginateAdmin(kind, items) {
+      const sizeKey = kind === 'users' ? 'adminUserPageSize' : kind === 'qa' ? 'adminQaPageSize' : 'adminPayoutPageSize';
+      const pageKey = kind === 'users' ? 'adminUserPage' : kind === 'qa' ? 'adminQaPage' : 'adminPayoutPage';
+      const pageSize = state[sizeKey] || 20;
+      const pages = Math.max(1, Math.ceil(items.length / pageSize));
+      state[pageKey] = Math.min(Math.max(1, state[pageKey] || 1), pages);
+      const page = state[pageKey];
+      const start = (page - 1) * pageSize;
+      const slice = items.slice(start, start + pageSize);
+      const html = adminPagerHTML(kind, page, pages, items.length,
+        items.length ? start + 1 : 0, start + slice.length, pageSize);
+      const top = document.getElementById(kind === 'users' ? 'adminUserPager' : kind === 'qa' ? 'adminQaPager' : 'adminPayoutPager');
+      const bottom = document.getElementById(kind === 'users' ? 'adminUserPagerBottom' : kind === 'qa' ? 'adminQaPagerBottom' : 'adminPayoutPagerBottom');
+      if (top) top.innerHTML = html;
+      if (bottom) bottom.innerHTML = html;
+      return slice;
+    }
+    function setAdminPage(kind, page) {
+      if (kind === 'users') { state.adminUserPage = page; renderAdminUsers(); }
+      else if (kind === 'qa') { state.adminQaPage = page; loadAdminOverview(); }
+      else { state.adminPayoutPage = page; renderPayoutLedger(); }
+      scrollToOps(kind === 'users' ? 'ops-users' : kind === 'qa' ? 'ops-qa' : 'ops-payouts');
+    }
+    function setAdminPageSize(kind, size) {
+      const n = Number(size) || 20;
+      if (kind === 'users') { state.adminUserPageSize = n; state.adminUserPage = 1; renderAdminUsers(); }
+      else if (kind === 'qa') { state.adminQaPageSize = n; state.adminQaPage = 1; loadAdminOverview(); }
+      else { state.adminPayoutPageSize = n; state.adminPayoutPage = 1; renderPayoutLedger(); }
+    }
+
     async function loadAdminUsers() {
       const list = document.getElementById('adminUserList');
       if (list && !state.adminUsers.length) list.innerHTML = '<div class="loading-state">Loading users…</div>';
@@ -3694,7 +3768,8 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         <div class="export-stat"><strong>${Number(approved).toLocaleString()}</strong><span>Approved submissions</span></div>`;
     }
 
-    function renderAdminUsers() {
+    function renderAdminUsers(resetPage = false) {
+      if (resetPage) state.adminUserPage = 1;
       renderAdminUserStats();
       const list = document.getElementById('adminUserList');
       if (!list) return;
@@ -3727,11 +3802,12 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         return haystack.includes(query);
       }) : users;
       if (!filtered.length) {
+        paginateAdmin('users', []);
         list.innerHTML = emptyHTML('No matches', 'No user matches that search. Try a name, handle, email or wallet.');
         return;
       }
 
-      list.innerHTML = filtered.map(u => {
+      list.innerHTML = paginateAdmin('users', filtered).map(u => {
         const socials = u.socials || {};
         const socialLine = [
           socials.x ? `X: ${socials.x}` : '',
@@ -3981,7 +4057,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       }).join('') : emptyHTML('No quests yet', 'Publish your first campaign with the builder above.');
 
       const submissions = data.submissions || [];
-      document.getElementById('adminQaList').innerHTML = submissions.length ? submissions.map(s => {
+      document.getElementById('adminQaList').innerHTML = submissions.length ? paginateAdmin('qa', submissions).map(s => {
         const proofLink = safeUrl(s.proof_url);
         const subStatus = String(s.status || '').toUpperCase();
         return `
@@ -4003,7 +4079,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
             </div>
           ` : ''}
         </div>`;
-      }).join('') : emptyHTML('QA queue is clear', 'No submissions yet — new proof will land here for review.');
+      }).join('') : (paginateAdmin('qa', []), emptyHTML('QA queue is clear', 'No submissions yet — new proof will land here for review.'));
 
       renderAdminAlpha(data.alpha || state.alpha, data.alpha_replies || []);
 
@@ -4043,7 +4119,8 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       }
     }
 
-    function renderPayoutLedger() {
+    function renderPayoutLedger(resetPage = false) {
+      if (resetPage) state.adminPayoutPage = 1;
       const s = state.adminPayoutSummary;
       const statsEl = document.getElementById('payoutStats');
       if (statsEl && s) {
@@ -4073,12 +4150,18 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       }
       const questFilter = document.getElementById('payoutQuestFilter')?.value || '';
       const statusFilter = document.getElementById('payoutStatusFilter')?.value ?? 'unpaid';
-      const rows = state.adminPayouts.filter(p =>
-        (!questFilter || p.quest_id === questFilter) &&
-        (!statusFilter || p.payout_status === statusFilter));
+      const payoutQuery = (document.getElementById('payoutSearch')?.value || '').trim().toLowerCase();
+      const rows = state.adminPayouts.filter(p => {
+        if (questFilter && p.quest_id !== questFilter) return false;
+        if (statusFilter && p.payout_status !== statusFilter) return false;
+        if (!payoutQuery) return true;
+        const w = p.wallets || {};
+        return [p.display_name, p.user_handle, p.quest_title, w.baseUsdc, w.solana, w.fiatRail]
+          .join(' ').toLowerCase().includes(payoutQuery);
+      });
       const el = document.getElementById('adminPayoutList');
       if (!el) return;
-      el.innerHTML = rows.length ? rows.map(p => {
+      el.innerHTML = rows.length ? paginateAdmin('payouts', rows).map(p => {
         const w = p.wallets || {};
         const walletText = [w.baseUsdc, w.solana, w.fiatRail].filter(Boolean).join(' · ') || 'No wallet saved';
         return `
@@ -4103,7 +4186,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
             </div>
           </div>
         </div>`;
-      }).join('') : emptyHTML('No payouts here', 'Approved rewards matching this filter will appear here.');
+      }).join('') : (paginateAdmin('payouts', []), emptyHTML('No payouts here', 'Approved rewards matching this filter will appear here.'));
     }
 
     async function savePayoutAmount(id) {

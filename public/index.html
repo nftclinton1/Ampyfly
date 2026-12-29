@@ -603,6 +603,8 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
 .qa-gallery img{width:100%;height:170px;object-fit:contain;display:block;background:#fff}
 .campaign-link-box{margin-top:10px;padding:10px 12px;background:rgba(56,189,248,.08);border:1px dashed rgba(56,189,248,.45);clip-path:var(--clip-sm);font-size:12px;overflow-wrap:anywhere;line-height:1.5}
 .share-campaign-row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+.currency-toggle{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0}
+.currency-toggle .btn.active{background:var(--lime);color:var(--navy);border-color:var(--lime)}
 @media (max-width:640px){.builder-task-edit{grid-template-columns:1fr}.task-actions{min-width:0;width:100%}.avatar-img,.avatar-fallback{width:68px;height:68px}}
 </style>
 </head>
@@ -769,6 +771,12 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
     <div><span class="eyebrow">Your pass</span><h2 class="page-title">Profile</h2><p>Your reputation, rewards and payout rail — all in one place.</p></div>
   </div>
   <div class="panel profile-hero" id="profileHero"><div class="loading-state">Loading profile…</div></div>
+  <div class="currency-toggle" role="group" aria-label="Show balance in">
+    <strong>Show balance in:</strong>
+    <button type="button" class="btn btn-secondary btn-sm" id="currencyBtnNGN" onclick="setDisplayCurrency('NGN')">₦ Naira</button>
+    <button type="button" class="btn btn-secondary btn-sm" id="currencyBtnUSD" onclick="setDisplayCurrency('USD')">$ Dollar</button>
+    <span class="muted small">Campaigns keep their own currency — this only changes how amounts are shown to you.</span>
+  </div>
   <div class="kpi-grid" id="profileKpis"></div>
   <div class="panel payout-history" id="profilePayouts" style="display:none;"></div>
   <div class="panel">
@@ -952,10 +960,13 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         <div class="field"><label for="qBrand">Brand / Partner</label><input id="qBrand" placeholder="e.g. NovaPay" /></div>
         <div class="field"><label for="qSector">Sector</label><select id="qSector"><option>Gaming</option><option>AI</option><option>Web3</option><option>Fintech</option><option>Web2 Tech</option></select></div>
         <div class="field"><label for="qStatus">Status</label><select id="qStatus"><option>LIVE</option><option>UPCOMING</option><option>ENDED</option></select></div>
-        <div class="field"><label for="qUsd">Prize Pool (USD, 0 for XP-only)</label><input id="qUsd" type="number" value="500" /></div>
+        <div class="field"><label for="qCurrency">Campaign Currency</label><select id="qCurrency" onchange="updateBuilderCurrencyLabels()"><option value="USD">$ Dollar (USD)</option><option value="NGN">₦ Naira (NGN)</option></select></div>
+        <div class="field"><label for="qFxRate">Exchange Rate (₦ per $1, for display conversion)</label><input id="qFxRate" type="number" value="1400" min="1" step="0.01" inputmode="decimal" oninput="updateBuilderCurrencyLabels()" /></div>
+        <div class="field"><label for="qUsd" id="qUsdLabel">Prize Pool ($, 0 for XP-only)</label><input id="qUsd" type="number" value="500" min="0" step="0.01" inputmode="decimal" oninput="updateBuilderCurrencyLabels()" /></div>
         <div class="field"><label for="qXp">XP Prize Pool (total)</label><input id="qXp" type="number" value="2000" /></div>
         <div class="field"><label for="qMaxParticipants">Participants Needed (capacity)</label><input id="qMaxParticipants" type="number" value="100" min="1" step="1" inputmode="numeric" placeholder="e.g. 500 — blank for no cap" /></div>
-        <div class="field"><label for="qRewardPerParticipant">Reward $ per approved participant</label><input id="qRewardPerParticipant" type="number" value="5" min="0" step="0.01" inputmode="decimal" placeholder="Auto: pool ÷ capacity" /></div>
+        <div class="field"><label for="qRewardPerParticipant" id="qRewardLabel">Reward $ per approved participant</label><input id="qRewardPerParticipant" type="number" value="5" min="0" step="0.01" inputmode="decimal" placeholder="Auto: pool ÷ capacity" oninput="updateBuilderCurrencyLabels()" /></div>
+        <div class="field"><label>Conversion preview</label><div id="qCurrencyPreview" class="muted small" style="padding:12px 0;">$5.00 per approved participant</div></div>
         <div class="field"><label for="qRewardXpPerParticipant">Reward XP per approved participant</label><input id="qRewardXpPerParticipant" type="number" value="20" min="0" step="1" inputmode="numeric" placeholder="Auto: XP pool ÷ capacity" /></div>
         <div class="field"><label for="qDuration">Duration</label><input id="qDuration" value="7 Days" /></div>
         <div class="field"><label for="qNda">NDA Protected?</label><select id="qNda"><option value="false">No</option><option value="true">Yes (Undisclosed)</option></select></div>
@@ -1142,6 +1153,16 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         <div class="field"><label for="setBio">Bio</label><input id="setBio" /></div>
       </div>
       <div class="panel">
+        <h4 class="drawer-subhead">Balance Display</h4>
+        <div class="field"><label for="setDisplayCurrency">Show balance in</label>
+          <select id="setDisplayCurrency" onchange="setDisplayCurrency(this.value)">
+            <option value="NGN">₦ Naira (NGN)</option>
+            <option value="USD">$ Dollar (USD)</option>
+          </select>
+        </div>
+        <p class="muted small">Rewards are paid in each campaign's currency. This setting only changes how your balance and campaign rewards are displayed, converted at each campaign's exchange rate.</p>
+      </div>
+      <div class="panel">
         <h4 class="drawer-subhead">Payout Wallets</h4>
         <div class="field"><label for="setBase">Base / EVM USDC Wallet</label><input id="setBase" placeholder="0x..." autocomplete="off" /></div>
         <div class="field"><label for="setSol">Solana Address</label><input id="setSol" placeholder="Solana wallet..." autocomplete="off" /></div>
@@ -1188,6 +1209,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       mySubmissions: [],
       myPayouts: [],
       payoutTotals: { paid_usd: 0, pending_usd: 0 },
+      displayCurrency: (() => { try { return localStorage.getItem('ampyfly_display_currency') === 'NGN' ? 'NGN' : 'USD'; } catch { return 'USD'; } })(),
       adminPayouts: [],
       adminPayoutQuests: [],
       adminPayoutSummary: null,
@@ -1356,16 +1378,89 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         ? `<div class="turnstile-slot" data-turnstile-action="${action}"></div>` : '';
     }
 
+    // ---------- Naira / dollar display ----------
+    // Campaigns are priced natively in USD or NGN (e.g. ₦1,000 per user).
+    // The user's toggle only changes display: amounts convert at each
+    // campaign's own fx_rate (₦ per $1, set by admin in Ops).
+    const DEFAULT_FX_RATE = 1400;
+    function cleanCurrency(value) { return String(value || '').toUpperCase() === 'NGN' ? 'NGN' : 'USD'; }
+    function questCurrency(q) { return cleanCurrency(q?.currency); }
+    function questFx(q) {
+      const n = Number(q?.fx_rate_ngn_per_usd || DEFAULT_FX_RATE);
+      return Number.isFinite(n) && n >= 1 ? n : DEFAULT_FX_RATE;
+    }
+    function convertMoney(amount, fromCurrency, toCurrency, fxRate) {
+      const n = Number(amount || 0);
+      const from = cleanCurrency(fromCurrency), to = cleanCurrency(toCurrency);
+      if (from === to) return n;
+      const fx = Number(fxRate) >= 1 ? Number(fxRate) : DEFAULT_FX_RATE;
+      return from === 'NGN' ? n / fx : n * fx;
+    }
+    function formatMoney(amount, currency) {
+      const n = Number.isFinite(Number(amount)) ? Number(amount) : 0;
+      if (cleanCurrency(currency) === 'NGN') {
+        const whole = Math.round(n * 100) % 100 === 0;
+        return '₦' + n.toLocaleString('en-NG', {
+          minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2
+        });
+      }
+      return formatUSD(n);
+    }
+    function displayMoney(amount, fromCurrency, fxRate) {
+      return formatMoney(
+        convertMoney(amount, fromCurrency, state.displayCurrency, fxRate),
+        state.displayCurrency
+      );
+    }
+    function setDisplayCurrency(currency) {
+      state.displayCurrency = cleanCurrency(currency);
+      try { localStorage.setItem('ampyfly_display_currency', state.displayCurrency); } catch {}
+      const sel = document.getElementById('setDisplayCurrency');
+      if (sel) sel.value = state.displayCurrency;
+      renderAll();
+      if (state.activeQuest && document.getElementById('questModal').classList.contains('open')) {
+        openQuestModal(state.activeQuest.id);
+      }
+      if (state.user) {
+        api('/api/auth/profile', {
+          method: 'PATCH',
+          body: JSON.stringify({ display_currency: state.displayCurrency })
+        }).then(res => { if (res.user) state.user = { ...state.user, ...res.user }; }).catch(() => {});
+      }
+      showToast(`Balance now showing in ${state.displayCurrency === 'NGN' ? '₦ Naira' : '$ Dollars'}.`);
+    }
+    function syncCurrencyToggle() {
+      document.getElementById('currencyBtnNGN')?.classList.toggle('active', state.displayCurrency === 'NGN');
+      document.getElementById('currencyBtnUSD')?.classList.toggle('active', state.displayCurrency === 'USD');
+      const sel = document.getElementById('setDisplayCurrency');
+      if (sel) sel.value = state.displayCurrency;
+    }
+    // Balance in display currency, converting each payout at its campaign rate.
+    function balanceInDisplayCurrency(statusFilter) {
+      const payouts = (state.myPayouts || []).filter(p =>
+        !statusFilter || (statusFilter === 'paid' ? p.payout_status === 'paid' : p.payout_status !== 'paid'));
+      if (payouts.length) {
+        return payouts.reduce((sum, p) => sum + convertMoney(
+          Number(p.amount ?? p.amount_usd ?? 0), p.currency || 'USD',
+          state.displayCurrency, p.fx_rate_ngn_per_usd), 0);
+      }
+      const usd = statusFilter === 'paid' ? Number(state.payoutTotals?.paid_usd || 0)
+        : statusFilter === 'pending' ? Number(state.payoutTotals?.pending_usd || 0)
+        : Number(state.user?.earned_usd || 0);
+      return convertMoney(usd, 'USD', state.displayCurrency, DEFAULT_FX_RATE);
+    }
+
     function formatReward(q) {
-      const usd = Number(q.prize_usd || 0);
+      const amount = Number(q.prize_amount ?? q.prize_usd ?? 0);
       const xp = Number(q.prize_xp || 0);
-      if (usd > 0 && xp > 0) return `$${usd.toLocaleString()} + ${xp.toLocaleString()} XP`;
-      if (usd > 0) return `$${usd.toLocaleString()}`;
+      const moneyText = amount > 0 ? displayMoney(amount, questCurrency(q), questFx(q)) : '';
+      if (moneyText && xp > 0) return `${moneyText} + ${xp.toLocaleString()} XP`;
+      if (moneyText) return moneyText;
       return `${xp.toLocaleString()} XP`;
     }
 
     function rewardPerParticipant(q) {
-      const value = Number(q?.reward_usd_per_participant || 0);
+      const value = Number(q?.reward_amount_per_participant ?? q?.reward_usd_per_participant ?? 0);
       return Number.isFinite(value) && value > 0 ? value : 0;
     }
     function rewardXpPerParticipant(q) {
@@ -1373,10 +1468,11 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       return Number.isInteger(value) && value > 0 ? value : 0;
     }
     function earnText(q) {
-      const usd = rewardPerParticipant(q);
+      const amount = rewardPerParticipant(q);
       const xp = rewardXpPerParticipant(q);
-      if (usd && xp) return `Earn ${formatUSD(usd)} + ${xp.toLocaleString()} XP`;
-      if (usd) return `Earn ${formatUSD(usd)}`;
+      const moneyText = amount ? displayMoney(amount, questCurrency(q), questFx(q)) : '';
+      if (moneyText && xp) return `Earn ${moneyText} + ${xp.toLocaleString()} XP`;
+      if (moneyText) return `Earn ${moneyText}`;
       if (xp) return `Earn ${xp.toLocaleString()} XP`;
       return '';
     }
@@ -1599,6 +1695,10 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       }
       if (meRes.status === 'fulfilled') {
         state.user = meRes.value.user || null;
+        if (state.user?.display_currency) {
+          state.displayCurrency = cleanCurrency(state.user.display_currency);
+          try { localStorage.setItem('ampyfly_display_currency', state.displayCurrency); } catch {}
+        }
         state.mySubmissions = meRes.value.my_submissions || [];
         state.myPayouts = meRes.value.my_payouts || [];
         state.payoutTotals = meRes.value.payout_totals || { paid_usd: 0, pending_usd: 0 };
@@ -1626,15 +1726,16 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
 
     function renderAll() {
       const xp = state.user ? Number(state.user.xp || 0) : 0;
-      const usd = state.user ? Number(state.user.earned_usd || 0) : 0;
       const xpPill = document.getElementById('topXp');
       const usdPill = document.getElementById('topUsd');
       xpPill.textContent = `⚡ ${xp.toLocaleString()} XP`;
-      usdPill.textContent = `$${usd.toFixed(2)}`;
+      const earnedDisplay = state.user ? balanceInDisplayCurrency() : 0;
+      const pendingDisplay = state.user ? balanceInDisplayCurrency('pending') : 0;
+      usdPill.textContent = formatMoney(earnedDisplay, state.displayCurrency);
       xpPill.setAttribute('aria-label', `Your total XP: ${xp.toLocaleString()}. View profile`);
-      const pendingUsd = Number(state.payoutTotals?.pending_usd || 0);
-      usdPill.setAttribute('aria-label', `Amount earned: $${usd.toFixed(2)}${pendingUsd > 0 ? `, $${pendingUsd.toFixed(2)} pending payout` : ''}. View profile`);
-      usdPill.title = pendingUsd > 0 ? `$${pendingUsd.toFixed(2)} pending payout` : '';
+      usdPill.setAttribute('aria-label', `Amount earned: ${formatMoney(earnedDisplay, state.displayCurrency)}${pendingDisplay > 0 ? `, ${formatMoney(pendingDisplay, state.displayCurrency)} pending payout` : ''}. View profile`);
+      usdPill.title = pendingDisplay > 0 ? `${formatMoney(pendingDisplay, state.displayCurrency)} pending payout` : '';
+      syncCurrencyToggle();
       const headerAvatar = document.getElementById('headerAvatar');
       if (headerAvatar) {
         if (state.user?.avatar_url) {
@@ -1807,15 +1908,15 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         maximumFractionDigits: 2
       });
     }
-    function animateTotal(el, value) {
+    function animateTotal(el, valueUsd) {
       if (!el) return;
-      const target = Number(value) || 0;
+      const target = convertMoney(Number(valueUsd) || 0, 'USD', state.displayCurrency, DEFAULT_FX_RATE);
       const from = Number(el.dataset.value || 0);
       el.dataset.value = String(target);
       if (el._totalRaf) cancelAnimationFrame(el._totalRaf);
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (reduceMotion || from === target) {
-        el.textContent = formatUSD(target);
+        el.textContent = formatMoney(target, state.displayCurrency);
         return;
       }
       const started = performance.now();
@@ -1823,9 +1924,9 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       const tick = (now) => {
         const progress = Math.min(1, (now - started) / duration);
         const eased = 1 - Math.pow(1 - progress, 3);
-        el.textContent = formatUSD(from + (target - from) * eased);
+        el.textContent = formatMoney(from + (target - from) * eased, state.displayCurrency);
         if (progress < 1) el._totalRaf = requestAnimationFrame(tick);
-        else el.textContent = formatUSD(target);
+        else el.textContent = formatMoney(target, state.displayCurrency);
       };
       el._totalRaf = requestAnimationFrame(tick);
     }
@@ -2764,13 +2865,12 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         </div>
       `;
 
-      const paidUsd = Number(state.payoutTotals?.paid_usd || 0);
-      const pendUsd = Number(state.payoutTotals?.pending_usd || 0);
+      syncCurrencyToggle();
       document.getElementById('profileKpis').innerHTML = `
         <div class="kpi-box"><div class="kpi-val">${u ? Number(u.xp || 0).toLocaleString() : 0}<em> XP</em></div><div class="kpi-lbl">Season 1 Reputation</div></div>
-        <div class="kpi-box"><div class="kpi-val">$${u ? Number(u.earned_usd || 0).toFixed(2) : '0.00'}</div><div class="kpi-lbl">Total Earned</div></div>
-        <div class="kpi-box"><div class="kpi-val">$${paidUsd.toFixed(2)}</div><div class="kpi-lbl">Paid Out</div></div>
-        <div class="kpi-box"><div class="kpi-val">$${pendUsd.toFixed(2)}</div><div class="kpi-lbl">Pending Payout</div></div>
+        <div class="kpi-box"><div class="kpi-val">${formatMoney(u ? balanceInDisplayCurrency() : 0, state.displayCurrency)}</div><div class="kpi-lbl">Total Earned</div></div>
+        <div class="kpi-box"><div class="kpi-val">${formatMoney(u ? balanceInDisplayCurrency('paid') : 0, state.displayCurrency)}</div><div class="kpi-lbl">Paid Out</div></div>
+        <div class="kpi-box"><div class="kpi-val">${formatMoney(u ? balanceInDisplayCurrency('pending') : 0, state.displayCurrency)}</div><div class="kpi-lbl">Pending Payout</div></div>
         <div class="kpi-box"><div class="kpi-val">${u?.wallets?.baseUsdc ? 'SAVED' : 'ADD WALLET'}</div><div class="kpi-lbl">Payout Wallet</div></div>
       `;
       const payEl = document.getElementById('profilePayouts');
@@ -2785,7 +2885,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
                   <div class="admin-item-meta">${p.payout_status === 'paid'
                     ? `Paid${p.paid_at ? ' · ' + esc(new Date(p.paid_at).toLocaleDateString()) : ''}${p.payout_tx ? ' · Tx: ' + esc(p.payout_tx) : ''}`
                     : 'Pending payout'}</div></div>
-                <span class="status-chip ${p.payout_status === 'paid' ? 'status-LIVE' : 'status-UPCOMING'}">${p.payout_status === 'paid' ? 'PAID' : 'PENDING'} $${Number(p.amount_usd || 0).toFixed(2)}</span>
+                <span class="status-chip ${p.payout_status === 'paid' ? 'status-LIVE' : 'status-UPCOMING'}">${p.payout_status === 'paid' ? 'PAID' : 'PENDING'} ${esc(displayMoney(Number(p.amount ?? p.amount_usd ?? 0), p.currency || 'USD', p.fx_rate_ngn_per_usd))}${cleanCurrency(p.currency) !== state.displayCurrency ? ` <span style="opacity:.75;">(${esc(formatMoney(Number(p.amount ?? p.amount_usd ?? 0), p.currency || 'USD'))})</span>` : ''}</span>
               </div>`).join('');
         } else {
           payEl.style.display = 'none';
@@ -2807,6 +2907,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
 
     function renderSettingsContent() {
       const u = state.user;
+      syncCurrencyToggle();
       const authBox = document.getElementById('authBox');
       const formWrap = document.getElementById('profileSettingsForm');
       const signOutBtn = document.getElementById('signOutBtn');
@@ -2988,6 +3089,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
               solana: document.getElementById('setSol').value.trim(),
               fiatRail: document.getElementById('setFiat').value.trim()
             },
+            display_currency: state.displayCurrency,
             ...(state.pendingAvatar !== undefined ? { avatar_url: state.pendingAvatar } : {}),
             socials: {
               x: document.getElementById('setX').value.trim(),
@@ -3221,6 +3323,31 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       if (publishBtn) publishBtn.textContent = 'Save Quest Changes →';
       if (cancelBtn) cancelBtn.style.display = '';
     }
+    function builderCurrency() {
+      return cleanCurrency(document.getElementById('qCurrency')?.value);
+    }
+    function builderFx() {
+      const n = Number(document.getElementById('qFxRate')?.value || DEFAULT_FX_RATE);
+      return Number.isFinite(n) && n >= 1 ? n : DEFAULT_FX_RATE;
+    }
+    function updateBuilderCurrencyLabels() {
+      const currency = builderCurrency();
+      const symbol = currency === 'NGN' ? '₦' : '$';
+      const poolLabel = document.getElementById('qUsdLabel');
+      const rewardLabel = document.getElementById('qRewardLabel');
+      if (poolLabel) poolLabel.textContent = `Prize Pool (${symbol}, 0 for XP-only)`;
+      if (rewardLabel) rewardLabel.textContent = `Reward ${symbol} per approved participant`;
+      const preview = document.getElementById('qCurrencyPreview');
+      if (preview) {
+        const reward = Number(document.getElementById('qRewardPerParticipant')?.value || 0);
+        const pool = Number(document.getElementById('qUsd')?.value || 0);
+        const other = currency === 'NGN' ? 'USD' : 'NGN';
+        preview.textContent =
+          `${formatMoney(reward, currency)} per approved participant ≈ ${formatMoney(convertMoney(reward, currency, other, builderFx()), other)}` +
+          ` · Pool ${formatMoney(pool, currency)} ≈ ${formatMoney(convertMoney(pool, currency, other, builderFx()), other)}` +
+          ` · Rate ₦${builderFx().toLocaleString()} = $1`;
+      }
+    }
     function editQuest(id) {
       const q = state.quests.find(x => String(x.id) === String(id));
       if (!q) return showToast('Quest not found.');
@@ -3237,10 +3364,13 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         sectorEl.value = q.sector;
       }
       setBuilderValue('qStatus', statusOf(q));
-      setBuilderValue('qUsd', Number(q.prize_usd || 0));
+      setBuilderValue('qCurrency', questCurrency(q));
+      setBuilderValue('qFxRate', questFx(q));
+      setBuilderValue('qUsd', Number(q.prize_amount ?? q.prize_usd ?? 0));
       setBuilderValue('qXp', Number(q.prize_xp || 0));
       setBuilderValue('qMaxParticipants', capacityOf(q) ?? '');
-      setBuilderValue('qRewardPerParticipant', Number(q.reward_usd_per_participant || 0));
+      setBuilderValue('qRewardPerParticipant', Number(q.reward_amount_per_participant ?? q.reward_usd_per_participant ?? 0));
+      updateBuilderCurrencyLabels();
       setBuilderValue('qRewardXpPerParticipant', Number(q.reward_xp_per_participant || 0));
       document.getElementById('qRewardPerParticipant').dataset.touched = '1';
       document.getElementById('qRewardXpPerParticipant').dataset.touched = '1';
@@ -3260,6 +3390,9 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       state.builderTasks = [];
       setBuilderValue('qTitle', '');
       setBuilderValue('qBrand', '');
+      setBuilderValue('qCurrency', 'USD');
+      setBuilderValue('qFxRate', DEFAULT_FX_RATE);
+      updateBuilderCurrencyLabels();
       setBuilderValue('qSummary', '');
       setBuilderValue('qHighlights', '');
       renderBuilderTasks();
@@ -3282,8 +3415,14 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       const rewardRaw = document.getElementById('qRewardPerParticipant').value.trim();
       const rewardPerParticipant = rewardRaw === '' ? null : Number(rewardRaw);
       if (rewardPerParticipant !== null && (!Number.isFinite(rewardPerParticipant) || rewardPerParticipant < 0)) {
-        return showToast('Reward $ per approved participant must be 0 or more.');
+        return showToast('Reward per approved participant must be 0 or more.');
       }
+      const prizeAmount = Number(document.getElementById('qUsd').value || 0);
+      if (!Number.isFinite(prizeAmount) || prizeAmount < 0) {
+        return showToast('Prize pool must be 0 or more.');
+      }
+      const currency = builderCurrency();
+      const fxRate = builderFx();
       const rewardXpRaw = document.getElementById('qRewardXpPerParticipant').value.trim();
       const rewardXpPerParticipant = rewardXpRaw === '' ? null : Number(rewardXpRaw);
       if (rewardXpPerParticipant !== null && (!Number.isInteger(rewardXpPerParticipant) || rewardXpPerParticipant < 0)) {
@@ -3294,10 +3433,15 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         brand: document.getElementById('qBrand').value.trim() || 'Partner',
         sector: document.getElementById('qSector').value,
         status: document.getElementById('qStatus').value,
-        prize_usd: Number(document.getElementById('qUsd').value || 0),
+        currency,
+        prize_amount: prizeAmount,
+        reward_amount_per_participant: rewardPerParticipant,
+        fx_rate_ngn_per_usd: fxRate,
+        prize_usd: Math.round(convertMoney(prizeAmount, currency, 'USD', fxRate) * 100) / 100,
         prize_xp: Number(document.getElementById('qXp').value || 0),
         max_participants: maxParticipants,
-        reward_usd_per_participant: rewardPerParticipant,
+        reward_usd_per_participant: rewardPerParticipant === null ? null
+          : Math.round(convertMoney(rewardPerParticipant, currency, 'USD', fxRate) * 100) / 100,
         reward_xp_per_participant: rewardXpPerParticipant,
         duration: document.getElementById('qDuration').value.trim() || '7 Days',
         nda_protected: document.getElementById('qNda').value === 'true',
@@ -3733,7 +3877,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       const statsEl = document.getElementById('payoutStats');
       if (statsEl && s) {
         statsEl.innerHTML = `
-          <div class="export-stat"><strong>${money(s.allocated_usd)}</strong><span>Allocated</span></div>
+          <div class="export-stat"><strong>${money(s.allocated_usd)}</strong><span>Allocated ($ equiv.)</span></div>
           <div class="export-stat"><strong>${money(s.paid_usd)}</strong><span>Paid (${s.paid_count})</span></div>
           <div class="export-stat"><strong>${money(s.pending_usd)}</strong><span>Pending (${s.unpaid_count})</span></div>`;
       }
@@ -3749,9 +3893,9 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
           return `
           <div class="admin-item-meta" style="padding:6px 0;border-bottom:1px solid rgba(56,189,248,.14);${legacySettled ? 'opacity:.65;' : ''}">
             <strong>${esc(q.quest_title)}</strong>${legacySettled
-              ? ` · Legacy — settled · Paid ${money(q.paid_usd)}`
-              : ` · Pool ${money(q.pool_usd)} · Allocated ${money(q.allocated_usd)}
-            · Paid ${money(q.paid_usd)} · Pending ${money(q.pending_usd)} · Remaining ${money(q.remaining_usd)}
+              ? ` · Legacy — settled · Paid ${esc(formatMoney(q.paid_amount ?? q.paid_usd, q.currency || 'USD'))}`
+              : ` · Pool ${esc(formatMoney(q.pool_amount ?? q.pool_usd, q.currency || 'USD'))} · Allocated ${esc(formatMoney(q.allocated_amount ?? q.allocated_usd, q.currency || 'USD'))}
+            · Paid ${esc(formatMoney(q.paid_amount ?? q.paid_usd, q.currency || 'USD'))} · Pending ${esc(formatMoney(q.pending_amount ?? q.pending_usd, q.currency || 'USD'))} · Remaining ${esc(formatMoney(q.remaining_amount ?? q.remaining_usd, q.currency || 'USD'))}
             ${q.over_pool ? '<span class="pool-warn">⚠ Over pool — allocated exceeds prize pool</span>' : ''}`}
           </div>`;
         }).join('');
@@ -3774,12 +3918,12 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
               <strong>${esc(p.display_name || p.user_handle)}</strong> <span class="muted">${esc(p.user_handle)}</span>
               <span class="status-chip ${p.payout_status === 'paid' ? 'status-LIVE' : 'status-UPCOMING'}">${p.payout_status === 'paid' ? 'PAID' : 'PENDING'}</span>
             </label>
-            <div class="admin-item-meta">${esc(p.quest_title)} · Earned total ${money(p.user_earned_usd)} · ${esc(walletText)}</div>
+            <div class="admin-item-meta">${esc(p.quest_title)} · Earned total ${money(p.user_earned_usd)} ($ equiv.) · ${esc(walletText)}</div>
             ${p.payout_status === 'paid' ? `<div class="admin-item-meta">Paid ${p.paid_at ? esc(new Date(p.paid_at).toLocaleString()) : ''}${p.payout_tx ? ' · Tx: ' + esc(p.payout_tx) : ''}</div>` : ''}
             ${p.payout_note ? `<div class="admin-item-meta">Note: ${esc(p.payout_note)}</div>` : ''}
             <div class="payout-controls" style="margin:8px 0 0;">
-              <div class="field"><label>Amount $</label>
-                <input class="payout-amount" id="payAmt-${esc(p.submission_id)}" type="number" min="0" step="0.01" value="${Number(p.amount_usd || 0).toFixed(2)}" ${p.payout_status === 'paid' ? 'disabled' : ''} /></div>
+              <div class="field"><label>Amount ${cleanCurrency(p.currency) === 'NGN' ? '₦' : '$'}</label>
+                <input class="payout-amount" id="payAmt-${esc(p.submission_id)}" type="number" min="0" step="0.01" value="${Number(p.amount ?? p.amount_usd ?? 0).toFixed(2)}" ${p.payout_status === 'paid' ? 'disabled' : ''} /></div>
               ${p.payout_status !== 'paid' ? `
                 <button class="btn btn-secondary btn-sm" onclick="savePayoutAmount(${jsArg(p.submission_id)})">Save Amount</button>
                 <div class="field"><label>Tx hash / ref</label><input id="payTx-${esc(p.submission_id)}" placeholder="Optional" /></div>
@@ -3794,10 +3938,10 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
     async function savePayoutAmount(id) {
       const input = document.getElementById(`payAmt-${id}`);
       const amount = Number(input?.value);
-      if (!Number.isFinite(amount) || amount < 0) return showToast('Amount must be $0 or more.');
+      if (!Number.isFinite(amount) || amount < 0) return showToast('Amount must be 0 or more.');
       try {
         await api(`/api/admin/payouts/${encodeURIComponent(id)}`, {
-          method: 'PATCH', body: JSON.stringify({ amount_usd: amount })
+          method: 'PATCH', body: JSON.stringify({ amount })
         });
         showToast('Payout amount saved.');
         loadPayoutLedger();
@@ -3807,10 +3951,11 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
     async function markOnePaid(id) {
       const amount = Number(document.getElementById(`payAmt-${id}`)?.value);
       const tx = document.getElementById(`payTx-${id}`)?.value.trim() || '';
-      if (!window.confirm(`Mark this payout paid${Number.isFinite(amount) ? ` (${money(amount)})` : ''}?`)) return;
+      const payoutRow = state.adminPayouts.find(x => String(x.submission_id) === String(id));
+      if (!window.confirm(`Mark this payout paid${Number.isFinite(amount) ? ` (${formatMoney(amount, payoutRow?.currency || 'USD')})` : ''}?`)) return;
       try {
         await api(`/api/admin/payouts/${encodeURIComponent(id)}/mark-paid`, {
-          method: 'POST', body: JSON.stringify({ amount_usd: amount, tx })
+          method: 'POST', body: JSON.stringify({ amount, tx })
         });
         showToast('Marked paid.');
         loadPayoutLedger(); loadAdminUsers();
@@ -3927,6 +4072,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       wire('qXp', 'qRewardXpPerParticipant', v => String(Math.floor(v)));
     })();
 
+    updateBuilderCurrencyLabels();
     setupCarousel();
     bootstrap();
   </script>

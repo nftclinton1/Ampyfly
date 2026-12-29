@@ -1030,6 +1030,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       <div class="builder-stack-head"><h4>Your Tasks</h4><span class="muted small" id="builderTaskSummary">No tasks yet.</span></div>
       <div id="builderTaskStack" style="margin:12px 0 18px;"><div class="empty-state"><strong>No tasks yet</strong>Use Add All Socials or pick a task type above.</div></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-secondary" style="min-height:54px;flex:1;" onclick="previewBuilderCampaign()">👁 Preview Campaign</button>
         <button type="button" class="btn btn-coral" id="publishQuestBtn" style="min-height:54px;flex:1;" onclick="publishAdminQuest()">Publish Campaign Live →</button>
         <button type="button" class="btn btn-secondary" id="cancelEditQuestBtn" style="min-height:54px;display:none;" onclick="cancelEditQuest()">Cancel Edit</button>
       </div>
@@ -1089,7 +1090,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
 <footer class="site-footer">
   <div class="footer-brand">
     <span class="brand-word" style="font-size:24px;">AMPY<em>FLY</em></span>
-    <p>© 2026 <strong>AMPYFLY</strong> — Verified Human Growth Infrastructure.<br/>Amplify your reach. Mobilize your crowd. · v1.2.5</p>
+    <p>© 2026 <strong>AMPYFLY</strong> — Verified Human Growth Infrastructure.<br/>Amplify your reach. Mobilize your crowd. · v1.2.6</p>
   </div>
   <nav class="footer-nav" aria-label="Footer">
     <button onclick="switchView('quests')">Quests</button>
@@ -2159,6 +2160,14 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
     function questRequiresScreenshot(q) {
       return (Array.isArray(q?.tasks) ? q.tasks : []).some(isScreenshotTask);
     }
+    // Proof link field only appears when a task actually needs a post/UGC
+    // link back from the user. Screenshot/Telegram/follow campaigns do not
+    // show it at all.
+    function questShowsProofLink(q) {
+      return (Array.isArray(q?.tasks) ? q.tasks : []).some(t =>
+        ['ugc_proof', 'social_engage', 'alpha_post'].includes(t.type) ||
+        /post url/i.test(t.verifyMode || ''));
+    }
     function isAlphaTask(t) {
       return /alpha/i.test(`${t.type || ''} ${t.platform || ''} ${t.title || ''}`);
     }
@@ -2244,9 +2253,10 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         </div>`;
     }
 
-    function openQuestModal(id) {
-      const q = state.quests.find(x => String(x.id) === String(id));
+    function openQuestModal(id, previewQuest = null) {
+      const q = previewQuest || state.quests.find(x => String(x.id) === String(id));
       if (!q) return;
+      const isPreview = Boolean(previewQuest);
       // Re-rendering the same quest (task done, Telegram verified, link
       // opened) must not wipe screenshots the user already attached.
       if (String(state.activeQuest?.id || '') !== String(q.id)) {
@@ -2254,12 +2264,12 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         state.proofFiles = [];
       }
       state.activeQuest = q;
-      setQuestInUrl(q.id);
+      if (!isPreview) setQuestInUrl(q.id);
       const status = statusOf(q);
       const tasks = Array.isArray(q.tasks) ? q.tasks : [];
       const myState = questStateFor(q);
-      const blocked = myState && (myState.kind === 'completed' || myState.kind === 'pending');
-      const fullForMe = status === 'LIVE' && isQuestFull(q) && !mySubmissionFor(q.id);
+      const blocked = !isPreview && myState && (myState.kind === 'completed' || myState.kind === 'pending');
+      const fullForMe = !isPreview && status === 'LIVE' && isQuestFull(q) && !mySubmissionFor(q.id);
 
       document.getElementById('questModalBody').innerHTML = `
         <div class="modal-head">
@@ -2269,11 +2279,14 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
             ${questStateHTML(q)}
             <h2>${esc(q.title)}</h2>
             <p class="modal-reward">Total reward pool: ${esc(formatReward(q))} · ${esc(q.duration)} sprint${earnText(q) ? `<br/>Per approved participant: ${esc(earnText(q).replace(/^Earn /, ''))} when approved` : ''}</p>
-            <div class="share-campaign-row"><button type="button" class="btn btn-secondary btn-sm" onclick="copyAdminValue(campaignUrl(${jsArg(q.id)}))">🔗 Copy Campaign Link</button></div>
+            ${isPreview
+              ? '<div class="return-banner" role="status" style="margin:10px 0 0;"><span><strong>👁 PREVIEW</strong> — this is exactly how users will see it. Nothing is published yet. Close this and tap Publish when you are happy.</span></div>'
+              : `<div class="share-campaign-row"><button type="button" class="btn btn-secondary btn-sm" onclick="copyAdminValue(campaignUrl(${jsArg(q.id)}))">🔗 Copy Campaign Link</button></div>`}
           </div>
           <button class="btn btn-secondary modal-close" onclick="closeQuestModal()" aria-label="Close quest details">✕</button>
         </div>
         <p class="modal-summary">${esc(q.summary)}</p>
+        ${(Array.isArray(q.highlights) && q.highlights.length) ? `<ul style="margin:0 0 16px;padding-left:20px;line-height:1.7;">${q.highlights.map(h => `<li>${esc(h)}</li>`).join('')}</ul>` : ''}
         ${capacityHTML(q, 'modal')}
         ${myState?.kind === 'newtasks' ? `
           <div class="return-banner" role="status"><span><strong>New tasks added.</strong> You completed an earlier version — do the new tasks and submit again to earn for this version.</span></div>` : ''}
@@ -2296,7 +2309,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
             <p>${esc(participantsLabel(q))} — this sprint has reached its participant capacity, so proof submissions are closed. Check the Quest Arena for the next open mission.</p>
             <button class="btn btn-secondary" style="margin-top:14px;" onclick="closeQuestModal(); switchView('quests');">Browse Open Quests →</button>
           </div>
-        ` : status === 'LIVE' && !state.user ? `
+        ` : status === 'LIVE' && !state.user && !isPreview ? `
           <div class="signin-prompt">
             <h4>Sign in to enter this sprint</h4>
             <p>Create your free AMPYFLY pass or sign in first — submissions are tied to your account so rewards land in the right wallet.</p>
@@ -2305,16 +2318,18 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         ` : status === 'LIVE' ? `
           <div class="proof-panel">
             <h4>Submit your proof</h4>
-            <p>${questRequiresScreenshot(q) ? '📸 This quest has a Screenshot Proof task — upload up to 12 screenshots (10MB total) to submit. You can add a proof link too.' : questRequiresTelegram(q) ? '✈️ Telegram Join tasks must show "Telegram verified" above before you submit. A proof link is optional for those.' : 'Drop the link that proves you did the work, upload screenshots, or both.'} Scout QA reviews every submission before rewards are approved. Never upload your PIN, OTP, password, BVN or NIN.</p>
-            <div class="field"><label for="subProofUrl">Proof Link / Post URL</label><input id="subProofUrl" placeholder="https://x.com/yourhandle/status/..." inputmode="url" /></div>
+            <p>${questRequiresScreenshot(q) ? '📸 Upload up to 12 screenshots (10MB total) to submit.' : questRequiresTelegram(q) ? '✈️ Telegram Join tasks must show "Telegram verified" above before you submit.' : questShowsProofLink(q) ? 'Paste the link to your post, upload screenshots, or both.' : 'Complete the tasks above, then submit. Add screenshots or notes if they help Scout QA check.'} Scout QA reviews every submission before rewards are approved. Never upload your PIN, OTP, password, BVN or NIN.</p>
+            ${questShowsProofLink(q) ? `<div class="field"><label for="subProofUrl">Your Post / UGC Link (optional)</label><input id="subProofUrl" placeholder="https://x.com/yourhandle/status/..." inputmode="url" /></div>` : ''}
             <div class="field proof-upload" id="proofUploadField"><label for="subProofImage">${questRequiresScreenshot(q) ? '📸 Screenshot Proof (required — up to 12 images, 10MB total)' : 'Screenshot Proof (optional — up to 12 images, 10MB total)'}</label>
               <input id="subProofImage" type="file" accept="image/*" multiple onchange="onProofImageChange(event)" />
               <div id="proofImagePreview"></div>
             </div>
-            <div class="field"><label for="subProofNote">Notes / Referral Handle</label><input id="subProofNote" placeholder="Optional clan ID or note..." /></div>
+            <div class="field"><label for="subProofNote">Notes / Your Handles</label><input id="subProofNote" placeholder="e.g. X: @you · Telegram: @you" /></div>
             ${honeypotHTML('subWebsite')}
             ${turnstileSlotHTML('submission')}
-            <button class="btn btn-coral" style="width:100%;min-height:52px;" onclick="submitQuestProof(${jsArg(q.id)})">Submit Sprint Proof for Audit</button>
+            ${isPreview
+              ? '<button class="btn btn-secondary" style="width:100%;min-height:52px;" disabled>👁 Preview only — publish the campaign to accept submissions</button>'
+              : `<button class="btn btn-coral" style="width:100%;min-height:52px;" onclick="submitQuestProof(${jsArg(q.id)})">Submit Sprint Proof for Audit</button>`}
           </div>
         ` : `
           <div class="audit-panel">
@@ -2527,7 +2542,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         openSettings();
         return;
       }
-      const proof_url = document.getElementById('subProofUrl').value.trim();
+      const proof_url = document.getElementById('subProofUrl')?.value.trim() || '';
       const proof_note = document.getElementById('subProofNote').value.trim();
       const activeQ = state.quests.find(x => String(x.id) === String(qId)) || state.activeQuest;
       if (questRequiresScreenshot(activeQ) && !state.proofImages.length) {
@@ -2539,7 +2554,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       if (tgMissing.length) {
         return showToast(`✈️ Telegram Join not verified yet for ${tgMissing.map(t => t.telegram_chat || t.title).join(', ')} — join, then tap Verify Join on the task.`);
       }
-      if (!proof_url && !state.proofImages.length && !tgTasks.length) return showToast('Enter a proof link or upload screenshots first.');
+      if (!proof_url && !state.proofImages.length && !proof_note && !tgTasks.length && !(state.completedTasks[qId] || []).length) return showToast('Complete the tasks above, upload screenshots, or add a note first.');
       try {
         await api('/api/submissions', {
           method: 'POST',
@@ -3514,6 +3529,37 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       showToast('Edit cancelled. Builder is back to new-campaign mode.');
     }
 
+    function previewBuilderCampaign() {
+      const val = id => document.getElementById(id)?.value.trim() || '';
+      const num = id => Number(document.getElementById(id)?.value || 0) || 0;
+      const capacity = num('qMaxParticipants');
+      const preview = {
+        id: '__preview__',
+        title: val('qTitle') || 'Untitled Campaign',
+        brand: val('qBrand'),
+        sector: val('qSector') || 'Web3',
+        status: 'LIVE',
+        currency: val('qCurrency') || 'USD',
+        fx_rate_ngn_per_usd: num('qFxRate') || 1400,
+        prize_amount: num('qUsd'),
+        prize_usd: num('qUsd'),
+        prize_xp: num('qXp'),
+        max_participants: capacity > 0 ? capacity : null,
+        participants: 0,
+        approved_count: 0,
+        reward_amount_per_participant: num('qRewardPerParticipant'),
+        reward_usd_per_participant: num('qRewardPerParticipant'),
+        reward_xp_per_participant: num('qRewardXpPerParticipant'),
+        duration: val('qDuration') || '7 Days',
+        summary: val('qSummary') || 'Campaign summary will appear here.',
+        highlights: val('qHighlights').split('\n').map(h => h.trim()).filter(Boolean),
+        nda_protected: val('qNda') === 'true',
+        tasks: state.builderTasks.map(t => ({ ...t })),
+        tasks_version: 1
+      };
+      openQuestModal(preview.id, preview);
+    }
+
     async function publishAdminQuest() {
       const title = document.getElementById('qTitle').value.trim();
       if (!title) return showToast('Campaign title is required.');
@@ -3925,6 +3971,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
             <button type="button" class="btn btn-coral" style="width:100%;margin-top:12px;min-height:48px;" onclick="deleteQuest(${jsArg(q.id)})">🗑 Delete Whole Campaign</button>
           </div>
           <div class="admin-actions">
+            <button class="btn btn-secondary btn-sm" onclick="openQuestModal(${jsArg(q.id)})">👁 Preview</button>
             <button class="btn btn-primary btn-sm" onclick="editQuest(${jsArg(q.id)})">✎ Edit Quest</button>
             <button class="btn ${status === 'LIVE' ? 'btn-secondary' : 'btn-lime'} btn-sm" onclick="toggleQuestStatus(${jsArg(q.id)},${jsArg(status === 'LIVE' ? 'ENDED' : 'LIVE')})">${status === 'LIVE' ? 'End Quest' : 'Go Live'}</button>
             <button class="btn btn-secondary btn-sm" onclick="downloadCampaignExport(${jsArg(q.id)},false)">Export Users</button>

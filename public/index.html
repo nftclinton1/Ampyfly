@@ -608,6 +608,11 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
 .qa-gallery{margin-top:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .qa-gallery a{display:block;background:#fff;border:1px solid var(--line-soft);clip-path:var(--clip-sm);padding:6px;color:var(--navy);font-size:11px;font-weight:800;text-decoration:none}
 .qa-gallery img{width:100%;height:170px;object-fit:contain;display:block;background:#fff}
+.qa-gallery button{display:block;width:100%;background:#fff;border:1px solid var(--line-soft);clip-path:var(--clip-sm);padding:6px;color:var(--navy);font-size:11px;font-weight:800;cursor:pointer;text-align:left}
+.proof-lightbox{position:fixed;inset:0;z-index:200;background:rgba(3,10,20,.96);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:18px}
+.proof-lightbox.open{display:flex}
+.proof-lightbox img{max-width:100%;max-height:78vh;object-fit:contain;background:#fff;clip-path:var(--clip-sm)}
+.proof-lightbox-bar{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;align-items:center;color:#fff;font-weight:800}
 .campaign-link-box{margin-top:10px;padding:10px 12px;background:rgba(56,189,248,.08);border:1px dashed rgba(56,189,248,.45);clip-path:var(--clip-sm);font-size:12px;overflow-wrap:anywhere;line-height:1.5}
 .share-campaign-row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
 .currency-toggle{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0}
@@ -1132,7 +1137,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
 <footer class="site-footer">
   <div class="footer-brand">
     <span class="brand-word" style="font-size:24px;">AMPY<em>FLY</em></span>
-    <p>© 2026 <strong>AMPYFLY</strong> — Verified Human Growth Infrastructure.<br/>Amplify your reach. Mobilize your crowd. · v1.2.9</p>
+    <p>© 2026 <strong>AMPYFLY</strong> — Verified Human Growth Infrastructure.<br/>Amplify your reach. Mobilize your crowd. · v1.2.10</p>
   </div>
   <nav class="footer-nav" aria-label="Footer">
     <button onclick="switchView('quests')">Quests</button>
@@ -4032,8 +4037,10 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       try {
         const data = await api(`/api/admin/submissions/${encodeURIComponent(submissionId)}/proof-images`);
         const images = (data.proof_images || []).filter(v => typeof v === 'string' && v.startsWith('data:image/'));
+        state.qaProofImages = state.qaProofImages || {};
+        state.qaProofImages[submissionId] = images;
         box.innerHTML = images.length
-          ? `<div class="qa-gallery">${images.map((img, i) => `<a href="${esc(img)}" target="_blank" rel="noopener noreferrer"><img src="${esc(img)}" alt="Screenshot proof ${i + 1}" />Screenshot ${i + 1} ↗</a>`).join('')}</div>`
+          ? `<div class="qa-gallery">${images.map((img, i) => `<button type="button" onclick="openProofLightbox(${jsArg(submissionId)},${i})"><img src="${esc(img)}" alt="Screenshot proof ${i + 1}" />Screenshot ${i + 1} — tap to enlarge</button>`).join('')}</div>`
           : '<div class="admin-item-meta">No screenshots on this submission.</div>';
         if (btn) btn.textContent = `📸 Hide ${images.length} screenshot${images.length === 1 ? '' : 's'}`;
       } catch (e) {
@@ -4042,6 +4049,50 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       } finally {
         if (btn) btn.disabled = false;
       }
+    }
+
+    // Chrome blocks top-level data: image tabs (blank page), so proof
+    // screenshots enlarge in an in-page lightbox instead.
+    let proofLightboxState = { id: null, index: 0 };
+    function openProofLightbox(submissionId, index) {
+      proofLightboxState = { id: submissionId, index };
+      let box = document.getElementById('proofLightbox');
+      if (!box) {
+        box = document.createElement('div');
+        box.id = 'proofLightbox';
+        box.className = 'proof-lightbox';
+        box.setAttribute('role', 'dialog');
+        box.setAttribute('aria-label', 'Screenshot proof viewer');
+        box.onclick = e => { if (e.target === box) closeProofLightbox(); };
+        document.body.appendChild(box);
+      }
+      renderProofLightbox();
+      box.classList.add('open');
+      setScrollLock();
+    }
+    function renderProofLightbox() {
+      const box = document.getElementById('proofLightbox');
+      const images = (state.qaProofImages || {})[proofLightboxState.id] || [];
+      if (!box || !images.length) return;
+      const i = Math.min(Math.max(0, proofLightboxState.index), images.length - 1);
+      proofLightboxState.index = i;
+      box.innerHTML = `
+        <img src="${esc(images[i])}" alt="Screenshot proof ${i + 1} of ${images.length}" />
+        <div class="proof-lightbox-bar">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="stepProofLightbox(-1)" ${i <= 0 ? 'disabled' : ''}>← Prev</button>
+          <span>Screenshot ${i + 1} of ${images.length}</span>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="stepProofLightbox(1)" ${i >= images.length - 1 ? 'disabled' : ''}>Next →</button>
+          <a class="btn btn-lime btn-sm" href="${esc(images[i])}" download="ampyfly-proof-${i + 1}.jpg">⬇ Download</a>
+          <button type="button" class="btn btn-coral btn-sm" onclick="closeProofLightbox()">✕ Close</button>
+        </div>`;
+    }
+    function stepProofLightbox(delta) {
+      proofLightboxState.index += delta;
+      renderProofLightbox();
+    }
+    function closeProofLightbox() {
+      document.getElementById('proofLightbox')?.classList.remove('open');
+      setScrollLock();
     }
 
     async function loadAdminOverview() {

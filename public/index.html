@@ -385,12 +385,12 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
 .builder-block{border-top:1.5px dashed rgba(56,189,248,.35);padding-top:18px;margin-top:18px}
 .builder-block h4,.builder-stack-head h4{font-family:'Anton',sans-serif;font-size:21px;letter-spacing:.03em;text-transform:uppercase}
 .builder-stack-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;border-top:1.5px dashed rgba(56,189,248,.35);padding-top:18px;margin-top:18px}
-.admin-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;align-items:start}
-.admin-item{display:flex;align-items:flex-start;justify-content:space-between;gap:13px;padding:14px;background:rgba(5,18,33,.78);border:1px solid var(--line-soft);border-left:5px solid var(--cyan);clip-path:var(--clip-sm);margin-bottom:10px;min-width:0}
-.admin-item-main{min-width:0;overflow-wrap:anywhere}
+.admin-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,580px),1fr));gap:18px;align-items:start}
+.admin-item{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:13px;padding:14px;background:rgba(5,18,33,.78);border:1px solid var(--line-soft);border-left:5px solid var(--cyan);clip-path:var(--clip-sm);margin-bottom:10px;min-width:0}
+.admin-item-main{flex:1 1 280px;min-width:min(100%,280px);overflow-wrap:anywhere}
 .admin-item-main strong{overflow-wrap:anywhere}
 .admin-item-meta{font-size:12.5px;color:var(--muted);margin-top:4px;line-height:1.55;overflow-wrap:anywhere}
-.admin-actions{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end;flex:0 0 auto}
+.admin-actions{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end;flex:1 1 auto;max-width:100%}
 .proof-link{color:var(--cyan);font-weight:700;word-break:break-all}
 .proof-text{word-break:break-all}
 
@@ -980,7 +980,9 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       <button type="button" class="btn btn-secondary btn-sm" onclick="scrollToOps('ops-builder')">01 Builder</button>
       <button type="button" class="btn btn-secondary btn-sm" onclick="scrollToOps('ops-manage')">02 Manage</button>
       <button type="button" class="btn btn-secondary btn-sm" onclick="scrollToOps('ops-qa')">03 QA Queue</button>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="scrollToOps('ops-briefs')">04 Briefs</button>
       <button type="button" class="btn btn-secondary btn-sm" onclick="scrollToOps('ops-users')">05 Users</button>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="scrollToOps('ops-alpha')">06 Alpha</button>
       <button type="button" class="btn btn-lime btn-sm" onclick="scrollToOps('ops-payouts')">07 Payouts ↓</button>
     </nav>
     <div class="setup-notice" id="turnstileSetupNotice" style="display:none;"></div>
@@ -1079,7 +1081,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       <div class="panel admin-panel">
         <div class="admin-section-head ops-section" id="ops-qa"><span class="admin-num">03</span><div><h3>Scout QA Queue</h3><p class="muted small">Approve proof that checks out. Reject the rest.</p></div></div>
         <div id="adminQaPager"></div><div id="adminQaList"><div class="loading-state">Loading submissions…</div></div><div id="adminQaPagerBottom"></div>
-        <div class="admin-section-head" style="margin-top:26px;"><span class="admin-num">04</span><div><h3>Brand Briefs</h3><p class="muted small">New campaign requests from the brands page.</p></div></div>
+        <div class="admin-section-head ops-section" id="ops-briefs" style="margin-top:26px;"><span class="admin-num">04</span><div><h3>Brand Briefs</h3><p class="muted small">New campaign requests from the brands page.</p></div></div>
         <div id="adminBriefList"><div class="loading-state">Loading briefs…</div></div>
       </div>
     </div>
@@ -1103,7 +1105,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       <div id="adminUserList" class="admin-user-list"><div class="loading-state">Loading users…</div></div>
       <div id="adminUserPagerBottom"></div>
     </div>
-    <div class="panel admin-panel" style="margin-top:18px;">
+    <div class="panel admin-panel ops-section" id="ops-alpha" style="margin-top:18px;">
       <div class="admin-section-head"><span class="admin-num">06</span><div><h3>Alpha Moderation</h3><p class="muted small">Hide or delete spam posts and replies. Hiding is reversible; deleting is permanent.</p></div></div>
       <div id="adminAlphaList"><div class="loading-state">Loading alpha posts…</div></div>
     </div>
@@ -1130,7 +1132,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
 <footer class="site-footer">
   <div class="footer-brand">
     <span class="brand-word" style="font-size:24px;">AMPY<em>FLY</em></span>
-    <p>© 2026 <strong>AMPYFLY</strong> — Verified Human Growth Infrastructure.<br/>Amplify your reach. Mobilize your crowd. · v1.2.8</p>
+    <p>© 2026 <strong>AMPYFLY</strong> — Verified Human Growth Infrastructure.<br/>Amplify your reach. Mobilize your crowd. · v1.2.9</p>
   </div>
   <nav class="footer-nav" aria-label="Footer">
     <button onclick="switchView('quests')">Quests</button>
@@ -4174,7 +4176,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
           <div class="admin-item-meta" style="padding:6px 0;border-bottom:1px solid rgba(56,189,248,.14);${legacySettled ? 'opacity:.65;' : ''}">
             <strong>${esc(q.quest_title)}</strong>${legacySettled
               ? ` · Legacy — settled · Paid ${esc(formatMoney(q.paid_amount ?? q.paid_usd, q.currency || 'USD'))}`
-              : ` · Pool ${esc(formatMoney(q.pool_amount ?? q.pool_usd, q.currency || 'USD'))} · Allocated ${esc(formatMoney(q.allocated_amount ?? q.allocated_usd, q.currency || 'USD'))}
+              : ` · Pool ${esc(formatMoney(q.pool_amount ?? q.pool_usd, q.currency || 'USD'))}${cleanCurrency(q.currency) === 'NGN' ? ` (≈ ${money(q.pool_usd)})` : ''} · Allocated ${esc(formatMoney(q.allocated_amount ?? q.allocated_usd, q.currency || 'USD'))}
             · Paid ${esc(formatMoney(q.paid_amount ?? q.paid_usd, q.currency || 'USD'))} · Pending ${esc(formatMoney(q.pending_amount ?? q.pending_usd, q.currency || 'USD'))} · Remaining ${esc(formatMoney(q.remaining_amount ?? q.remaining_usd, q.currency || 'USD'))}
             ${q.over_pool ? '<span class="pool-warn">⚠ Over pool — allocated exceeds prize pool</span>' : ''}`}
           </div>`;
@@ -4205,6 +4207,9 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
               <span class="status-chip ${p.payout_status === 'paid' ? 'status-LIVE' : 'status-UPCOMING'}">${p.payout_status === 'paid' ? 'PAID' : 'PENDING'}</span>
             </label>
             <div class="admin-item-meta">${esc(p.quest_title)} · Earned total ${money(p.user_earned_usd)} ($ equiv.) · ${esc(walletText)}</div>
+            <div class="admin-item-meta"><strong style="color:#fff;">Pay: ${esc(formatMoney(p.amount ?? p.amount_usd, p.currency || 'USD'))}</strong>${cleanCurrency(p.currency) === 'NGN'
+              ? ` (≈ ${money(p.amount_usd)} at ₦${Number(p.fx_rate_ngn_per_usd || 1400).toLocaleString()}/$1)`
+              : ` (≈ ${esc(formatMoney((Number(p.amount ?? p.amount_usd) || 0) * (Number(p.fx_rate_ngn_per_usd) || 1400), 'NGN'))} at ₦${Number(p.fx_rate_ngn_per_usd || 1400).toLocaleString()}/$1)`}</div>
             ${p.payout_status === 'paid' ? `<div class="admin-item-meta">Paid ${p.paid_at ? esc(new Date(p.paid_at).toLocaleString()) : ''}${p.payout_tx ? ' · Tx: ' + esc(p.payout_tx) : ''}</div>` : ''}
             ${p.payout_note ? `<div class="admin-item-meta">Note: ${esc(p.payout_note)}</div>` : ''}
             <div class="payout-controls" style="margin:8px 0 0;">

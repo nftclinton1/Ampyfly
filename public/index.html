@@ -187,6 +187,13 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
 .sprint-card.sector-fintech{background:linear-gradient(168deg,#FFFFFF 0%,#ECFCCB 28%,#A3E635 56%,#0D9488 108%)}
 .sprint-card.sector-web2{background:linear-gradient(168deg,#FFFFFF 0%,#FEF3C7 28%,#FACC15 56%,#FF5733 108%)}
 .sprint-card.sector-other{background:linear-gradient(168deg,#FFFFFF 0%,#E2E8F0 28%,#7DD3FC 60%,#475569 112%)}
+/* Campaign accent colour chosen in Ops wins over the sector gradient. */
+.sprint-card.has-accent{background:linear-gradient(168deg,#FFFFFF 0%,color-mix(in srgb,var(--accent) 32%,#FFFFFF) 28%,var(--accent) 60%,color-mix(in srgb,var(--accent) 62%,#000000) 110%)}
+.ticket-card.has-accent{border-left-color:var(--accent);background:radial-gradient(420px 200px at 90% -10%,color-mix(in srgb,var(--accent) 34%,transparent),transparent 65%),linear-gradient(165deg,#0C2B4C,#07192D 74%)}
+.ticket-card.has-accent:hover{border-color:var(--accent)}
+.accent-swatches{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.accent-swatch{width:38px;height:38px;border:2px solid rgba(255,255,255,.35);clip-path:var(--clip-sm);cursor:pointer;padding:0}
+.accent-swatch:hover{transform:translateY(-2px)}
 .sprint-card.is-ended{filter:saturate(.55) drop-shadow(7px 7px 0 rgba(0,0,0,.42))}
 .sprint-card.is-ended.is-active{filter:saturate(.7) drop-shadow(10px 12px 0 rgba(0,0,0,.5))}
 .card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;position:relative;z-index:1}
@@ -996,7 +1003,21 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         <div class="field"><label for="qRewardXpPerParticipant">Reward XP per approved participant</label><input id="qRewardXpPerParticipant" type="number" value="20" min="0" step="1" inputmode="numeric" placeholder="Auto: XP pool ÷ capacity" /></div>
         <div class="field"><label for="qDuration">Duration</label><input id="qDuration" value="7 Days" /></div>
         <div class="field"><label for="qNda">NDA Protected?</label><select id="qNda"><option value="false">No</option><option value="true">Yes (Undisclosed)</option></select></div>
-        <div class="field"><label for="qAccent">Accent Colour</label><input id="qAccent" type="color" value="#38BDF8" /></div>
+        <div class="field"><label for="qAccent">Campaign Colour Palette</label><input id="qAccent" type="color" value="#38BDF8" />
+          <div class="accent-swatches" aria-label="Colour palette">
+            <button type="button" class="accent-swatch" style="background:#3D3D3D" title="Grey" aria-label="Grey" onclick="setAccentColour('#3D3D3D')"></button>
+            <button type="button" class="accent-swatch" style="background:#38BDF8" title="Cyan" aria-label="Cyan" onclick="setAccentColour('#38BDF8')"></button>
+            <button type="button" class="accent-swatch" style="background:#FF5733" title="Coral" aria-label="Coral" onclick="setAccentColour('#FF5733')"></button>
+            <button type="button" class="accent-swatch" style="background:#A3E635" title="Lime" aria-label="Lime" onclick="setAccentColour('#A3E635')"></button>
+            <button type="button" class="accent-swatch" style="background:#22C55E" title="Green" aria-label="Green" onclick="setAccentColour('#22C55E')"></button>
+            <button type="button" class="accent-swatch" style="background:#A855F7" title="Purple" aria-label="Purple" onclick="setAccentColour('#A855F7')"></button>
+            <button type="button" class="accent-swatch" style="background:#EC4899" title="Pink" aria-label="Pink" onclick="setAccentColour('#EC4899')"></button>
+            <button type="button" class="accent-swatch" style="background:#F59E0B" title="Amber" aria-label="Amber" onclick="setAccentColour('#F59E0B')"></button>
+            <button type="button" class="accent-swatch" style="background:#0D9488" title="Teal" aria-label="Teal" onclick="setAccentColour('#0D9488')"></button>
+            <button type="button" class="accent-swatch" style="background:#2563EB" title="Blue" aria-label="Blue" onclick="setAccentColour('#2563EB')"></button>
+          </div>
+          <p class="muted small" style="margin-top:7px;">Tap a colour or use the picker for any custom colour. This is the campaign card colour users see — tap Preview Campaign to check it.</p>
+        </div>
       </div>
       <div class="field"><label for="qSummary">Campaign Summary</label><textarea id="qSummary" rows="3" placeholder="Describe deliverables and human verification rules..."></textarea></div>
       <div class="field"><label for="qHighlights">Highlights (one per line)</label><textarea id="qHighlights" rows="3" placeholder="7,000 XP Only Reward&#10;Unlocks Tier 2 Cash Quests"></textarea></div>
@@ -1109,7 +1130,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
 <footer class="site-footer">
   <div class="footer-brand">
     <span class="brand-word" style="font-size:24px;">AMPY<em>FLY</em></span>
-    <p>© 2026 <strong>AMPYFLY</strong> — Verified Human Growth Infrastructure.<br/>Amplify your reach. Mobilize your crowd. · v1.2.7</p>
+    <p>© 2026 <strong>AMPYFLY</strong> — Verified Human Growth Infrastructure.<br/>Amplify your reach. Mobilize your crowd. · v1.2.8</p>
   </div>
   <nav class="footer-nav" aria-label="Footer">
     <button onclick="switchView('quests')">Quests</button>
@@ -1984,7 +2005,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         const status = statusOf(q);
         const brand = q.brand || 'Ampyfly Partner';
         return `
-        <button class="sprint-card sector-${sectorKey(q.sector)} tilt-${i % 3}${status === 'ENDED' ? ' is-ended' : ''}" data-rank="${String(i + 1).padStart(2, '0')}" onclick="openQuestModal(${jsArg(q.id)})" aria-label="Open quest: ${esc(q.title)}">
+        <button class="sprint-card sector-${sectorKey(q.sector)}${accentOf(q) ? ' has-accent' : ''} tilt-${i % 3}${status === 'ENDED' ? ' is-ended' : ''}" ${accentOf(q) ? `style="--accent:${esc(accentOf(q))}"` : ''} data-rank="${String(i + 1).padStart(2, '0')}" onclick="openQuestModal(${jsArg(q.id)})" aria-label="Open quest: ${esc(q.title)}">
           <span class="card-top">
             <span class="status-chip status-${status}">${status === 'LIVE' ? '● ' : ''}${status}</span>
             <span class="avatar-stack" aria-hidden="true"><span>${esc(initialsOf(brand, 'A'))}</span><span>${esc(initialsOf(q.sector, 'S'))}</span><span>${esc(String(Number(q.participants || 0) > 99 ? '99+' : Number(q.participants || 0)))}</span></span>
@@ -2129,7 +2150,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         : full && !mySubmissionFor(q.id) ? 'Sprint Full — View Mission'
         : status === 'LIVE' ? 'Enter Live Sprint →' : status === 'ENDED' ? 'View Audit Proof' : 'Preview Upcoming';
       return `
-        <article class="ticket-card sector-${sectorKey(q.sector)}${status === 'ENDED' ? ' is-ended' : ''}">
+        <article class="ticket-card sector-${sectorKey(q.sector)}${accentOf(q) ? ' has-accent' : ''}${status === 'ENDED' ? ' is-ended' : ''}" ${accentOf(q) ? `style="--accent:${esc(accentOf(q))}"` : ''}>
           <div class="ticket-top">
             <div class="ticket-meta">
               <span class="status-chip status-${status}">${status === 'LIVE' ? '● ' : ''}${status}</span>
@@ -2297,6 +2318,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       const fullForMe = !isPreview && status === 'LIVE' && isQuestFull(q) && !mySubmissionFor(q.id);
 
       document.getElementById('questModalBody').innerHTML = `
+        ${accentOf(q) ? `<div style="height:8px;background:linear-gradient(90deg,${esc(accentOf(q))},color-mix(in srgb,${esc(accentOf(q))} 45%,#FFFFFF));clip-path:var(--clip-sm);margin-bottom:16px;"></div>` : ''}
         <div class="modal-head">
           <div>
             <span class="status-chip status-${status}">${status === 'LIVE' ? '● ' : ''}${status}</span>
@@ -3554,6 +3576,15 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       showToast('Edit cancelled. Builder is back to new-campaign mode.');
     }
 
+    function accentOf(q) {
+      return /^#[0-9a-fA-F]{6}$/.test(String(q?.accent || '')) ? String(q.accent) : '';
+    }
+    function setAccentColour(hex) {
+      const input = document.getElementById('qAccent');
+      if (input) input.value = hex;
+      showToast(`Campaign colour set to ${hex}. Tap Preview Campaign to see it.`);
+    }
+
     function previewBuilderCampaign() {
       const val = id => document.getElementById(id)?.value.trim() || '';
       const num = id => Number(document.getElementById(id)?.value || 0) || 0;
@@ -3579,6 +3610,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         summary: val('qSummary') || 'Campaign summary will appear here.',
         highlights: val('qHighlights').split('\n').map(h => h.trim()).filter(Boolean),
         nda_protected: val('qNda') === 'true',
+        accent: val('qAccent') || '#38BDF8',
         tasks: state.builderTasks.map(t => ({ ...t })),
         tasks_version: 1
       };

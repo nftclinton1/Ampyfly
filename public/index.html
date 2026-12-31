@@ -637,9 +637,19 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
 .admin-pager .pager-btns{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
 .admin-pager select{min-height:40px}
 @media (max-width:640px){.builder-task-edit{grid-template-columns:1fr}.task-actions{min-width:0;width:100%}.avatar-img,.avatar-fallback{width:68px;height:68px}}
+.ny-ribbon{position:relative;z-index:60;display:flex;align-items:center;justify-content:center;gap:10px;padding:9px 44px 9px 14px;text-align:center;color:#051221;font-weight:900;font-size:13.5px;letter-spacing:.02em;background:linear-gradient(90deg,#F59E0B,#FFF3D6 28%,#38BDF8 55%,#A3E635 80%,#FF5733);background-size:220% 100%;animation:nyShine 7s linear infinite}
+.ny-ribbon strong{font-family:'Anton',sans-serif;letter-spacing:.05em;text-transform:uppercase;font-size:15px}
+.ny-ribbon button{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:rgba(5,18,33,.14);color:#051221;width:28px;height:28px;border-radius:50%;font-weight:900;cursor:pointer}
+@keyframes nyShine{to{background-position:220% 0}}
+#nyConfetti{position:fixed;inset:0;z-index:150;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.ny-ribbon{animation:none}}
 </style>
 </head>
 <body>
+<div class="ny-ribbon" id="nyRibbon" hidden>
+  <span>🎆 <strong>Happy New Year 2027</strong> · Progression starts now — real humans, real momentum.</span>
+  <button type="button" aria-label="Dismiss New Year banner" onclick="dismissNewYear()">✕</button>
+</div>
 <header class="topbar">
   <div class="topbar-inner">
     <button class="brand-lockup" onclick="switchView('home')" aria-label="AMPYFLY Home">
@@ -1137,7 +1147,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
 <footer class="site-footer">
   <div class="footer-brand">
     <span class="brand-word" style="font-size:24px;">AMPY<em>FLY</em></span>
-    <p>© 2026 <strong>AMPYFLY</strong> — Verified Human Growth Infrastructure.<br/>Amplify your reach. Mobilize your crowd. · v1.2.10</p>
+    <p>© 2026 <strong>AMPYFLY</strong> — Verified Human Growth Infrastructure.<br/>Amplify your reach. Mobilize your crowd. · v1.2.11</p>
   </div>
   <nav class="footer-nav" aria-label="Footer">
     <button onclick="switchView('quests')">Quests</button>
@@ -4420,6 +4430,57 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
     selectTaskTemplate(state.selectedTaskTemplate, false);
     renderBuilderTasks();
     setupCarousel();
+    // New Year 2027 ribbon + one confetti burst. Auto-expires 7 Jan 2027,
+    // dismissible, skipped for reduced-motion users.
+    function dismissNewYear() {
+      document.getElementById('nyRibbon')?.remove();
+      try { localStorage.setItem('ampyfly_ny2027_dismissed', '1'); } catch {}
+    }
+    (function newYearEffect() {
+      const until = new Date('2027-01-07T23:59:59+01:00').getTime();
+      if (Date.now() > until) return;
+      let dismissed = false;
+      try { dismissed = localStorage.getItem('ampyfly_ny2027_dismissed') === '1'; } catch {}
+      const ribbon = document.getElementById('nyRibbon');
+      if (ribbon && !dismissed) ribbon.hidden = false;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      try {
+        if (sessionStorage.getItem('ampyfly_ny2027_confetti') === '1') return;
+        sessionStorage.setItem('ampyfly_ny2027_confetti', '1');
+      } catch {}
+      const canvas = document.createElement('canvas');
+      canvas.id = 'nyConfetti';
+      canvas.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(canvas);
+      const ctx = canvas.getContext('2d');
+      const colours = ['#F59E0B', '#FFF3D6', '#38BDF8', '#A3E635', '#FF5733', '#ffffff'];
+      let W, H;
+      const resize = () => { W = canvas.width = innerWidth; H = canvas.height = innerHeight; };
+      resize();
+      const parts = Array.from({ length: 130 }, () => ({
+        x: Math.random() * W, y: -20 - Math.random() * H * 0.35,
+        w: 5 + Math.random() * 7, h: 8 + Math.random() * 10,
+        vy: 2.2 + Math.random() * 3.2, vx: -1.4 + Math.random() * 2.8,
+        rot: Math.random() * Math.PI, vr: -0.12 + Math.random() * 0.24,
+        colour: colours[Math.floor(Math.random() * colours.length)]
+      }));
+      const start = performance.now();
+      (function frame(now) {
+        const t = now - start;
+        ctx.clearRect(0, 0, W, H);
+        for (const p of parts) {
+          p.x += p.vx + Math.sin((t / 300) + p.rot) * 0.7;
+          p.y += p.vy; p.rot += p.vr;
+          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+          ctx.globalAlpha = t > 2200 ? Math.max(0, 1 - (t - 2200) / 700) : 1;
+          ctx.fillStyle = p.colour; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        }
+        if (t < 3000) requestAnimationFrame(frame);
+        else canvas.remove();
+      })(start);
+    })();
+
     bootstrap();
   </script>
 </body>

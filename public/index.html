@@ -647,7 +647,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
 </head>
 <body>
 <div class="ny-ribbon" id="nyRibbon" hidden>
-  <span>🎆 <strong>Happy New Year 2027</strong> · Progression starts now — real humans, real momentum.</span>
+  <span>🎆 <strong>2027 · New Momentum</strong> — Progression starts now. Real humans, real momentum.</span>
   <button type="button" aria-label="Dismiss New Year banner" onclick="dismissNewYear()">✕</button>
 </div>
 <header class="topbar">
@@ -1147,7 +1147,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
 <footer class="site-footer">
   <div class="footer-brand">
     <span class="brand-word" style="font-size:24px;">AMPY<em>FLY</em></span>
-    <p>© 2026 <strong>AMPYFLY</strong> — Verified Human Growth Infrastructure.<br/>Amplify your reach. Mobilize your crowd. · v1.2.11</p>
+    <p>© 2026 <strong>AMPYFLY</strong> — Verified Human Growth Infrastructure.<br/>Amplify your reach. Mobilize your crowd. · v1.2.12</p>
   </div>
   <nav class="footer-nav" aria-label="Footer">
     <button onclick="switchView('quests')">Quests</button>
@@ -4445,8 +4445,9 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       if (ribbon && !dismissed) ribbon.hidden = false;
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       try {
-        if (sessionStorage.getItem('ampyfly_ny2027_confetti') === '1') return;
-        sessionStorage.setItem('ampyfly_ny2027_confetti', '1');
+        const last = Number(localStorage.getItem('ampyfly_ny2027_confetti_at') || 0);
+        if (Date.now() - last < 60 * 60 * 1000) return;
+        localStorage.setItem('ampyfly_ny2027_confetti_at', String(Date.now()));
       } catch {}
       const canvas = document.createElement('canvas');
       canvas.id = 'nyConfetti';

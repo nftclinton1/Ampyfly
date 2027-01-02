@@ -643,6 +643,25 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
 @keyframes nyShine{to{background-position:220% 0}}
 #nyConfetti{position:fixed;inset:0;z-index:150;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.ny-ribbon{animation:none}}
+
+/* ---------- v1.3 preview: landing/app split + collapsing dock ---------- */
+body.landing-mode .top-nav,body.landing-mode .dock-wrap,body.landing-mode .stat-pill,body.landing-mode .settings-btn,body.landing-mode .footer-nav{display:none!important}
+body.landing-mode{padding-bottom:0}
+body.landing-mode .get-started-header{display:inline-flex;align-items:center}
+.landing-only{display:none}
+body.landing-mode .landing-only{display:block}
+body:not(.landing-mode) .landing-hide{display:none!important}
+.roadmap-grid,.brand-split{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px}
+.roadmap-card{background:linear-gradient(160deg,rgba(13,46,79,.82),rgba(8,28,49,.94));border:1px solid var(--line);clip-path:var(--clip);padding:22px}
+.roadmap-card h3{font-size:22px;margin:10px 0 8px}.roadmap-card p{color:var(--muted);font-size:14px}
+@media (min-width:981px){.container{max-width:1240px}.topbar-inner,.site-footer{max-width:1240px}.section-head{margin-top:44px}}
+@media (max-width:860px){
+  .glass-dock{transition:transform .35s cubic-bezier(.22,1,.36,1),opacity .25s}
+  .dock-item{transition:background .18s,color .18s,opacity .25s,max-width .35s,padding .35s;max-width:130px;overflow:hidden}
+  body.dock-collapsed .glass-dock{transform:translateY(6px) scale(.96)}
+  body.dock-collapsed .dock-item[data-tab="alpha"],body.dock-collapsed .dock-item[data-tab="profile"]{opacity:0;max-width:0;padding:0;pointer-events:none}
+}
+@media (prefers-reduced-motion:reduce){.glass-dock,.dock-item{transition:none!important}}
 </style>
 </head>
 <body>
@@ -669,7 +688,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       <button data-nav="profile" onclick="switchView('profile')">Profile</button>
     </nav>
     <div class="top-stats">
-      <button type="button" class="get-started-header get-started-btn" id="getStartedHeader" onclick="switchView('profile')">Get Started</button>
+      <button type="button" class="get-started-header get-started-btn" id="getStartedHeader" onclick="startJourney()">Start Your Journey</button>
       <button type="button" class="stat-pill xp" id="topXp" onclick="switchView('profile')" aria-label="Your total XP: 0. View profile">⚡ 0 XP</button>
       <button type="button" class="stat-pill usd" id="topUsd" onclick="switchView('profile')" aria-label="Amount earned: $0.00. View profile">$0.00</button>
       <img id="headerAvatar" class="header-avatar" alt="Your profile picture" style="display:none;" onclick="switchView('profile')" />
@@ -689,9 +708,8 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       <p class="hero-tagline">Amplify your reach. Mobilize your crowd.</p>
       <p class="lede">The human-powered user acquisition, UGC, &amp; quest engine for Gaming, AI, Web3 &amp; Fintech — real people, verified actions, proof you can audit.</p>
       <div class="hero-actions">
-        <button type="button" class="btn btn-lime get-started-btn" id="getStartedBtn" onclick="switchView('profile')">Get Started →</button>
+        <button type="button" class="btn btn-lime get-started-btn" id="getStartedBtn" onclick="startJourney()">Start Your Journey →</button>
         <button class="btn btn-primary" onclick="switchView('quests')">Explore Quests →</button>
-        <button class="btn btn-coral" onclick="switchView('brands')">Launch a Brand Sprint</button>
       </div>
       <div class="trust-strip" aria-label="Trust signals">
         <span>Verified humans</span><span>Scout QA on every proof</span><span>Audited rewards</span><span>Live proof dashboard</span>
@@ -716,8 +734,8 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
   </div>
 
   <div class="kpi-grid" aria-label="Ampyfly results">
-    <div class="kpi-box"><div class="kpi-val">4,100<em>+</em></div><div class="kpi-lbl">Verified Sprint Participants</div></div>
-    <div class="kpi-box"><div class="kpi-val">93.2<em>%</em></div><div class="kpi-lbl">Scout QA Approval Quality</div></div>
+    <div class="kpi-box"><div class="kpi-val">1,000<em>+</em></div><div class="kpi-lbl">Real Users</div></div>
+    <div class="kpi-box"><div class="kpi-val">4,000<em>+</em></div><div class="kpi-lbl">Verified Actions Completed</div></div>
     <div class="kpi-box"><div class="kpi-val">2–12<em> days</em></div><div class="kpi-lbl">High-Velocity Execution</div></div>
     <div class="kpi-box"><div class="kpi-val" id="totalDistributed">$0</div><div class="kpi-lbl">Total Distributed<br/>Live, upcoming &amp; completed reward pools · updates automatically</div></div>
   </div>
@@ -753,10 +771,21 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
     <article class="layer-card"><span class="stamp status-UPCOMING">Step 4</span><b>Audit window</b><p>A 24–72 hour review window catches low-quality or duplicate proof before rewards are final.</p></article>
   </div>
 
+
+  <div class="landing-only">
+    <div class="section-head"><div><span class="eyebrow">Roadmap</span><h2>Where Ampyfly is going</h2><p>Built in the open, season by season.</p></div></div>
+    <div class="roadmap-grid">
+      <article class="roadmap-card"><span class="stamp status-LIVE">Now</span><h3>Season 1 — Verified Quests</h3><p>Proof-checked quests, Scout QA review and manual approval before rewards credit.</p></article>
+      <article class="roadmap-card"><span class="stamp status-UPCOMING">Next</span><h3>Cleaner App, Same Energy</h3><p>A professional landing and app split, collapsing glass navigation and a faster campaign-first experience.</p></article>
+      <article class="roadmap-card"><span class="stamp status-UPCOMING">Season 2</span><h3>Wallets &amp; Earn</h3><p>Embedded user wallets and new earn layers, added only when they are ready for real users.</p></article>
+    </div>
+    <div class="section-head"><div><span class="eyebrow">For brands</span><h2>Real users. Proof you can audit.</h2><p>Launch a verified sprint and see exactly who did what — every action proof-checked and reviewed before it counts.</p></div>
+    <button class="btn btn-coral" onclick="switchView('brands')">Launch a Brand Sprint →</button></div>
+  </div>
   <div class="cta-band">
     <div><h2>Your crowd is already out there.</h2><p>Give them a mission worth showing up for. Launch a verified sprint in days, not months.</p></div>
     <div class="cta-actions">
-      <button type="button" class="btn get-started-cta get-started-btn" id="getStartedCta" onclick="switchView('profile')">Get Started →</button>
+      <button type="button" class="btn get-started-cta get-started-btn" id="getStartedCta" onclick="startJourney()">Start Your Journey →</button>
       <button class="btn" onclick="switchView('brands')">Launch a Brand Sprint →</button>
     </div>
   </div>
@@ -1147,7 +1176,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
 <footer class="site-footer">
   <div class="footer-brand">
     <span class="brand-word" style="font-size:24px;">AMPY<em>FLY</em></span>
-    <p>© 2026 <strong>AMPYFLY</strong> — Verified Human Growth Infrastructure.<br/>Amplify your reach. Mobilize your crowd. · v1.2.13</p>
+    <p>© 2026 <strong>AMPYFLY</strong> — Verified Human Growth Infrastructure.<br/>Amplify your reach. Mobilize your crowd. · v1.3.0-preview</p>
   </div>
   <nav class="footer-nav" aria-label="Footer">
     <button onclick="switchView('quests')">Quests</button>
@@ -1179,7 +1208,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1z"/></svg><span>Home</span>
     </button>
     <button class="dock-item" data-tab="quests" onclick="switchView('quests')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg><span>Quests</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg><span>Earn</span>
     </button>
     <button class="dock-item" data-tab="alpha" onclick="switchView('alpha')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.5" fill="currentColor"/></svg><span>Alpha</span>
@@ -1688,7 +1717,13 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       });
     }
 
+    function startJourney() { switchView('profile'); openSettings(); }
+    function syncLandingMode(name) {
+      const landingViews = ['home','brands','terms','privacy'];
+      document.body.classList.toggle('landing-mode', !state.user && landingViews.includes(name));
+    }
     function switchView(name) {
+      if (name === 'home' && state.user) name = 'quests';
       document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
       const target = document.getElementById(`view-${name}`);
       if (target) target.classList.add('active');
@@ -1704,6 +1739,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       if (name !== 'reset-password' && window.location.hash.startsWith('#reset-password')) {
         history.replaceState(null, '', window.location.pathname + window.location.search);
       }
+      syncLandingMode(name);
       window.scrollTo({ top: 0, behavior: 'auto' });
       if (name === 'ops') checkAdminSession();
     }
@@ -1725,6 +1761,21 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       }
     }
     window.addEventListener('hashchange', checkHashRoute);
+    (() => {
+      let lastY = window.scrollY, ticking = false, stopTimer = null;
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.addEventListener('scroll', () => {
+        if (ticking) return; ticking = true;
+        requestAnimationFrame(() => {
+          const y = window.scrollY;
+          if (!reduced && y > 140 && y > lastY + 4) document.body.classList.add('dock-collapsed');
+          else if (y < lastY - 4 || y <= 140) document.body.classList.remove('dock-collapsed');
+          lastY = y; ticking = false;
+          clearTimeout(stopTimer);
+          stopTimer = setTimeout(() => document.body.classList.remove('dock-collapsed'), 900);
+        });
+      }, { passive: true });
+    })();
     document.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape') return;
       if (document.getElementById('questModal').classList.contains('open')) closeQuestModal();
@@ -1785,6 +1836,9 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
       if (aRes.status === 'fulfilled') state.alpha = aRes.value.posts || [];
       else console.warn('Alpha unavailable:', aRes.reason?.message);
       renderAll();
+      const hasDeepLink = new URLSearchParams(window.location.search).has('quest') || (window.location.hash || '').startsWith('#quest/');
+      if (state.user && !hasDeepLink && !(window.location.hash || '').startsWith('#')) switchView('quests');
+      else syncLandingMode(document.querySelector('.view.active')?.id?.replace('view-','') || 'home');
       checkHashRoute();
     }
 
@@ -3093,6 +3147,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
         });
         state.user = res.user;
         showToast(mode === 'login' ? 'Welcome back!' : 'Account created!');
+        closeSettings();
         bootstrap();
       } catch (e) {
         resetTurnstile('auth');

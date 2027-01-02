@@ -1311,6 +1311,46 @@ app.get('/api/auth/me', async (req, res) => {
   res.json({ user: safeUser, my_submissions, my_telegram_verifications: await myTelegramVerifications(session.id), my_payouts, payout_totals });
 });
 
+// ---------- Crossmint STAGING wallet (preview only, testnet, no real funds) ----------
+// Server key stays server-side; client key is not needed for this flow.
+// Hard-gated to CROSSMINT_ENV=staging so production can never call mainnet
+// through this endpoint. No DB schema change: address returns to the client
+// (localStorage) and Crossmint owner-idempotency returns the same wallet.
+const crossmintWalletLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false });
+app.post('/api/wallet/crossmint/create', crossmintWalletLimiter, async (req, res) => {
+  const session = requireUser(req, res);
+  if (!session) return;
+  const env = String(process.env.CROSSMINT_ENV || '').trim().toLowerCase();
+  const serverKey = process.env.CROSSMINT_SERVER_API_KEY || '';
+  if (env !== 'staging' || !serverKey) {
+    return res.status(503).json({ error: 'Crossmint staging wallet is not configured in this environment.' });
+  }
+  const email = String(session.email || '').trim().toLowerCase();
+  if (!email) return res.status(400).json({ error: 'Your account has no email for wallet recovery.' });
+  const idempotencyKey = 'ampyfly-staging-' + crypto.createHash('sha256').update(String(session.id) + ':' + email).digest('hex').slice(0, 40);
+  try {
+    const r = await fetch('https://staging.crossmint.com/api/2025-06-09/wallets', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-API-KEY': serverKey, 'x-idempotency-key': idempotencyKey },
+      body: JSON.stringify({
+        chainType: 'evm',
+        type: 'smart',
+        config: { recoveryMethods: [{ type: 'email', email }] },
+        owner: 'email:' + email
+      })
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok || !data.address) {
+      console.error('Crossmint staging create failed', r.status, data?.message || data?.error || '');
+      return res.status(502).json({ error: 'Crossmint staging could not create your test wallet yet. Try again shortly.' });
+    }
+    return res.json({ ok: true, address: data.address, chain: 'base-sepolia', chainLabel: 'Base Sepolia testnet', environment: 'staging', testnet: true });
+  } catch (e) {
+    console.error('Crossmint staging create error', e?.message || e);
+    return res.status(502).json({ error: 'Crossmint staging is unreachable right now. Try again shortly.' });
+  }
+});
+
 app.patch('/api/auth/profile', async (req, res) => {
   const session = getOptionalUser(req);
   if (!session) return res.status(401).json({ error: 'Sign in required' });

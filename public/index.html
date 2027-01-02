@@ -1148,8 +1148,8 @@ body::before,body::after{display:none!important;content:none!important}
   <div class="wallet-hero" id="walletHero"></div>
   <div class="panel wallet-flow" id="walletFlow"></div>
   <div class="wallet-steps">
-    <article class="wallet-step"><span class="stamp status-UPCOMING">Step 1</span><h4>Create or connect</h4><p class="muted small">Email or social sign-in creates an embedded wallet (Crossmint planned, MetaMask Embedded fallback) — or connect a wallet you already own. Ampyfly never asks for your seed phrase or private key.</p></article>
-    <article class="wallet-step"><span class="stamp status-UPCOMING">Step 2</span><h4>Earn in the arena</h4><p class="muted small">Quests, ads and content bounties credit your balances and your Contribution. Gems are Season 2 in-app credit — not cash until a campaign says so.</p></article>
+    <article class="wallet-step"><span class="stamp status-UPCOMING">Step 1</span><h4>Create or connect</h4><p class="muted small">Your Ampyfly email creates a Crossmint embedded wallet — staging testnet now, mainnet at Season 2 launch. Ampyfly never asks for your seed phrase or private key.</p></article>
+    <article class="wallet-step"><span class="stamp status-UPCOMING">Step 2</span><h4>Earn in the arena</h4><p class="muted small">Quests, ads and content bounties credit your balances and your Contribution. Gems (proposed): Ads + Bounties earn Gems, 100 Gems = $1 in-app value — not cash, not crypto.</p></article>
     <article class="wallet-step"><span class="stamp status-UPCOMING">Step 3</span><h4>Withdraw your way</h4><p class="muted small">USDT to your wallet, or Naira earnings to your bank through the payout rail. Every withdrawal shows amount, destination and status before you confirm.</p></article>
   </div>
 </section>
@@ -2210,7 +2210,20 @@ body::before,body::after{display:none!important;content:none!important}
       } catch (e) { if (e && e.name !== 'AbortError') showToast('Sharing not available here — try Download PNG.'); }
     }
 
-    /* Wallet Season 2 preview — UI/mock state only. No SDK, no keys, no transactions. */
+    /* Wallet: Crossmint STAGING testnet create (server endpoint) + preview withdraw mock. No real funds. */
+    function crossmintStagingWallet(){ try{return JSON.parse(localStorage.getItem('ampyfly_crossmint_staging')||'null')}catch{return null} }
+    async function createCrossmintStagingWallet(btn){
+      if(!state.user){ showToast('Sign in first to create your staging test wallet.'); switchView('profile'); openSettings(); return; }
+      if(btn){btn.disabled=true;btn.textContent='Creating test wallet…';}
+      try{
+        const r=await fetch('/api/wallet/crossmint/create',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+        const d=await r.json().catch(()=>({}));
+        if(!r.ok||!d.address) throw new Error(d.error||'Could not create staging wallet.');
+        localStorage.setItem('ampyfly_crossmint_staging',JSON.stringify({address:d.address,chain:d.chain,chainLabel:d.chainLabel,environment:'staging'}));
+        const w=walletPreviewState(); w.connected=true; w.method='embedded'; saveWalletPreview(w);
+        showToast('Staging test wallet ready — Base Sepolia, no real funds.');
+      }catch(e){ showToast(e.message||'Crossmint staging unavailable.'); if(btn){btn.disabled=false;btn.textContent='Create staging test wallet';} }
+    }
     function walletPreviewState() {
       try { return JSON.parse(localStorage.getItem('ampyfly_wallet_preview') || 'null') || { connected:false, method:'', step:'amount', amount:'', dest:'bank', destDetail:'' }; }
       catch { return { connected:false, method:'', step:'amount', amount:'', dest:'bank', destDetail:'' }; }
@@ -2222,8 +2235,9 @@ body::before,body::after{display:none!important;content:none!important}
     }
     function walletDisconnect() { const w = walletPreviewState(); w.connected = false; w.method = ''; w.step = 'amount'; saveWalletPreview(w); }
     function copyWalletAddress() {
-      const addr = '0x7F3a000000000000000000000000000000009C2e';
-      if (navigator.clipboard) navigator.clipboard.writeText(addr).then(() => showToast('Preview address copied.')).catch(() => showToast(addr));
+      const addr = crossmintStagingWallet()?.address || '';
+      if(!addr) return showToast('Create your staging test wallet first.');
+      if (navigator.clipboard) navigator.clipboard.writeText(addr).then(() => showToast('Staging wallet address copied.')).catch(() => showToast(addr));
       else showToast(addr);
     }
     function walletFlowStep(step) { const w = walletPreviewState(); w.step = step; saveWalletPreview(w); }
@@ -2233,26 +2247,27 @@ body::before,body::after{display:none!important;content:none!important}
       const w = walletPreviewState(), u = state.user;
       const earned = Number(u?.earned_usd || 0);
       if (!w.connected) {
-        hero.innerHTML = `<span class="wallet-preview-tag">Season 2 preview — not live, no real funds</span>
+        hero.innerHTML = `<span class="wallet-preview-tag">Crossmint staging · Base Sepolia testnet · no real funds</span>
           <h3 style="font-size:30px;margin:14px 0 8px;">One wallet for everything you earn.</h3>
-          <p class="muted" style="max-width:640px;line-height:1.65;">Create an embedded wallet with email or social sign-in — no seed phrase to lose — or connect a wallet you already own. This preview only shows the design: nothing is created, connected or moved.</p>
+          <p class="muted" style="max-width:640px;line-height:1.65;">Create your Crossmint staging test wallet with your Ampyfly email as recovery — real testnet address, zero real money. Season 2 mainnet comes only after testing.</p>
           <div class="wallet-actions">
-            <button type="button" class="btn btn-lime wallet-action" onclick="walletConnect('embedded')">Create wallet · Email / Social</button>
-            <button type="button" class="btn btn-secondary wallet-action" onclick="walletConnect('external')">Connect existing wallet</button>
+            ${u ? `<button type="button" class="btn btn-lime wallet-action" onclick="createCrossmintStagingWallet(this)">Create staging test wallet</button>` : `<button type="button" class="btn btn-lime wallet-action" onclick="switchView('profile');openSettings()">Sign in to create test wallet</button>`}
+            <button type="button" class="btn btn-secondary wallet-action" onclick="walletConnect('external')">Connect existing wallet · preview</button>
           </div>
-          <p class="contrib-note">Planned provider: Crossmint embedded wallets, MetaMask Embedded as fallback, external connect always alongside. Ampyfly will never ask for your seed phrase or private key.</p>`;
+          <p class="contrib-note">Provider: Crossmint embedded wallets (staging now), MetaMask Embedded fallback, external connect alongside at launch. Ampyfly will never ask for your seed phrase or private key.</p>`;
         flow.innerHTML = `<span class="eyebrow">Withdraw</span><h3 style="margin:8px 0 6px;">Earnings → your pocket</h3>
           <p class="muted small">Connect a wallet above to walk the preview withdrawal flow: amount, destination (bank or wallet), review, pending.</p>`;
         return;
       }
-      hero.innerHTML = `<span class="wallet-preview-tag">Season 2 preview — not live, no real funds</span>
-        <h3 style="font-size:30px;margin:14px 0 4px;">${w.method === 'external' ? 'External wallet connected' : 'Ampyfly wallet created'} <span class="muted" style="font-size:15px;">(preview)</span></h3>
-        <div class="wallet-addr"><code>0x7F3a…9C2e</code>
-          <button type="button" class="btn btn-secondary btn-sm wallet-chip-btn" onclick="copyWalletAddress()">Copy preview address</button>
+      const cm = crossmintStagingWallet();
+      hero.innerHTML = `<span class="wallet-preview-tag">${cm ? 'Crossmint staging · Base Sepolia testnet · no real funds' : 'Season 2 preview — not live, no real funds'}</span>
+        <h3 style="font-size:30px;margin:14px 0 4px;">${cm ? 'Ampyfly staging wallet' : (w.method === 'external' ? 'External wallet connected' : 'Ampyfly wallet created')} <span class="muted" style="font-size:15px;">(${cm ? 'testnet' : 'preview'})</span></h3>
+        <div class="wallet-addr"><code>${cm ? esc(cm.address) : 'No staging wallet yet'}</code>
+          ${cm ? `<button type="button" class="btn btn-secondary btn-sm wallet-chip-btn" onclick="copyWalletAddress()">Copy address</button>` : (u ? `<button type="button" class="btn btn-lime btn-sm wallet-chip-btn" onclick="createCrossmintStagingWallet(this)">Create staging test wallet</button>` : '')}
           <button type="button" class="btn btn-secondary btn-sm wallet-chip-btn" onclick="walletDisconnect()">Disconnect preview</button></div>
         <div class="wallet-balances">
-          <div class="wallet-bal"><span>USDT balance</span><strong>0.00</strong><small>Stablecoin rewards land here in Season 2.</small></div>
-          <div class="wallet-bal"><span>Gems · Season 2</span><strong>0</strong><small>In-app credit from ads &amp; bounties — not cash unless a campaign says so.</small></div>
+          <div class="wallet-bal"><span>Test USDT · Base Sepolia</span><strong>0.00</strong><small>Staging test balance placeholder — not real USDT, cannot be withdrawn.</small></div>
+          <div class="wallet-bal"><span>Gems · Season 2 proposed</span><strong>0</strong><small>Proposed rules: earn from Ads + Bounties, 100 Gems = $1 in-app value. In-app credit only — not cash, not crypto. Final rules TBC.</small></div>
           <div class="wallet-bal"><span>Naira earnings</span><strong>₦0</strong><small>Kept separate from USDT. Dollar earnings so far: $${earned.toFixed(2)} (live ledger).</small></div>
           <div class="wallet-bal"><span>Contribution</span><strong>${(state.mySubmissions || []).length}</strong><small>Quests today; ads + content bounties join this same count in Season 2.</small></div>
         </div>`;

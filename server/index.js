@@ -1327,11 +1327,14 @@ app.post('/api/wallet/crossmint/create', crossmintWalletLimiter, async (req, res
   }
   const email = String(session.email || '').trim().toLowerCase();
   if (!email) return res.status(400).json({ error: 'Your account has no email for wallet recovery.' });
-  const idempotencyKey = 'ampyfly-staging-' + crypto.createHash('sha256').update(String(session.id) + ':' + email).digest('hex').slice(0, 40);
   try {
+    // NOTE: no x-idempotency-key header — Crossmint rejects requests that
+    // send both an idempotency key and an owner (400: "Cannot provide both
+    // idempotency key and owner. The owner field already guarantees
+    // idempotency."). Owner alone returns the same wallet on repeat calls.
     const r = await fetch('https://staging.crossmint.com/api/2025-06-09/wallets', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-API-KEY': serverKey, 'x-idempotency-key': idempotencyKey },
+      headers: { 'Content-Type': 'application/json', 'X-API-KEY': serverKey },
       body: JSON.stringify({
         chainType: 'evm',
         type: 'smart',
@@ -1341,7 +1344,11 @@ app.post('/api/wallet/crossmint/create', crossmintWalletLimiter, async (req, res
     });
     const data = await r.json().catch(() => ({}));
     if (!r.ok || !data.address) {
-      console.error('Crossmint staging create failed', r.status, data?.message || data?.error || '');
+      // Sanitized diagnostics only: status + error code/message with any
+      // email or key-like token stripped. Never log keys or PII.
+      const rawMsg = String(data?.message || data?.error?.message || data?.error || '');
+      const safeMsg = rawMsg.replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[email]').replace(/\b[cs]k_[A-Za-z0-9_-]+/g, '[key]').slice(0, 300);
+      console.error('Crossmint staging create failed', JSON.stringify({ status: r.status, code: data?.code || data?.error?.code || null, message: safeMsg }));
       return res.status(502).json({ error: 'Crossmint staging could not create your test wallet yet. Try again shortly.' });
     }
     return res.json({ ok: true, address: data.address, chain: 'base-sepolia', chainLabel: 'Base Sepolia testnet', environment: 'staging', testnet: true });

@@ -859,6 +859,20 @@ body::before,body::after{display:none!important;content:none!important}
 }
 @media (max-width:860px){.earn-board{scroll-margin-top:84px}.board-row{padding:22px 4px 26px}}
 @media (prefers-reduced-motion:reduce){.board-row{scroll-behavior:auto}}
+/* Earn tabs = true filters: one board fills the page at a time */
+.earn-board[hidden],#questFilters[hidden]{display:none!important}
+.board-row .sprint-card.is-paged-out{display:none!important}
+.board-pager{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;position:relative;z-index:1;padding:2px 4px 10px}
+.board-pager[hidden]{display:none!important}
+.board-pager-btn{clip-path:var(--clip-sm);border:1px solid rgba(56,189,248,.55);background:rgba(10,37,64,.72);color:#e8f4ff;font:inherit;font-weight:800;font-size:13px;padding:10px 18px;cursor:pointer;min-height:44px}
+.board-pager-btn:hover:not(:disabled){background:var(--cyan);color:#051221}
+.board-pager-btn:disabled{opacity:.38;cursor:not-allowed}
+.board-pager-btn:focus-visible,.board-pager-dot:focus-visible{box-shadow:inset 0 0 0 3px var(--lime);outline:none}
+.board-pager-meta{color:#bcd7f2;font-size:12.5px;font-weight:700;letter-spacing:.04em;text-align:center}
+.board-pager-dots{display:flex;gap:6px;justify-content:center;margin-top:6px}
+.board-pager-dot{width:26px;height:6px;padding:0;border:0;border-radius:999px;background:rgba(148,197,255,.28);cursor:pointer}
+.board-pager-dot.active{background:var(--cyan)}
+@media (max-width:860px){.board-pager{justify-content:center}.board-pager-meta{order:-1;flex:1 1 100%}}
 </style>
 </head>
 <body>
@@ -1003,7 +1017,7 @@ body::before,body::after{display:none!important;content:none!important}
 <!-- VIEW 2: QUESTS -->
 <section id="view-quests" class="view">
   <div class="section-head" style="margin-top:6px;">
-    <div><span class="eyebrow">Earn</span><h2 class="page-title">Earn Arena</h2><p>Campaigns and quests live now. Ads and content bounties join in Season 2.</p><div class="wallet-actions" style="margin:12px 0 0;"><button type="button" class="btn btn-lime btn-sm wallet-action" onclick="switchView('wallet')">Open Wallet · Season 2 preview</button></div><div class="earn-tabs" role="tablist" aria-label="Earn sections"><button type="button" class="earn-tab active" data-earn-board="campaigns" onclick="scrollToEarnBoard('campaigns',this)">Campaigns &amp; Quests</button><button type="button" class="earn-tab" data-earn-board="ads" onclick="scrollToEarnBoard('ads',this)">Ads · Season 2</button><button type="button" class="earn-tab" data-earn-board="bounties" onclick="scrollToEarnBoard('bounties',this)">Content Bounties · Season 2</button></div></div>
+    <div><span class="eyebrow">Earn</span><h2 class="page-title">Earn Arena</h2><p>Campaigns and quests live now. Ads and content bounties join in Season 2.</p><div class="wallet-actions" style="margin:12px 0 0;"><button type="button" class="btn btn-lime btn-sm wallet-action" onclick="switchView('wallet')">Open Wallet · Season 2 preview</button></div><div class="earn-tabs" role="tablist" aria-label="Earn sections"><button type="button" role="tab" aria-selected="true" class="earn-tab active" data-earn-board="campaigns" onclick="selectEarnBoard('campaigns',this)">Campaigns &amp; Quests</button><button type="button" role="tab" aria-selected="false" class="earn-tab" data-earn-board="ads" onclick="selectEarnBoard('ads',this)">Ads · Season 2</button><button type="button" role="tab" aria-selected="false" class="earn-tab" data-earn-board="bounties" onclick="selectEarnBoard('bounties',this)">Content Bounties · Season 2</button></div></div>
     <div class="filter-pills" id="questFilters" role="group" aria-label="Filter quests by status">
       <button class="filter-pill active" onclick="setQuestFilter('ALL', this)">All</button>
       <button class="filter-pill" onclick="setQuestFilter('LIVE', this)">● Live</button>
@@ -1011,23 +1025,23 @@ body::before,body::after{display:none!important;content:none!important}
       <button class="filter-pill" onclick="setQuestFilter('UPCOMING', this)">Upcoming</button>
     </div>
   </div>
-  <div class="earn-board" id="earn-board-campaigns">
+  <div class="earn-board" id="earn-board-campaigns" role="tabpanel" aria-label="Campaigns and quests">
     <aside class="sprint-board" aria-label="Campaigns sprint board">
       <div class="board-head"><div><span class="eyebrow">On the board · Live arena</span><h2>Campaigns Board</h2><p>Real campaigns and quests — swipe the cards, tap one to open the mission and submit proof.</p></div><span class="stamp status-LIVE">● Live data</span></div>
-      <div class="board-row" id="allQuestGrid" role="region" aria-label="Campaign sprint cards"><div class="loading-state">Loading quests…</div></div>
+      <div class="board-row" id="allQuestGrid" role="region" aria-label="Campaign sprint cards"><div class="loading-state">Loading quests…</div></div><div class="board-pager" id="earn-pager-campaigns" hidden><button type="button" class="board-pager-btn" data-pager-prev onclick="stepEarnPage('campaigns',-1)" aria-label="Previous campaign cards">← Prev</button><div><div class="board-pager-meta" data-pager-meta aria-live="polite"></div><div class="board-pager-dots" data-pager-dots></div></div><button type="button" class="board-pager-btn" data-pager-next onclick="stepEarnPage('campaigns',1)" aria-label="Next campaign cards">Next →</button></div>
     </aside>
   </div>
-  <div class="earn-board" id="earn-board-ads">
+  <div class="earn-board" id="earn-board-ads" role="tabpanel" aria-label="Ads, Season 2 preview" hidden>
     <aside class="sprint-board" aria-label="Ads sprint board, Season 2 preview">
       <div class="board-head"><div><span class="eyebrow">On the board · Season 2</span><h2>Ads Board</h2><p>Short ad sprints join the arena in Season 2. Preview slots only — no advertiser, reward or payout is promised yet.</p></div><span class="stamp status-UPCOMING">Season 2 preview</span></div>
-      <div class="board-row" id="adsBoardGrid" role="region" aria-label="Ads preview sprint cards"></div>
+      <div class="board-row" id="adsBoardGrid" role="region" aria-label="Ads preview sprint cards"></div><div class="board-pager" id="earn-pager-ads" hidden><button type="button" class="board-pager-btn" data-pager-prev onclick="stepEarnPage('ads',-1)" aria-label="Previous ads cards">← Prev</button><div><div class="board-pager-meta" data-pager-meta aria-live="polite"></div><div class="board-pager-dots" data-pager-dots></div></div><button type="button" class="board-pager-btn" data-pager-next onclick="stepEarnPage('ads',1)" aria-label="Next ads cards">Next →</button></div>
       <p class="board-note">How it will work: watch or engage, proof is checked, then Gems + XP credit your Contribution. Gems are in-app credit, not cash, unless a live campaign says so.</p>
     </aside>
   </div>
-  <div class="earn-board" id="earn-board-bounties">
+  <div class="earn-board" id="earn-board-bounties" role="tabpanel" aria-label="Content bounties, Season 2 preview" hidden>
     <aside class="sprint-board" aria-label="Content bounties sprint board, Season 2 preview">
       <div class="board-head"><div><span class="eyebrow">On the board · Season 2</span><h2>Bounties Board</h2><p>Creator bounties join in Season 2. Preview slots only — briefs, brands and rewards appear when a bounty goes live.</p></div><span class="stamp status-UPCOMING">Season 2 preview</span></div>
-      <div class="board-row" id="bountiesBoardGrid" role="region" aria-label="Content bounties preview sprint cards"></div>
+      <div class="board-row" id="bountiesBoardGrid" role="region" aria-label="Content bounties preview sprint cards"></div><div class="board-pager" id="earn-pager-bounties" hidden><button type="button" class="board-pager-btn" data-pager-prev onclick="stepEarnPage('bounties',-1)" aria-label="Previous bounty cards">← Prev</button><div><div class="board-pager-meta" data-pager-meta aria-live="polite"></div><div class="board-pager-dots" data-pager-dots></div></div><button type="button" class="board-pager-btn" data-pager-next onclick="stepEarnPage('bounties',1)" aria-label="Next bounty cards">Next →</button></div>
       <p class="board-note">How it will work: pick a brief, create, submit your link for Scout QA review, then XP + Gems (and any live reward) credit on approval.</p>
     </aside>
   </div>
@@ -2690,14 +2704,72 @@ body::before,body::after{display:none!important;content:none!important}
       const bountiesEl = document.getElementById('bountiesBoardGrid');
       if (adsEl) adsEl.innerHTML = ads.map(previewBoardCardHTML).join('');
       if (bountiesEl) bountiesEl.innerHTML = bounties.map(previewBoardCardHTML).join('');
+      applyEarnPager('ads');
+      applyEarnPager('bounties');
     }
-    function scrollToEarnBoard(name, el) {
-      document.querySelectorAll('[data-earn-board]').forEach(b => b.classList.toggle('active', b.dataset.earnBoard === name));
-      const target = document.getElementById('earn-board-' + name);
-      if (!target) return;
-      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    // Earn tabs are true filters: one board fills the page; cards page in
+    // batches (3 on mobile, 6 on desktop) with Prev/Next + dots + counter.
+    const earnBoardState = { active: 'campaigns', pages: { campaigns: 0, ads: 0, bounties: 0 } };
+    const earnGridIds = { campaigns: 'allQuestGrid', ads: 'adsBoardGrid', bounties: 'bountiesBoardGrid' };
+    function earnPageSize() { return window.matchMedia('(max-width: 860px)').matches ? 3 : 6; }
+    function applyEarnPager(name) {
+      const grid = document.getElementById(earnGridIds[name]);
+      const pager = document.getElementById('earn-pager-' + name);
+      if (!grid || !pager) return;
+      const cards = [...grid.querySelectorAll('.sprint-card')];
+      const size = earnPageSize();
+      const pageCount = Math.max(1, Math.ceil(cards.length / size));
+      earnBoardState.pages[name] = Math.max(0, Math.min(earnBoardState.pages[name] || 0, pageCount - 1));
+      const page = earnBoardState.pages[name];
+      cards.forEach((card, i) => card.classList.toggle('is-paged-out', i < page * size || i >= (page + 1) * size));
+      pager.hidden = cards.length <= size;
+      if (pager.hidden) return;
+      const from = page * size + 1;
+      const to = Math.min(cards.length, (page + 1) * size);
+      pager.querySelector('[data-pager-meta]').textContent = `Cards ${from}–${to} of ${cards.length} · Page ${page + 1} / ${pageCount}`;
+      pager.querySelector('[data-pager-prev]').disabled = page <= 0;
+      pager.querySelector('[data-pager-next]').disabled = page >= pageCount - 1;
+      pager.querySelector('[data-pager-dots]').innerHTML = Array.from({ length: pageCount }, (_, i) =>
+        `<button type="button" class="board-pager-dot${i === page ? ' active' : ''}" onclick="goEarnPage('${name}',${i})" aria-label="Go to ${name} page ${i + 1}"${i === page ? ' aria-current="page"' : ''}></button>`).join('');
     }
+    function goEarnPage(name, page) {
+      earnBoardState.pages[name] = page;
+      applyEarnPager(name);
+      const grid = document.getElementById(earnGridIds[name]);
+      if (grid) {
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        grid.scrollTo({ left: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+      }
+    }
+    function stepEarnPage(name, direction) { goEarnPage(name, (earnBoardState.pages[name] || 0) + direction); }
+    function selectEarnBoard(name, el) {
+      if (!earnGridIds[name]) name = 'campaigns';
+      earnBoardState.active = name;
+      document.querySelectorAll('[data-earn-board]').forEach(b => {
+        const on = b.dataset.earnBoard === name;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      Object.keys(earnGridIds).forEach(key => {
+        const board = document.getElementById('earn-board-' + key);
+        if (board) board.hidden = key !== name;
+      });
+      const filters = document.getElementById('questFilters');
+      if (filters) filters.hidden = name !== 'campaigns';
+      applyEarnPager(name);
+      const tabs = document.querySelector('#view-quests .earn-tabs');
+      if (tabs) {
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const top = tabs.getBoundingClientRect().top + window.scrollY - 96;
+        if (window.scrollY > top + 4) window.scrollTo({ top, behavior: reduceMotion ? 'auto' : 'smooth' });
+      }
+    }
+    function scrollToEarnBoard(name, el) { selectEarnBoard(name, el); }
+    let earnPagerResizeTimer = null;
+    window.addEventListener('resize', () => {
+      clearTimeout(earnPagerResizeTimer);
+      earnPagerResizeTimer = setTimeout(() => Object.keys(earnGridIds).forEach(applyEarnPager), 160);
+    });
     function renderDeck() {
       const deck = document.getElementById('fannedDeck');
       const featured = sortedQuests().slice(0, 8);
@@ -2863,6 +2935,7 @@ body::before,body::after{display:none!important;content:none!important}
 
     function setQuestFilter(f, el) {
       state.filter = f;
+      earnBoardState.pages.campaigns = 0;
       document.querySelectorAll('#questFilters .filter-pill').forEach(b => b.classList.remove('active'));
       if (el) el.classList.add('active');
       renderQuestGrids();
@@ -2883,6 +2956,7 @@ body::before,body::after{display:none!important;content:none!important}
               ? 'The arena is warming up — new missions are on the way.'
               : 'Try another filter, or check back when the next sprint drops.'
           );
+      applyEarnPager('campaigns');
     }
 
     function isScreenshotTask(t) {

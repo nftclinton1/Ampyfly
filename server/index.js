@@ -503,7 +503,7 @@ const DATA_FILE = path.join(DATA_DIR, 'db.json');
 function loadLocalDb() {
   if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
   if (!fs.existsSync(DATA_FILE)) {
-    const initial = { users: [], quests: SEED_QUESTS, submissions: [], alpha_posts: SEED_ALPHA, alpha_upvotes: [], alpha_replies: [], password_reset_tokens: [], telegram_link_tokens: [], telegram_verifications: [], brand_briefs: [] };
+    const initial = { users: [], quests: SEED_QUESTS, submissions: [], alpha_posts: SEED_ALPHA, alpha_upvotes: [], alpha_replies: [], password_reset_tokens: [], telegram_link_tokens: [], telegram_verifications: [], brand_briefs: [], gems_ledger: [] };
     fs.writeFileSync(DATA_FILE, JSON.stringify(initial, null, 2));
     return initial;
   }
@@ -609,6 +609,7 @@ function loadLocalDb() {
     if (r.hidden === undefined) { r.hidden = false; changed = true; }
   }
   if (!Array.isArray(db.password_reset_tokens)) { db.password_reset_tokens = []; changed = true; }
+  if (!Array.isArray(db.gems_ledger)) { db.gems_ledger = []; changed = true; }
   if (changed) fs.writeFileSync(DATA_FILE, JSON.stringify(db, null, 2));
   return db;
 }
@@ -1355,6 +1356,122 @@ app.post('/api/wallet/crossmint/create', crossmintWalletLimiter, async (req, res
   } catch (e) {
     console.error('Crossmint staging create error', e?.message || e);
     return res.status(502).json({ error: 'Crossmint staging is unreachable right now. Try again shortly.' });
+  }
+});
+
+
+// ---------- Gems ledger (Season 2 preview, env-gated) ----------
+// Approved rules (Slake, 2027-01-02): 100 Gems = $1 in-app value, earned
+// from Ads + Content Bounties, in-app credit only (not cash, not crypto),
+// spend on in-app perks first. Additive-only table, created idempotently
+// the first time a gated endpoint runs. Preview shares the live Neon DB,
+// so every Gems endpoint is hard-gated behind GEMS_PREVIEW=1 (set
+// Preview-only in Vercel); without it they return 503 and touch nothing.
+const GEMS_SOURCES = ['ad', 'bounty', 'admin_test', 'spend', 'adjustment'];
+const GEMS_STATUSES = ['approved', 'pending', 'rejected'];
+const GEMS_ADMIN_GRANT_CAP = 10000;
+function gemsPreviewEnabled() {
+  return String(process.env.GEMS_PREVIEW || '').trim() === '1';
+}
+function gemsGate(req, res, next) {
+  if (!gemsPreviewEnabled()) {
+    return res.status(503).json({ error: 'Gems preview is not enabled in this environment.', gated: true });
+  }
+  next();
+}
+let gemsTableReady = null;
+function ensureGemsTable() {
+  if (!usePg) return Promise.resolve();
+  if (!gemsTableReady) {
+    gemsTableReady = pool.query(`
+      CREATE TABLE IF NOT EXISTS gems_ledger (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        delta INTEGER NOT NULL CHECK (delta <> 0),
+        source TEXT NOT NULL CHECK (source IN ('ad','bounty','admin_test','spend','adjustment')),
+        ref_id TEXT,
+        note TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'approved' CHECK (status IN ('approved','pending','rejected')),
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS gems_ledger_user_idx ON gems_ledger(user_id, created_at DESC);
+    `).catch((err) => { gemsTableReady = null; throw err; });
+  }
+  return gemsTableReady;
+}
+async function gemsBalanceAndEntries(userId) {
+  if (usePg) {
+    await ensureGemsTable();
+    const bal = await pool.query(
+      `SELECT COALESCE(SUM(delta),0)::int AS balance FROM gems_ledger
+       WHERE user_id = $1 AND status = 'approved'`, [userId]);
+    const rows = await pool.query(
+      `SELECT id, delta, source, ref_id, note, status, created_at FROM gems_ledger
+       WHERE user_id = $1 ORDER BY created_at DESC LIMIT 20`, [userId]);
+    return { balance: Number(bal.rows[0]?.balance || 0), entries: rows.rows };
+  }
+  const db = loadLocalDb();
+  const mine = (db.gems_ledger || []).filter(e => e.user_id === userId);
+  const balance = mine.filter(e => e.status === 'approved').reduce((a, e) => a + Number(e.delta || 0), 0);
+  const entries = [...mine].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, 20);
+  return { balance, entries };
+}
+const gemsLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false });
+
+app.get('/api/gems/me', gemsGate, gemsLimiter, async (req, res) => {
+  const session = requireUser(req, res);
+  if (!session) return;
+  try {
+    const { balance, entries } = await gemsBalanceAndEntries(session.id);
+    return res.json({ ok: true, balance, entries, rules: { gemsPerUsd: 100, earnSources: ['ad', 'bounty'], inAppOnly: true } });
+  } catch (e) {
+    console.error('Gems balance failed', e?.message || e);
+    return res.status(500).json({ error: 'Gems balance is unavailable right now.' });
+  }
+});
+
+app.post('/api/gems/admin/grant', gemsGate, gemsLimiter, requireAdmin, async (req, res) => {
+  const amount = Number(req.body?.amount);
+  const note = String(req.body?.note || '').trim().slice(0, 300);
+  const identifier = String(req.body?.user_id || req.body?.email || req.body?.handle || '').trim();
+  if (!identifier) return res.status(400).json({ error: 'Provide user_id, email or handle.' });
+  if (!Number.isInteger(amount) || amount <= 0 || amount > GEMS_ADMIN_GRANT_CAP) {
+    return res.status(400).json({ error: `Amount must be a whole number between 1 and ${GEMS_ADMIN_GRANT_CAP}.` });
+  }
+  if (!note) return res.status(400).json({ error: 'An audit note is required for test grants.' });
+  try {
+    let user = null;
+    if (usePg) {
+      await ensureGemsTable();
+      const found = await pool.query(
+        `SELECT id, email, handle FROM users
+         WHERE id::text = $1 OR lower(email) = lower($1) OR lower(handle) = lower($1) LIMIT 1`,
+        [identifier]);
+      user = found.rows[0] || null;
+      if (!user) return res.status(404).json({ error: 'User not found.' });
+      const ins = await pool.query(
+        `INSERT INTO gems_ledger (user_id, delta, source, ref_id, note, status)
+         VALUES ($1, $2, 'admin_test', NULL, $3, 'approved')
+         RETURNING id, delta, source, note, status, created_at`,
+        [user.id, amount, note]);
+      const { balance } = await gemsBalanceAndEntries(user.id);
+      return res.json({ ok: true, entry: ins.rows[0], balance, user: { id: user.id, email: user.email, handle: user.handle } });
+    }
+    const db = loadLocalDb();
+    user = (db.users || []).find(u => u.id === identifier
+      || String(u.email || '').toLowerCase() === identifier.toLowerCase()
+      || String(u.handle || '').toLowerCase() === identifier.toLowerCase()) || null;
+    if (!user) return res.status(404).json({ error: 'User not found.' });
+    const entry = { id: crypto.randomUUID(), user_id: user.id, delta: amount, source: 'admin_test',
+      ref_id: null, note, status: 'approved', created_at: new Date().toISOString() };
+    db.gems_ledger = db.gems_ledger || [];
+    db.gems_ledger.push(entry);
+    saveLocalDb(db);
+    const { balance } = await gemsBalanceAndEntries(user.id);
+    return res.json({ ok: true, entry, balance, user: { id: user.id, email: user.email, handle: user.handle } });
+  } catch (e) {
+    console.error('Gems admin grant failed', e?.message || e);
+    return res.status(500).json({ error: 'Gems grant failed. Try again shortly.' });
   }
 });
 

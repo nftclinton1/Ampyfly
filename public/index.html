@@ -1463,6 +1463,17 @@ body::before,body::after{display:none!important;content:none!important}
       <div id="adminPayoutList"><div class="loading-state">Loading payouts…</div></div>
       <div id="adminPayoutPagerBottom"></div>
     </div>
+
+    <div class="panel admin-panel ops-section" id="ops-gems" style="margin-top:18px;">
+      <div class="admin-section-head"><span class="admin-num">08</span><div><h3>Gems Test Grants · Season 2 Preview</h3><p class="muted small">Preview only (GEMS_PREVIEW). Grant test Gems to any user by email or handle — every grant is audit-noted in the ledger. 100 Gems = $1 in-app value; not cash, not crypto.</p></div></div>
+      <div class="payout-controls">
+        <div class="field"><label for="gemsGrantUser">User email or handle</label><input id="gemsGrantUser" placeholder="e.g. you@example.com" /></div>
+        <div class="field"><label for="gemsGrantAmount">Amount (max 10,000)</label><input id="gemsGrantAmount" inputmode="numeric" placeholder="e.g. 500" /></div>
+        <div class="field"><label for="gemsGrantNote">Audit note (required)</label><input id="gemsGrantNote" placeholder="e.g. Season 2 preview test" /></div>
+        <button type="button" class="btn btn-lime" onclick="grantTestGems(this)">Grant Test Gems</button>
+      </div>
+      <p class="muted small" id="gemsGrantResult"></p>
+    </div>
   </div>
 </section>
 </main>
@@ -2241,6 +2252,44 @@ body::before,body::after{display:none!important;content:none!important}
       else showToast(addr);
     }
     function walletFlowStep(step) { const w = walletPreviewState(); w.step = step; saveWalletPreview(w); }
+
+    /* Gems ledger (Season 2 preview): real balance/history from /api/gems/me
+       when signed in and the preview gate is on; honest 0/preview otherwise. */
+    let gemsState = { balance: 0, entries: [], loaded: false, gated: false };
+    async function loadGems() {
+      if (!state.user) { gemsState = { balance: 0, entries: [], loaded: false, gated: false }; return; }
+      try {
+        const r = await fetch('/api/gems/me');
+        const d = await r.json().catch(() => ({}));
+        if (r.ok && d.ok) gemsState = { balance: Number(d.balance || 0), entries: Array.isArray(d.entries) ? d.entries : [], loaded: true, gated: false };
+        else gemsState = { balance: 0, entries: [], loaded: false, gated: Boolean(d.gated) };
+      } catch { gemsState = { balance: 0, entries: [], loaded: false, gated: false }; }
+      if (document.getElementById('view-wallet')?.classList.contains('active')) renderWallet();
+    }
+    function gemsHistoryHTML() {
+      if (!state.user) return '<p class="muted small">Sign in to see your Gems balance and history.</p>';
+      if (gemsState.gated) return '<p class="muted small">Gems ledger preview is not switched on in this environment yet.</p>';
+      if (!gemsState.loaded) return '<p class="muted small">Loading Gems history…</p>';
+      if (!gemsState.entries.length) return '<p class="muted small">No Gems yet — Ads and Content Bounties credit here in Season 2.</p>';
+      const label = { ad: 'Ad sprint', bounty: 'Content bounty', admin_test: 'Test grant', spend: 'Perk spend', adjustment: 'Adjustment' };
+      return gemsState.entries.map(e => `<div class="task-row"><span><strong>${label[e.source] || esc(e.source)}</strong>${e.note ? ' · ' + esc(e.note) : ''}<br><small class="muted">${esc(String(e.created_at || '').slice(0, 10))} · ${esc(e.status)}</small></span><strong>${Number(e.delta) > 0 ? '+' : ''}${Number(e.delta).toLocaleString()} Gems</strong></div>`).join('');
+    }
+    async function grantTestGems(btn) {
+      const user = document.getElementById('gemsGrantUser')?.value.trim();
+      const amount = Number(document.getElementById('gemsGrantAmount')?.value);
+      const note = document.getElementById('gemsGrantNote')?.value.trim();
+      const out = document.getElementById('gemsGrantResult');
+      if (!user || !amount || !note) { if (out) out.textContent = 'Fill user, amount and audit note first.'; return; }
+      if (btn) { btn.disabled = true; btn.textContent = 'Granting…'; }
+      try {
+        const r = await fetch('/api/gems/admin/grant', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: user, handle: user, amount, note }) });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.ok) throw new Error(d.error || 'Grant failed.');
+        if (out) out.textContent = `Granted ${amount.toLocaleString()} test Gems to ${d.user.handle || d.user.email}. New balance: ${Number(d.balance).toLocaleString()} Gems.`;
+        loadGems();
+      } catch (e) { if (out) out.textContent = e.message || 'Grant failed.'; }
+      if (btn) { btn.disabled = false; btn.textContent = 'Grant Test Gems'; }
+    }
     function renderWallet() {
       const hero = document.getElementById('walletHero'), flow = document.getElementById('walletFlow');
       if (!hero || !flow) return;
@@ -2267,10 +2316,11 @@ body::before,body::after{display:none!important;content:none!important}
           <button type="button" class="btn btn-secondary btn-sm wallet-chip-btn" onclick="walletDisconnect()">Disconnect preview</button></div>
         <div class="wallet-balances">
           <div class="wallet-bal"><span>Test USDT · Base Sepolia</span><strong>0.00</strong><small>Staging test balance placeholder — not real USDT, cannot be withdrawn.</small></div>
-          <div class="wallet-bal"><span>Gems · Season 2</span><strong>0</strong><small>Season 2 rules: earn from Ads + Bounties, 100 Gems = $1 in-app value. In-app credit only — not cash, not crypto. Spend on in-app perks first.</small></div>
+          <div class="wallet-bal"><span>Gems · Season 2</span><strong>${gemsState.balance.toLocaleString()}</strong><small>Season 2 rules: earn from Ads + Bounties, 100 Gems = $1 in-app value. In-app credit only — not cash, not crypto. Spend on in-app perks first.</small></div>
           <div class="wallet-bal"><span>Naira earnings</span><strong>₦0</strong><small>Kept separate from USDT. Dollar earnings so far: $${earned.toFixed(2)} (live ledger).</small></div>
           <div class="wallet-bal"><span>Contribution</span><strong>${(state.mySubmissions || []).length}</strong><small>Quests today; ads + content bounties join this same count in Season 2.</small></div>
-        </div>`;
+        </div>
+        <div style="margin-top:16px;"><span class="eyebrow">Gems history</span><div style="margin-top:8px;">${gemsHistoryHTML()}</div></div>`;
       const stepBtn = (step, label) => `<button type="button" class="earn-tab${w.step===step?' active':''}" onclick="walletFlowStep('${step}')">${label}</button>`;
       let body = '';
       if (w.step === 'amount') body = `<div class="field"><label for="wAmount">Amount (preview)</label><input id="wAmount" inputmode="decimal" placeholder="e.g. 10.00" value="${esc(w.amount||'')}" oninput="walletPreviewStateSave('amount',this.value)"></div>
@@ -2342,7 +2392,7 @@ body::before,body::after{display:none!important;content:none!important}
       if (name === 'media') renderMedia();
       if (name === 'leaderboard') renderLeaderboard();
       if (name === 'profile') renderIdCard();
-      if (name === 'wallet') renderWallet();
+      if (name === 'wallet') { renderWallet(); loadGems(); }
     }
 
     function checkHashRoute() {

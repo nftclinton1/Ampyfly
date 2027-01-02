@@ -326,3 +326,18 @@ ALTER TABLE submissions ADD COLUMN IF NOT EXISTS payout_currency TEXT NOT NULL D
 UPDATE submissions SET payout_amount = payout_amount_usd
   WHERE payout_amount IS NULL AND payout_amount_usd IS NOT NULL;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS display_currency TEXT NOT NULL DEFAULT 'USD';
+
+-- Gems ledger (Season 2 preview, Slake 2027-01-02; additive only).
+-- 100 Gems = $1 in-app value; earn from Ads + Bounties; in-app credit,
+-- not cash/crypto. Endpoints are env-gated (GEMS_PREVIEW=1, Preview only).
+CREATE TABLE IF NOT EXISTS gems_ledger (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  delta INTEGER NOT NULL CHECK (delta <> 0),
+  source TEXT NOT NULL CHECK (source IN ('ad','bounty','admin_test','spend','adjustment')),
+  ref_id TEXT,
+  note TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'approved' CHECK (status IN ('approved','pending','rejected')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS gems_ledger_user_idx ON gems_ledger(user_id, created_at DESC);

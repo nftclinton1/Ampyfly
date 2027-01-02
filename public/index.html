@@ -803,6 +803,43 @@ body::before,body::after{display:none!important;content:none!important}
 .id-foot{display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.14);font-size:11px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:#c7d8ea}
 .id-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:430px;margin:0 auto 8px}
 
+
+/* ---------- v1.3 preview: desktop nav, wallet S2, shape sweep ---------- */
+/* Desktop/laptop: full top nav always reachable (incl. landing), cut actions */
+@media (min-width:861px){
+  body.landing-mode .top-nav{display:flex!important}
+  .top-nav{gap:2px;flex-wrap:nowrap}
+  .top-nav button{padding:9px 10px;font-size:12.5px}
+  .top-nav button:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+  .dock-wrap{display:none!important}
+}
+@media (min-width:861px) and (max-width:1180px){.brand-sub{display:none}.top-nav button{padding:9px 7px;font-size:11.5px}.stat-pill{padding:7px 8px;font-size:12px}}
+/* Shape sweep: rounded glass containers, signature CUT actions — Sprint Board first */
+.sprint-board{border-radius:24px!important;clip-path:none!important;background:linear-gradient(165deg,rgba(16,24,32,.96),rgba(5,6,7,.98) 74%);border:1px solid rgba(148,197,255,.28);box-shadow:0 24px 48px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.14)}
+.sprint-card{border-radius:24px!important;clip-path:none!important}
+.board-total,.carousel-dots{border-radius:16px}
+.carousel-btn,.card-open,.sprint-card .status-chip,.status-chip,.stamp,.here-pill,.id-role-chip,.role-chip{clip-path:var(--clip-sm)!important;border-radius:0!important}
+.ticket-card,.alpha-card,.rank-row,.soon-card,.rm-card,.kpi-box,.step-card,.layer-card,.package-card,.panel,.modal,.id-stats div{border-radius:20px}
+.btn,.filter-pill,.earn-tab,.ticket-cta,.alpha-reply-btn,.upvote-btn,.role-pick,.wallet-action,.wallet-chip-btn{clip-path:var(--clip-sm)!important;border-radius:0!important}
+.rank-row .stamp{margin-left:auto}
+/* Wallet Season 2 preview */
+.wallet-hero{border-radius:24px;padding:26px;background:radial-gradient(460px 240px at 95% -10%,rgba(56,189,248,.30),transparent 62%),radial-gradient(420px 240px at 0% 115%,rgba(163,230,53,.18),transparent 62%),linear-gradient(155deg,#101820,#050607 74%);border:1px solid rgba(148,197,255,.30);box-shadow:0 24px 48px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.16);margin-bottom:16px}
+.wallet-preview-tag{display:inline-block;background:rgba(255,243,214,.14);border:1px solid rgba(255,243,214,.55);color:var(--cream);font-size:10.5px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;padding:6px 11px;clip-path:var(--clip-sm)}
+.wallet-addr{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:16px 0}
+.wallet-addr code{font-family:ui-monospace,Menlo,monospace;font-size:14px;background:rgba(5,6,7,.65);border:1px solid rgba(148,197,255,.30);border-radius:14px;padding:11px 14px;color:#dbeafe;overflow-wrap:anywhere}
+.wallet-balances{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin:16px 0}
+.wallet-bal{border-radius:20px;padding:18px;background:linear-gradient(155deg,rgba(18,58,99,.85),rgba(5,6,7,.92) 76%);border:1px solid rgba(148,197,255,.24);box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
+.wallet-bal strong{display:block;font-family:'Clash Display',sans-serif;font-size:30px;line-height:1.05}
+.wallet-bal span{font-size:11px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.wallet-bal small{display:block;margin-top:6px;color:#bcd7f2;font-size:12.5px;line-height:1.5}
+.wallet-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.wallet-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-top:14px}
+.wallet-step{border-radius:20px;padding:18px;background:rgba(10,37,64,.45);border:1px solid rgba(148,197,255,.20)}
+.wallet-step h4{font-family:'Clash Display',sans-serif;font-size:19px;margin:6px 0}
+.wallet-flow{margin-top:16px}
+.wallet-flow .field{margin-bottom:12px}
+.contrib-note{font-size:12px;color:#bcd7f2;line-height:1.55;margin-top:10px}
+
 </style>
 </head>
 <body>
@@ -823,10 +860,13 @@ body::before,body::after{display:none!important;content:none!important}
       <span><span class="brand-word">AMPY<em>FLY</em></span><span class="brand-sub">Verified human growth</span></span>
     </button>
     <nav class="top-nav" aria-label="Primary">
+      <button data-nav="home" onclick="switchView('home')">Home</button>
       <button data-nav="quests" onclick="switchView('quests')">Earn</button>
+      <button data-nav="leaderboard" onclick="switchView('leaderboard')">Ranks</button>
       <button data-nav="media" onclick="switchView('media')">Media</button>
-      <button data-nav="brands" onclick="switchView('brands')">For Brands</button>
+      <button data-nav="wallet" onclick="switchView('wallet')">Wallet</button>
       <button data-nav="profile" onclick="switchView('profile')">Profile</button>
+      <button data-nav="brands" onclick="switchView('brands')">For Brands</button>
     </nav>
     <div class="top-stats">
       <button type="button" class="get-started-header get-started-btn" id="getStartedHeader" onclick="startJourney()">Start Your Journey</button>
@@ -944,7 +984,7 @@ body::before,body::after{display:none!important;content:none!important}
 <!-- VIEW 2: QUESTS -->
 <section id="view-quests" class="view">
   <div class="section-head" style="margin-top:6px;">
-    <div><span class="eyebrow">Earn</span><h2 class="page-title">Earn Arena</h2><p>Campaigns and quests live now. Ads and content bounties join in Season 2.</p><div class="earn-tabs" role="tablist" aria-label="Earn sections"><button class="earn-tab active">Campaigns &amp; Quests</button><button class="earn-tab" onclick="showToast('Earn wall arrives in Season 2.')">Ads · Season 2</button><button class="earn-tab" onclick="showToast('Content bounties arrive in Season 2.')">Content Bounties · Season 2</button></div></div>
+    <div><span class="eyebrow">Earn</span><h2 class="page-title">Earn Arena</h2><p>Campaigns and quests live now. Ads and content bounties join in Season 2.</p><div class="wallet-actions" style="margin:12px 0 0;"><button type="button" class="btn btn-lime btn-sm wallet-action" onclick="switchView('wallet')">Open Wallet · Season 2 preview</button></div><div class="earn-tabs" role="tablist" aria-label="Earn sections"><button class="earn-tab active">Campaigns &amp; Quests</button><button class="earn-tab" onclick="showToast('Earn wall arrives in Season 2.')">Ads · Season 2</button><button class="earn-tab" onclick="showToast('Content bounties arrive in Season 2.')">Content Bounties · Season 2</button></div></div>
     <div class="filter-pills" id="questFilters" role="group" aria-label="Filter quests by status">
       <button class="filter-pill active" onclick="setQuestFilter('ALL', this)">All</button>
       <button class="filter-pill" onclick="setQuestFilter('LIVE', this)">● Live</button>
@@ -988,7 +1028,7 @@ body::before,body::after{display:none!important;content:none!important}
 <section id="view-leaderboard" class="view">
 <div class="section-head" style="margin-top:6px;"><div><span class="eyebrow">Leaderboard</span><h2 class="page-title">Top Flyers</h2><p>Rank is earned, never bought. Full season rankings land with Season 2 identity.</p></div><span class="stamp status-UPCOMING">Season 2</span></div>
 <div class="rank-list" id="leaderboardList"></div>
-<div class="soon-grid" style="margin-top:16px"><article class="soon-card"><span class="stamp status-UPCOMING">Season 2</span><h3>Season ranks</h3><p>XP, approved quests and contribution decide the board — reset each season, ceremony at the close.</p></article><article class="soon-card"><span class="stamp status-UPCOMING">Season 2</span><h3>Role boards</h3><p>Creators, traders, gamers and jobbers ranked inside their own field.</p></article></div>
+<div class="soon-grid" style="margin-top:16px"><article class="soon-card"><span class="stamp status-UPCOMING">Season 2</span><h3>Season ranks</h3><p>XP, approved quests, ads, content bounties and total contribution decide the board — reset each season, ceremony at the close.</p></article><article class="soon-card"><span class="stamp status-UPCOMING">Season 2</span><h3>Role boards</h3><p>Creators, traders, gamers and jobbers ranked inside their own field.</p></article></div>
 </section>
 <section id="view-media" class="view">
 <div class="section-head" style="margin-top:6px;"><div><span class="eyebrow">Media</span><h2 class="page-title">Signal Feed</h2><p>Community Alpha now; news, video and articles join the feed in Season 2.</p></div><button class="btn btn-secondary" onclick="switchView('alpha')">Post Alpha →</button></div>
@@ -1024,6 +1064,8 @@ body::before,body::after{display:none!important;content:none!important}
     <button type="button" class="btn btn-secondary btn-sm" onclick="openSettings()">Edit roles in Settings</button>
   </div>
   <p class="muted small" style="text-align:center;max-width:430px;margin:0 auto 18px;">Your roles live in Settings — pick as many as describe you. Share the card as an image on X or anywhere.</p>
+  <p class="contrib-note" style="text-align:center;max-width:520px;margin:0 auto 18px;"><strong>Contribution</strong> counts everything you do in the arena — quests today, plus ads and content bounties when they land in Season 2. Preview counts your quest submissions; Season 2 sources join the same number, no separate score.</p>
+<div class="wallet-actions" style="justify-content:center;margin:0 auto 18px;max-width:430px;"><button type="button" class="btn btn-primary btn-sm wallet-action" onclick="switchView('wallet')">Wallet · Season 2 preview</button></div>
 <div class="panel profile-hero" id="profileHero"><div class="loading-state">Loading profile…</div></div>
   <div class="currency-toggle" role="group" aria-label="Show balance in">
     <strong>Show balance in:</strong>
@@ -1041,6 +1083,22 @@ body::before,body::after{display:none!important;content:none!important}
     <div class="task-row"><span><strong>Audit window</strong> — final review before rewards settle</span><strong class="layer-state ok">24–72H REVIEW</strong></div>
     <div class="task-row"><span><strong>Trust tiers</strong> — reputation you build sprint by sprint</span><strong class="layer-state mid">TIER 1 → TIER 2</strong></div>
     <div class="task-row"><span><strong>Payout details</strong> — wallet and payout ID on your profile</span><strong class="layer-state">ADD IN SETTINGS</strong></div>
+  </div>
+</section>
+
+
+<!-- VIEW: WALLET (Season 2 preview — UI only, no real funds) -->
+<section id="view-wallet" class="view">
+  <div class="section-head" style="margin-top:6px;">
+    <div><span class="eyebrow">Season 2</span><h2 class="page-title">Wallet</h2><p>Your earnings, Gems and payout rail — designed now, switched on only when Season 2 launches for real.</p></div>
+    <span class="wallet-preview-tag">Season 2 preview — not live, no real funds</span>
+  </div>
+  <div class="wallet-hero" id="walletHero"></div>
+  <div class="panel wallet-flow" id="walletFlow"></div>
+  <div class="wallet-steps">
+    <article class="wallet-step"><span class="stamp status-UPCOMING">Step 1</span><h4>Create or connect</h4><p class="muted small">Email or social sign-in creates an embedded wallet (Crossmint planned, MetaMask Embedded fallback) — or connect a wallet you already own. Ampyfly never asks for your seed phrase or private key.</p></article>
+    <article class="wallet-step"><span class="stamp status-UPCOMING">Step 2</span><h4>Earn in the arena</h4><p class="muted small">Quests, ads and content bounties credit your balances and your Contribution. Gems are Season 2 in-app credit — not cash until a campaign says so.</p></article>
+    <article class="wallet-step"><span class="stamp status-UPCOMING">Step 3</span><h4>Withdraw your way</h4><p class="muted small">USDT to your wallet, or Naira earnings to your bank through the payout rail. Every withdrawal shows amount, destination and status before you confirm.</p></article>
   </div>
 </section>
 
@@ -2058,7 +2116,7 @@ body::before,body::after{display:none!important;content:none!important}
       }
       // stats 2x2
       const stats = [[d.xp.toLocaleString(), 'XP'], [String(d.approved), 'APPROVED'],
-        ['$' + d.earned.toFixed(2), 'EARNED'], [String(d.contribution), 'CONTRIBUTION']];
+        ['$' + d.earned.toFixed(2), 'EARNED'], [String(d.contribution), 'CONTRIBUTION · QUESTS+ADS+BOUNTIES']];
       const sy = Math.max(chipY + 22, 916), sw = (W - 240 - 24) / 2;
       stats.forEach(([v, l], i) => {
         const x = 120 + (i % 2) * (sw + 24), y = sy + Math.floor(i / 2) * 138;
@@ -2099,6 +2157,77 @@ body::before,body::after{display:none!important;content:none!important}
         await downloadFlyerCard();
       } catch (e) { if (e && e.name !== 'AbortError') showToast('Sharing not available here — try Download PNG.'); }
     }
+
+    /* Wallet Season 2 preview — UI/mock state only. No SDK, no keys, no transactions. */
+    function walletPreviewState() {
+      try { return JSON.parse(localStorage.getItem('ampyfly_wallet_preview') || 'null') || { connected:false, method:'', step:'amount', amount:'', dest:'bank', destDetail:'' }; }
+      catch { return { connected:false, method:'', step:'amount', amount:'', dest:'bank', destDetail:'' }; }
+    }
+    function saveWalletPreview(next) { try { localStorage.setItem('ampyfly_wallet_preview', JSON.stringify(next)); } catch {} renderWallet(); }
+    function walletConnect(method) {
+      const w = walletPreviewState(); w.connected = true; w.method = method; saveWalletPreview(w);
+      showToast('Preview only — no real wallet was created or connected.');
+    }
+    function walletDisconnect() { const w = walletPreviewState(); w.connected = false; w.method = ''; w.step = 'amount'; saveWalletPreview(w); }
+    function copyWalletAddress() {
+      const addr = '0x7F3a000000000000000000000000000000009C2e';
+      if (navigator.clipboard) navigator.clipboard.writeText(addr).then(() => showToast('Preview address copied.')).catch(() => showToast(addr));
+      else showToast(addr);
+    }
+    function walletFlowStep(step) { const w = walletPreviewState(); w.step = step; saveWalletPreview(w); }
+    function renderWallet() {
+      const hero = document.getElementById('walletHero'), flow = document.getElementById('walletFlow');
+      if (!hero || !flow) return;
+      const w = walletPreviewState(), u = state.user;
+      const earned = Number(u?.earned_usd || 0);
+      if (!w.connected) {
+        hero.innerHTML = `<span class="wallet-preview-tag">Season 2 preview — not live, no real funds</span>
+          <h3 style="font-size:30px;margin:14px 0 8px;">One wallet for everything you earn.</h3>
+          <p class="muted" style="max-width:640px;line-height:1.65;">Create an embedded wallet with email or social sign-in — no seed phrase to lose — or connect a wallet you already own. This preview only shows the design: nothing is created, connected or moved.</p>
+          <div class="wallet-actions">
+            <button type="button" class="btn btn-lime wallet-action" onclick="walletConnect('embedded')">Create wallet · Email / Social</button>
+            <button type="button" class="btn btn-secondary wallet-action" onclick="walletConnect('external')">Connect existing wallet</button>
+          </div>
+          <p class="contrib-note">Planned provider: Crossmint embedded wallets, MetaMask Embedded as fallback, external connect always alongside. Ampyfly will never ask for your seed phrase or private key.</p>`;
+        flow.innerHTML = `<span class="eyebrow">Withdraw</span><h3 style="margin:8px 0 6px;">Earnings → your pocket</h3>
+          <p class="muted small">Connect a wallet above to walk the preview withdrawal flow: amount, destination (bank or wallet), review, pending.</p>`;
+        return;
+      }
+      hero.innerHTML = `<span class="wallet-preview-tag">Season 2 preview — not live, no real funds</span>
+        <h3 style="font-size:30px;margin:14px 0 4px;">${w.method === 'external' ? 'External wallet connected' : 'Ampyfly wallet created'} <span class="muted" style="font-size:15px;">(preview)</span></h3>
+        <div class="wallet-addr"><code>0x7F3a…9C2e</code>
+          <button type="button" class="btn btn-secondary btn-sm wallet-chip-btn" onclick="copyWalletAddress()">Copy preview address</button>
+          <button type="button" class="btn btn-secondary btn-sm wallet-chip-btn" onclick="walletDisconnect()">Disconnect preview</button></div>
+        <div class="wallet-balances">
+          <div class="wallet-bal"><span>USDT balance</span><strong>0.00</strong><small>Stablecoin rewards land here in Season 2.</small></div>
+          <div class="wallet-bal"><span>Gems · Season 2</span><strong>0</strong><small>In-app credit from ads &amp; bounties — not cash unless a campaign says so.</small></div>
+          <div class="wallet-bal"><span>Naira earnings</span><strong>₦0</strong><small>Kept separate from USDT. Dollar earnings so far: $${earned.toFixed(2)} (live ledger).</small></div>
+          <div class="wallet-bal"><span>Contribution</span><strong>${(state.mySubmissions || []).length}</strong><small>Quests today; ads + content bounties join this same count in Season 2.</small></div>
+        </div>`;
+      const stepBtn = (step, label) => `<button type="button" class="earn-tab${w.step===step?' active':''}" onclick="walletFlowStep('${step}')">${label}</button>`;
+      let body = '';
+      if (w.step === 'amount') body = `<div class="field"><label for="wAmount">Amount (preview)</label><input id="wAmount" inputmode="decimal" placeholder="e.g. 10.00" value="${esc(w.amount||'')}" oninput="walletPreviewStateSave('amount',this.value)"></div>
+        <div class="wallet-actions"><button type="button" class="btn btn-primary wallet-action" onclick="walletFlowStep('destination')">Continue → Destination</button></div>`;
+      else if (w.step === 'destination') body = `<div class="earn-tabs" role="group" aria-label="Withdrawal destination">
+          <button type="button" class="earn-tab${w.dest==='bank'?' active':''}" onclick="walletPreviewStateSave('dest','bank');renderWallet()">Bank · Naira</button>
+          <button type="button" class="earn-tab${w.dest==='wallet'?' active':''}" onclick="walletPreviewStateSave('dest','wallet');renderWallet()">Wallet · USDT</button></div>
+        <div class="field"><label for="wDest">${w.dest==='bank' ? 'Bank account (preview — do not enter real details)' : 'Destination wallet address (preview)'}</label>
+        <input id="wDest" placeholder="${w.dest==='bank' ? 'Bank name · account number' : '0x…'}" value="${esc(w.destDetail||'')}" oninput="walletPreviewStateSave('destDetail',this.value)"></div>
+        <div class="wallet-actions"><button type="button" class="btn btn-secondary wallet-action" onclick="walletFlowStep('amount')">← Amount</button>
+        <button type="button" class="btn btn-primary wallet-action" onclick="walletFlowStep('review')">Review →</button></div>`;
+      else if (w.step === 'review') body = `<div class="task-row"><span>Amount</span><strong>${esc(w.amount || '—')}</strong></div>
+        <div class="task-row"><span>Destination</span><strong>${w.dest==='bank' ? 'Bank · Naira' : 'Wallet · USDT'}${w.destDetail ? ' · ' + esc(w.destDetail) : ''}</strong></div>
+        <div class="task-row"><span>Fees / rate</span><strong>Shown live at Season 2 launch — never hidden</strong></div>
+        <div class="wallet-actions"><button type="button" class="btn btn-secondary wallet-action" onclick="walletFlowStep('destination')">← Destination</button>
+        <button type="button" class="btn btn-lime wallet-action" onclick="walletFlowStep('pending')">Confirm preview withdrawal</button></div>
+        <p class="contrib-note">Preview only: confirming here moves no money and sends nothing anywhere.</p>`;
+      else body = `<div class="task-row done"><span><strong>Pending</strong> — preview withdrawal queued</span><strong class="layer-state ok">PREVIEW</strong></div>
+        <p class="muted small" style="line-height:1.65;">In Season 2 this screen tracks your real withdrawal until it lands, with reference and status. Here, nothing was sent.</p>
+        <div class="wallet-actions"><button type="button" class="btn btn-secondary wallet-action" onclick="walletFlowStep('amount')">Start again</button></div>`;
+      flow.innerHTML = `<span class="eyebrow">Withdraw · preview flow</span><h3 style="margin:8px 0 6px;">Earnings → your pocket</h3>
+        <div class="earn-tabs" role="group" aria-label="Withdrawal steps">${stepBtn('amount','1 · Amount')}${stepBtn('destination','2 · Destination')}${stepBtn('review','3 · Review')}${stepBtn('pending','4 · Pending')}</div>${body}`;
+    }
+    function walletPreviewStateSave(key, value) { const w = walletPreviewState(); w[key] = value; try { localStorage.setItem('ampyfly_wallet_preview', JSON.stringify(w)); } catch {} }
     function dockHomeClick(event) {
       if (document.body.classList.contains('dock-collapsed')) {
         event.preventDefault();
@@ -2132,7 +2261,7 @@ body::before,body::after{display:none!important;content:none!important}
         btn.classList.toggle('active', btn.dataset.tab === name);
       });
       document.querySelectorAll('[data-nav]').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.nav === name);
+        btn.classList.toggle('active', btn.dataset.nav === name); if (btn.dataset.nav === name) btn.setAttribute('aria-current','page'); else btn.removeAttribute('aria-current');
       });
       if (name !== 'ops' && window.location.hash === '#ops') {
         history.replaceState(null, '', window.location.pathname + window.location.search);
@@ -2146,6 +2275,7 @@ body::before,body::after{display:none!important;content:none!important}
       if (name === 'media') renderMedia();
       if (name === 'leaderboard') renderLeaderboard();
       if (name === 'profile') renderIdCard();
+      if (name === 'wallet') renderWallet();
     }
 
     function checkHashRoute() {

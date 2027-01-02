@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>AMPYFLY — Amplify Your Reach. Mobilize Your Crowd.</title>
 <meta name="description" content="AMPYFLY is the human-powered user acquisition, UGC and quest engine for Gaming, AI, Web3 and Fintech. Real humans. Real momentum." />
-<meta name="theme-color" content="#051221" />
+<meta name="theme-color" content="#050607" />
 <link rel="canonical" href="https://ampyfly.xyz/" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpolygon points='4,4 78,4 96,22 96,96 22,96 4,78' fill='%2307192D' stroke='%2338BDF8' stroke-width='5'/%3E%3Cpath d='M54 14 L26 54 L46 54 L38 86 L74 42 L52 42 Z' fill='%23A3E635'/%3E%3C/svg%3E" />
 <meta property="og:type" content="website" />
@@ -761,6 +761,48 @@ input,textarea,select{border-radius:14px}
 }
 @media (prefers-reduced-motion:reduce){.glass-dock,.dock-item,.dock-wrap{transition:none!important}}
 
+
+/* ---------- v1.3 preview: black canvas, signature cut, Flyer pass ---------- */
+/* Shape system (Slake 2027-01-02): CUT corner = action/brand (buttons, tabs, CTAs —
+   Ampyfly's signature). ROUNDED glass = container (cards, panels, dock). */
+:root{--abyss:#050607}
+html,body{background:#050607}
+body{background-color:#050607;background-image:none!important}
+body::before,body::after{display:none!important;content:none!important}
+.topbar{background:rgba(5,6,7,.92)}
+.hero::before,.brands-hero::before,.kpi-box::after,.ticket-top::after,.cta-band::after{display:none!important}
+.sprint-card::before{background-image:radial-gradient(300px 220px at 85% 8%,rgba(255,255,255,.55),transparent 62%)}
+.roadmap-visual{background:#050607;background-image:none}
+.drawer{background:#0a0c0e}.modal{background:linear-gradient(165deg,#10151c,#050607 76%)}
+/* Signature cut restored on every action element */
+.btn,.filter-pill,.earn-tab,.ticket-cta,.top-nav button,.get-started-header,.card-open,.alpha-reply-btn,.upvote-btn,.role-pick,.x-link,.carousel-btn,.settings-btn,.stat-pill,.task-template-btn,.alpha-link-badge{clip-path:var(--clip-sm)!important;border-radius:0!important}
+.btn-primary{box-shadow:5px 5px 0 rgba(255,87,51,.85)}
+.btn-coral{box-shadow:5px 5px 0 rgba(56,189,248,.7)}
+/* Flyer pass — portrait metal-frame identity card (unique Ampyfly, badge-inspired) */
+.id-card{max-width:430px;margin:0 auto 18px;padding:10px;border-radius:0;border:1px solid rgba(255,255,255,.28);
+ clip-path:polygon(0 22px,22px 0,calc(100% - 22px) 0,100% 22px,100% calc(100% - 22px),calc(100% - 22px) 100%,22px 100%,0 calc(100% - 22px));
+ background:linear-gradient(155deg,#3a414b,#11151b 34%,#050607 58%,#2b323c 88%,#141920);
+ box-shadow:0 28px 56px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.35)}
+.id-card::after{display:none}
+.id-inner{border-radius:16px;padding:22px 20px 18px;overflow:hidden;position:relative;
+ background:radial-gradient(340px 200px at 100% 0%,rgba(56,189,248,.34),transparent 62%),radial-gradient(320px 220px at 0% 100%,rgba(255,87,51,.30),transparent 62%),radial-gradient(240px 160px at 90% 100%,rgba(163,230,53,.20),transparent 62%),linear-gradient(165deg,#101820,#050607 72%);
+ border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+.id-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.id-brand{font-family:'Clash Display',sans-serif;font-weight:700;letter-spacing:.16em;font-size:15px;color:#fff}
+.id-brand em{font-style:normal;color:var(--cyan)}
+.id-pass{font-size:10px;font-weight:900;letter-spacing:.22em;color:var(--lime);text-transform:uppercase}
+.id-photo{display:grid;place-items:center;margin:20px 0 6px}
+.id-photo .avatar-img,.id-photo .avatar-fallback{width:128px;height:128px;border-radius:50%;border:3px solid rgba(255,255,255,.85);box-shadow:0 0 0 6px rgba(56,189,248,.25),0 18px 36px rgba(0,0,0,.55);font-size:44px}
+.id-name{text-align:center;font-size:34px;margin:10px 0 2px;overflow-wrap:anywhere}
+.id-handle{text-align:center}
+.id-no{text-align:center;margin-top:8px;font-size:11px;font-weight:900;letter-spacing:.2em;color:#c7d8ea;text-transform:uppercase}
+.id-sample{display:none;text-align:center;margin-top:8px}
+.id-sample span{background:rgba(255,243,214,.16);border:1px solid rgba(255,243,214,.5);color:var(--cream);font-size:10px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;padding:5px 10px;clip-path:var(--clip-sm)}
+.id-roles{justify-content:center}
+.id-stats{grid-template-columns:repeat(2,1fr)}
+.id-foot{display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.14);font-size:11px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:#c7d8ea}
+.id-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:430px;margin:0 auto 8px}
+
 </style>
 </head>
 <body>
@@ -959,27 +1001,29 @@ input,textarea,select{border-radius:14px}
     <div><span class="eyebrow">Your pass</span><h2 class="page-title">Profile</h2><p>Your reputation, rewards and payout rail — all in one place.</p></div>
   </div>
   <div class="id-card" aria-label="Flyer identity card">
-  <span class="eyebrow">Flyer identity · Season 2 preview</span>
-  <div class="id-card-head" style="margin-top:14px;">
-    <span class="id-avatar" id="idCardAvatar"></span>
-    <div style="min-width:0;">
-      <h3 style="font-size:30px;margin:0 0 2px;" id="idCardName">Your Flyer Card</h3>
-      <div class="id-handle" id="idCardHandle">Sign in to make it yours</div>
+   <div class="id-inner">
+    <div class="id-top"><span class="id-brand">AMP<em>YFLY</em></span><span class="id-pass">Flyer Pass</span></div>
+    <div class="id-photo" id="idCardAvatar"></div>
+    <h3 class="id-name" id="idCardName">Your Flyer Card</h3>
+    <div class="id-handle" id="idCardHandle">Sign in to make it yours</div>
+    <div class="id-no" id="idFlyerNo">Flyer No. —</div>
+    <div class="id-sample" id="idSampleLabel"><span>Preview sample</span></div>
+    <div class="id-roles" id="idCardRoles" aria-label="Your roles"></div>
+    <div class="id-stats">
+      <div><strong id="idXp">0</strong><span>XP</span></div>
+      <div><strong id="idApproved">0</strong><span>Approved</span></div>
+      <div><strong id="idEarned">$0</strong><span>Earned</span></div>
+      <div><strong id="idContribution">0</strong><span>Contribution</span></div>
     </div>
+    <div class="id-foot"><span>Real humans</span><span>ampyfly.xyz</span></div>
+   </div>
   </div>
-  <div class="id-roles" id="idCardRoles" aria-label="Your roles"></div>
-  <div class="id-stats">
-    <div><strong id="idXp">0</strong><span>XP</span></div>
-    <div><strong id="idApproved">0</strong><span>Approved</span></div>
-    <div><strong id="idEarned">$0</strong><span>Earned</span></div>
-    <div><strong id="idContribution">0</strong><span>Contribution</span></div>
-  </div>
-  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;">
-    <button type="button" class="btn btn-lime btn-sm" onclick="shareFlyerCard()">Share my Flyer card</button>
+  <div class="id-actions">
+    <button type="button" class="btn btn-lime btn-sm" onclick="shareFlyerCard()">Share card image</button>
+    <button type="button" class="btn btn-secondary btn-sm" onclick="downloadFlyerCard()">Download PNG</button>
     <button type="button" class="btn btn-secondary btn-sm" onclick="openSettings()">Edit roles in Settings</button>
   </div>
-  <p class="muted small" style="margin-top:12px;">Your roles live in Settings — pick as many as describe you. In Season 2 this card travels with you as proof of contribution.</p>
-</div>
+  <p class="muted small" style="text-align:center;max-width:430px;margin:0 auto 18px;">Your roles live in Settings — pick as many as describe you. Share the card as an image on X or anywhere.</p>
 <div class="panel profile-hero" id="profileHero"><div class="loading-state">Loading profile…</div></div>
   <div class="currency-toggle" role="group" aria-label="Show balance in">
     <strong>Show balance in:</strong>
@@ -1888,6 +1932,8 @@ input,textarea,select{border-radius:14px}
       name.textContent = u ? (u.display_name || u.handle || 'Flyer') : 'Your Flyer Card';
       document.getElementById('idCardHandle').textContent = u ? (u.handle || '') : 'Sign in to make it yours';
       document.getElementById('idCardAvatar').innerHTML = avatarHTML(u?.avatar_url, u?.display_name || 'Flyer');
+      document.getElementById('idFlyerNo').textContent = 'Flyer No. ' + flyerData().no;
+      document.getElementById('idSampleLabel').style.display = u ? 'none' : 'block';
       const approved = (state.mySubmissions || []).filter(x => x.status === 'APPROVED').length;
       document.getElementById('idXp').textContent = Number(u?.xp || 0).toLocaleString();
       document.getElementById('idApproved').textContent = approved;
@@ -1899,16 +1945,159 @@ input,textarea,select{border-radius:14px}
       document.getElementById('idCardRoles').innerHTML = chips.length ? chips.join('')
         : '<span class="id-role-chip">Add your roles in Settings</span>';
     }
-    async function shareFlyerCard() {
-      const u = state.user;
-      const cur = flyerRoles();
-      const roles = [...cur.roles, cur.custom].filter(Boolean).join(' · ') || 'Flyer';
-      const text = `${u ? (u.display_name || u.handle) : 'I'} — ${roles} on Ampyfly. ${Number(u?.xp || 0).toLocaleString()} XP, ${(state.mySubmissions || []).filter(x => x.status === 'APPROVED').length} approved quests. Real humans. Real momentum. https://ampyfly.xyz`;
+    function flyerData() {
+      const u = state.user, cur = flyerRoles();
+      const seed = String(u?.id || u?.handle || u?.display_name || 'ampyfly-flyer');
+      let h = 0; for (let i = 0; i < seed.length; i++) h = ((h << 5) - h + seed.charCodeAt(i)) >>> 0;
+      return {
+        name: u ? (u.display_name || u.handle || 'Flyer') : 'Your Flyer Card',
+        handle: u ? (u.handle || '') : '@yourhandle',
+        avatar: u?.avatar_url || '', sample: !u,
+        no: String(h % 1000000).padStart(6, '0'),
+        roles: [...cur.roles, cur.custom].filter(Boolean),
+        xp: Number(u?.xp || 0), approved: (state.mySubmissions || []).filter(x => x.status === 'APPROVED').length,
+        earned: Number(u?.earned_usd || 0), contribution: (state.mySubmissions || []).length
+      };
+    }
+    function cutPath(ctx, x, y, w, h, c) {
+      ctx.beginPath();
+      ctx.moveTo(x + c, y); ctx.lineTo(x + w - c, y); ctx.lineTo(x + w, y + c);
+      ctx.lineTo(x + w, y + h - c); ctx.lineTo(x + w - c, y + h); ctx.lineTo(x + c, y + h);
+      ctx.lineTo(x, y + h - c); ctx.lineTo(x, y + c); ctx.closePath();
+    }
+    function rr(ctx, x, y, w, h, r) {
+      ctx.beginPath(); ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+    }
+    async function flyerCanvas() {
+      const d = flyerData(), W = 1080, H = 1350;
+      try { await Promise.all([
+        document.fonts.load('700 96px "Clash Display"'), document.fonts.load('800 34px Sora'),
+        document.fonts.load('700 30px Sora')]); } catch {}
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#050607'; ctx.fillRect(0, 0, W, H);
+      // metal frame with Ampyfly cut corners
+      const metal = ctx.createLinearGradient(0, 0, W, H);
+      metal.addColorStop(0, '#454e5a'); metal.addColorStop(.32, '#141920');
+      metal.addColorStop(.58, '#050607'); metal.addColorStop(.88, '#333c47'); metal.addColorStop(1, '#161c24');
+      cutPath(ctx, 36, 36, W - 72, H - 72, 56); ctx.fillStyle = metal; ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 2; ctx.stroke();
+      // inner card
+      ctx.save(); rr(ctx, 72, 72, W - 144, H - 144, 40); ctx.clip();
+      ctx.fillStyle = '#050607'; ctx.fillRect(72, 72, W - 144, H - 144);
+      const glow = (x, y, r, c) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, c); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(72, 72, W - 144, H - 144); };
+      glow(W, 72, 620, 'rgba(56,189,248,.42)'); glow(72, H - 72, 620, 'rgba(255,87,51,.38)');
+      glow(W - 60, H - 72, 460, 'rgba(163,230,53,.26)');
+      ctx.restore();
+      rr(ctx, 72, 72, W - 144, H - 144, 40);
+      ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 2; ctx.stroke();
+      const cx = W / 2; ctx.textAlign = 'center';
+      ctx.textAlign = 'left'; ctx.fillStyle = '#ffffff';
+      ctx.font = '700 44px "Clash Display", sans-serif'; ctx.fillText('AMP', 120, 168);
+      const ampW = ctx.measureText('AMP').width; ctx.fillStyle = '#38BDF8'; ctx.fillText('YFLY', 120 + ampW, 168);
+      ctx.textAlign = 'right'; ctx.fillStyle = '#A3E635'; ctx.font = '800 27px Sora, sans-serif';
+      ctx.fillText('F L Y E R   P A S S', W - 120, 164);
+      // avatar
+      const ay = 362, ar = 122;
+      ctx.save(); ctx.beginPath(); ctx.arc(cx, ay, ar, 0, Math.PI * 2); ctx.clip();
+      const ag = ctx.createLinearGradient(cx - ar, ay - ar, cx + ar, ay + ar);
+      ag.addColorStop(0, '#0D2E4F'); ag.addColorStop(1, '#050607');
+      ctx.fillStyle = ag; ctx.fillRect(cx - ar, ay - ar, ar * 2, ar * 2);
+      let drew = false;
+      if (d.avatar) {
+        try {
+          const img = await new Promise((res, rej) => { const i = new Image();
+            i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = rej; i.src = d.avatar; });
+          const sc = Math.max((ar * 2) / img.width, (ar * 2) / img.height);
+          ctx.drawImage(img, cx - img.width * sc / 2, ay - img.height * sc / 2, img.width * sc, img.height * sc);
+          drew = true;
+        } catch {}
+      }
+      if (!drew) {
+        ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
+        ctx.font = '700 118px "Clash Display", sans-serif';
+        ctx.fillText((d.name.trim()[0] || 'F').toUpperCase(), cx, ay + 44);
+      }
+      ctx.restore();
+      ctx.beginPath(); ctx.arc(cx, ay, ar + 14, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(56,189,248,.55)'; ctx.lineWidth = 10; ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, ay, ar + 3, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 5; ctx.stroke();
+      // name / handle / number
+      ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff';
+      let fs = 92; ctx.font = `700 ${fs}px "Clash Display", sans-serif`;
+      while (ctx.measureText(d.name.toUpperCase()).width > W - 260 && fs > 44) { fs -= 6; ctx.font = `700 ${fs}px "Clash Display", sans-serif`; }
+      ctx.fillText(d.name.toUpperCase(), cx, 602);
+      ctx.fillStyle = '#bcd7f2'; ctx.font = '700 36px Sora, sans-serif'; ctx.fillText(d.handle, cx, 656);
+      ctx.fillStyle = '#c7d8ea'; ctx.font = '800 28px Sora, sans-serif';
+      ctx.fillText('FLYER NO. ' + d.no + (d.sample ? '   ·   PREVIEW SAMPLE' : ''), cx, 706);
+      // role chips (wrapped, centred)
+      const roles = d.roles.length ? d.roles : ['Flyer'];
+      ctx.font = '800 30px Sora, sans-serif';
+      const rows = [[]]; let rowW = 0;
+      for (const r of roles.slice(0, 8)) {
+        const w = ctx.measureText(r).width + 52;
+        if (rowW + w > W - 240 && rows[rows.length - 1].length) { rows.push([]); rowW = 0; }
+        rows[rows.length - 1].push({ r, w }); rowW += w + 16;
+      }
+      let chipY = 742;
+      for (const row of rows.slice(0, 2)) {
+        const total = row.reduce((a, c) => a + c.w, 0) + (row.length - 1) * 16;
+        let x = cx - total / 2;
+        for (const c of row) {
+          rr(ctx, x, chipY, c.w, 58, 29);
+          ctx.fillStyle = 'rgba(255,255,255,.13)'; ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,.38)'; ctx.lineWidth = 2; ctx.stroke();
+          ctx.fillStyle = '#ffffff'; ctx.fillText(c.r, x + c.w / 2, chipY + 40);
+          x += c.w + 16;
+        }
+        chipY += 76;
+      }
+      // stats 2x2
+      const stats = [[d.xp.toLocaleString(), 'XP'], [String(d.approved), 'APPROVED'],
+        ['$' + d.earned.toFixed(2), 'EARNED'], [String(d.contribution), 'CONTRIBUTION']];
+      const sy = Math.max(chipY + 22, 916), sw = (W - 240 - 24) / 2;
+      stats.forEach(([v, l], i) => {
+        const x = 120 + (i % 2) * (sw + 24), y = sy + Math.floor(i / 2) * 138;
+        rr(ctx, x, y, sw, 118, 26);
+        ctx.fillStyle = 'rgba(5,6,7,.58)'; ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = '#ffffff'; ctx.font = '700 54px "Clash Display", sans-serif';
+        ctx.fillText(v, x + sw / 2, y + 64);
+        ctx.fillStyle = '#9fb4c8'; ctx.font = '800 23px Sora, sans-serif';
+        ctx.fillText(l, x + sw / 2, y + 98);
+      });
+      ctx.fillStyle = '#c7d8ea'; ctx.font = '800 26px Sora, sans-serif';
+      ctx.textAlign = 'left'; ctx.fillText('REAL HUMANS', 120, H - 118);
+      ctx.textAlign = 'right'; ctx.fillText('AMPYFLY.XYZ', W - 120, H - 118);
+      return cv;
+    }
+    function flyerBlob(cv) { return new Promise((res, rej) =>
+      cv.toBlob(b => b ? res(b) : rej(new Error('export failed')), 'image/png')); }
+    async function downloadFlyerCard() {
       try {
-        if (navigator.share) { await navigator.share({ title: 'My Ampyfly Flyer Card', text }); return; }
-        await navigator.clipboard.writeText(text);
-        showToast('Flyer card text copied — paste it anywhere.');
-      } catch {}
+        const blob = await flyerBlob(await flyerCanvas());
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = 'ampyfly-flyer-card.png';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        showToast('Flyer card PNG downloaded — post it anywhere.');
+      } catch { showToast('Could not export the card image on this device.'); }
+    }
+    async function shareFlyerCard() {
+      const d = flyerData();
+      const text = `${d.name} — ${(d.roles.join(' · ') || 'Flyer')} on Ampyfly. ${d.xp.toLocaleString()} XP, ${d.approved} approved quests. Real humans. Real momentum. https://ampyfly.xyz`;
+      try {
+        const blob = await flyerBlob(await flyerCanvas());
+        const file = new File([blob], 'ampyfly-flyer-card.png', { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ title: 'My Ampyfly Flyer Card', text, files: [file] }); return;
+        }
+        await downloadFlyerCard();
+      } catch (e) { if (e && e.name !== 'AbortError') showToast('Sharing not available here — try Download PNG.'); }
     }
     function dockHomeClick(event) {
       if (document.body.classList.contains('dock-collapsed')) {

@@ -840,6 +840,25 @@ body::before,body::after{display:none!important;content:none!important}
 .wallet-flow .field{margin-bottom:12px}
 .contrib-note{font-size:12px;color:#bcd7f2;line-height:1.55;margin-top:10px}
 
+
+/* ---------- v1.3 preview: Sprint Board cards for Campaigns / Ads / Bounties ---------- */
+.earn-board{margin-top:26px;scroll-margin-top:96px}
+.earn-board .sprint-board{margin-top:0}
+.board-row{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:18px;padding:26px 8px 30px;position:relative;z-index:1;scrollbar-width:none;-webkit-overflow-scrolling:touch;max-width:100%}
+.board-row::-webkit-scrollbar{display:none}
+.board-row .sprint-card{flex:0 0 min(322px,84vw);scroll-snap-align:center}
+.board-row .sprint-card + .sprint-card{margin-left:0}
+.board-row .empty-state,.board-row .loading-state{flex:1 1 100%}
+.sprint-card .status-SEASON2{color:#FFC4B2}
+.sprint-card.is-preview{opacity:.96}
+.board-note{position:relative;z-index:1;color:#bcd7f2;font-size:13px;line-height:1.55;padding:0 4px 6px}
+@media (min-width:861px){
+  .board-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));overflow:visible;scroll-snap-type:none;padding:26px 4px 30px}
+  .board-row .sprint-card{flex:none;width:auto;min-height:430px}
+  .board-row .sprint-card.tilt-0,.board-row .sprint-card.tilt-2{transform:none}
+}
+@media (max-width:860px){.earn-board{scroll-margin-top:84px}.board-row{padding:22px 4px 26px}}
+@media (prefers-reduced-motion:reduce){.board-row{scroll-behavior:auto}}
 </style>
 </head>
 <body>
@@ -934,7 +953,7 @@ body::before,body::after{display:none!important;content:none!important}
     <div><span class="eyebrow">From the arena</span><h2>Featured &amp; Past Sprints</h2></div>
     <button class="btn btn-secondary" onclick="switchView('quests')">View All Quests →</button>
   </div>
-  <div class="quest-grid" id="homeQuestGrid"><div class="loading-state">Loading quests…</div></div>
+  <div class="board-row" id="homeQuestGrid" role="region" aria-label="Featured sprint cards"><div class="loading-state">Loading quests…</div></div>
 
   <div class="section-head">
     <div><span class="eyebrow">Signal, not noise</span><h2>Community Alpha</h2><p>The latest calls from the community — upvote the signal, then drop your own.</p></div>
@@ -984,7 +1003,7 @@ body::before,body::after{display:none!important;content:none!important}
 <!-- VIEW 2: QUESTS -->
 <section id="view-quests" class="view">
   <div class="section-head" style="margin-top:6px;">
-    <div><span class="eyebrow">Earn</span><h2 class="page-title">Earn Arena</h2><p>Campaigns and quests live now. Ads and content bounties join in Season 2.</p><div class="wallet-actions" style="margin:12px 0 0;"><button type="button" class="btn btn-lime btn-sm wallet-action" onclick="switchView('wallet')">Open Wallet · Season 2 preview</button></div><div class="earn-tabs" role="tablist" aria-label="Earn sections"><button class="earn-tab active">Campaigns &amp; Quests</button><button class="earn-tab" onclick="showToast('Earn wall arrives in Season 2.')">Ads · Season 2</button><button class="earn-tab" onclick="showToast('Content bounties arrive in Season 2.')">Content Bounties · Season 2</button></div></div>
+    <div><span class="eyebrow">Earn</span><h2 class="page-title">Earn Arena</h2><p>Campaigns and quests live now. Ads and content bounties join in Season 2.</p><div class="wallet-actions" style="margin:12px 0 0;"><button type="button" class="btn btn-lime btn-sm wallet-action" onclick="switchView('wallet')">Open Wallet · Season 2 preview</button></div><div class="earn-tabs" role="tablist" aria-label="Earn sections"><button type="button" class="earn-tab active" data-earn-board="campaigns" onclick="scrollToEarnBoard('campaigns',this)">Campaigns &amp; Quests</button><button type="button" class="earn-tab" data-earn-board="ads" onclick="scrollToEarnBoard('ads',this)">Ads · Season 2</button><button type="button" class="earn-tab" data-earn-board="bounties" onclick="scrollToEarnBoard('bounties',this)">Content Bounties · Season 2</button></div></div>
     <div class="filter-pills" id="questFilters" role="group" aria-label="Filter quests by status">
       <button class="filter-pill active" onclick="setQuestFilter('ALL', this)">All</button>
       <button class="filter-pill" onclick="setQuestFilter('LIVE', this)">● Live</button>
@@ -992,7 +1011,26 @@ body::before,body::after{display:none!important;content:none!important}
       <button class="filter-pill" onclick="setQuestFilter('UPCOMING', this)">Upcoming</button>
     </div>
   </div>
-  <div class="quest-grid" id="allQuestGrid"><div class="loading-state">Loading quests…</div></div>
+  <div class="earn-board" id="earn-board-campaigns">
+    <aside class="sprint-board" aria-label="Campaigns sprint board">
+      <div class="board-head"><div><span class="eyebrow">On the board · Live arena</span><h2>Campaigns Board</h2><p>Real campaigns and quests — swipe the cards, tap one to open the mission and submit proof.</p></div><span class="stamp status-LIVE">● Live data</span></div>
+      <div class="board-row" id="allQuestGrid" role="region" aria-label="Campaign sprint cards"><div class="loading-state">Loading quests…</div></div>
+    </aside>
+  </div>
+  <div class="earn-board" id="earn-board-ads">
+    <aside class="sprint-board" aria-label="Ads sprint board, Season 2 preview">
+      <div class="board-head"><div><span class="eyebrow">On the board · Season 2</span><h2>Ads Board</h2><p>Short ad sprints join the arena in Season 2. Preview slots only — no advertiser, reward or payout is promised yet.</p></div><span class="stamp status-UPCOMING">Season 2 preview</span></div>
+      <div class="board-row" id="adsBoardGrid" role="region" aria-label="Ads preview sprint cards"></div>
+      <p class="board-note">How it will work: watch or engage, proof is checked, then Gems + XP credit your Contribution. Gems are in-app credit, not cash, unless a live campaign says so.</p>
+    </aside>
+  </div>
+  <div class="earn-board" id="earn-board-bounties">
+    <aside class="sprint-board" aria-label="Content bounties sprint board, Season 2 preview">
+      <div class="board-head"><div><span class="eyebrow">On the board · Season 2</span><h2>Bounties Board</h2><p>Creator bounties join in Season 2. Preview slots only — briefs, brands and rewards appear when a bounty goes live.</p></div><span class="stamp status-UPCOMING">Season 2 preview</span></div>
+      <div class="board-row" id="bountiesBoardGrid" role="region" aria-label="Content bounties preview sprint cards"></div>
+      <p class="board-note">How it will work: pick a brief, create, submit your link for Scout QA review, then XP + Gems (and any live reward) credit on approval.</p>
+    </aside>
+  </div>
 </section>
 
 <!-- VIEW 3: ALPHA -->
@@ -2598,19 +2636,10 @@ body::before,body::after{display:none!important;content:none!important}
       if (!words.length) return fallback;
       return words.slice(0, 2).map(w => w[0].toUpperCase()).join('');
     }
-    function renderDeck() {
-      const deck = document.getElementById('fannedDeck');
-      const featured = sortedQuests().slice(0, 8);
-      carouselCount = featured.length;
-      if (!featured.length) {
-        deck.innerHTML = emptyHTML('No sprints on the board yet', 'New missions are being lined up — check back soon.');
-        updateCarouselUI();
-        return;
-      }
-      deck.innerHTML = featured.map((q, i) => {
-        const status = statusOf(q);
-        const brand = q.brand || 'Ampyfly Partner';
-        return `
+    function sprintCardHTML(q, i) {
+      const status = statusOf(q);
+      const brand = q.brand || 'Ampyfly Partner';
+      return `
         <button class="sprint-card sector-${sectorKey(q.sector)}${accentOf(q) ? ' has-accent' : ''} tilt-${i % 3}${status === 'ENDED' ? ' is-ended' : ''}" ${accentOf(q) ? `style="--accent:${esc(accentOf(q))}"` : ''} data-rank="${String(i + 1).padStart(2, '0')}" onclick="openQuestModal(${jsArg(q.id)})" aria-label="Open quest: ${esc(q.title)}">
           <span class="card-top">
             <span class="status-chip status-${status}">${status === 'LIVE' ? '● ' : ''}${status}</span>
@@ -2629,7 +2658,56 @@ body::before,body::after{display:none!important;content:none!important}
             <span class="card-open${status === 'LIVE' && isQuestFull(q) && canSubmitQuest(q) === false && !questStateFor(q) ? ' is-full' : ''}">${(() => { const st = questStateFor(q); if (st?.kind === 'completed') return 'Completed ✓'; if (st?.kind === 'pending') return 'In Review'; if (st?.kind === 'newtasks') return 'New Tasks — Re-enter'; if (status === 'LIVE') return isQuestFull(q) ? 'Sprint Full' : 'Enter Live Sprint'; return status === 'ENDED' ? 'View Audit Proof' : 'Preview Upcoming'; })()} →</span>
           </span>
         </button>`;
-      }).join('');
+    }
+    function previewBoardCardHTML(card, i) {
+      return `
+        <button type="button" class="sprint-card sector-${card.sector} tilt-${i % 3} is-preview" data-rank="${String(i + 1).padStart(2, '0')}" onclick="showToast('${card.toast}')" aria-label="${esc(card.title)} — Season 2 preview">
+          <span class="card-top"><span class="status-chip status-SEASON2">🔒 SEASON 2</span><span class="avatar-stack" aria-hidden="true"><span>${esc(card.mark)}</span><span>S2</span><span>◆</span></span></span>
+          <span class="card-sector">${esc(card.kicker)}</span>
+          <span class="card-title">${esc(card.title)}</span>
+          <span class="card-brand">${esc(card.brand)}</span>
+          <span class="card-foot">
+            <span class="card-price-label">Season 2 mechanics</span>
+            <span class="card-price" style="font-size:32px;">Gems + XP</span>
+            <span class="earn-line">Credits Contribution on approval</span>
+            <span class="card-meta">${esc(card.meta)}</span>
+            <span class="card-open">Preview Slot →</span>
+          </span>
+        </button>`;
+    }
+    function renderEarnPreviewBoards() {
+      const ads = [
+        { sector:'web3', mark:'AD', kicker:'Ads · Watch & engage', title:'Ad Sprint', brand:'Preview slot — advertiser TBA', meta:'Slots open at Season 2 launch', toast:'Ad sprints arrive in Season 2 — preview slot only.' },
+        { sector:'ai', mark:'AD', kicker:'Ads · App & product', title:'Product Ad Sprint', brand:'Preview slot — advertiser TBA', meta:'Proof-checked engagement', toast:'Ad sprints arrive in Season 2 — preview slot only.' },
+        { sector:'gaming', mark:'AD', kicker:'Ads · Gaming', title:'Game Ad Sprint', brand:'Preview slot — advertiser TBA', meta:'Gems + XP mechanics at launch', toast:'Ad sprints arrive in Season 2 — preview slot only.' }
+      ];
+      const bounties = [
+        { sector:'gaming', mark:'CB', kicker:'Content bounty · Video', title:'Video Bounty', brand:'Preview slot — brief TBA', meta:'Submit link · Scout QA review', toast:'Content bounties arrive in Season 2 — preview slot only.' },
+        { sector:'ai', mark:'CB', kicker:'Content bounty · Post & thread', title:'Creator Bounty', brand:'Preview slot — brief TBA', meta:'Submit link · Scout QA review', toast:'Content bounties arrive in Season 2 — preview slot only.' },
+        { sector:'fintech', mark:'CB', kicker:'Content bounty · Design & UGC', title:'UGC Bounty', brand:'Preview slot — brief TBA', meta:'Roles matched at launch', toast:'Content bounties arrive in Season 2 — preview slot only.' }
+      ];
+      const adsEl = document.getElementById('adsBoardGrid');
+      const bountiesEl = document.getElementById('bountiesBoardGrid');
+      if (adsEl) adsEl.innerHTML = ads.map(previewBoardCardHTML).join('');
+      if (bountiesEl) bountiesEl.innerHTML = bounties.map(previewBoardCardHTML).join('');
+    }
+    function scrollToEarnBoard(name, el) {
+      document.querySelectorAll('[data-earn-board]').forEach(b => b.classList.toggle('active', b.dataset.earnBoard === name));
+      const target = document.getElementById('earn-board-' + name);
+      if (!target) return;
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    }
+    function renderDeck() {
+      const deck = document.getElementById('fannedDeck');
+      const featured = sortedQuests().slice(0, 8);
+      carouselCount = featured.length;
+      if (!featured.length) {
+        deck.innerHTML = emptyHTML('No sprints on the board yet', 'New missions are being lined up — check back soon.');
+        updateCarouselUI();
+        return;
+      }
+      deck.innerHTML = featured.map((q, i) => sprintCardHTML(q, i)).join('');
       deck.scrollLeft = 0;
       carouselIndex = 0;
       updateCarouselUI();
@@ -2791,13 +2869,14 @@ body::before,body::after{display:none!important;content:none!important}
     }
 
     function renderQuestGrids() {
+      renderEarnPreviewBoards();
       const home = sortedQuests().slice(0, 6);
       document.getElementById('homeQuestGrid').innerHTML = home.length
-        ? home.map(questCardHTML).join('')
+        ? home.map((q, i) => sprintCardHTML(q, i)).join('')
         : emptyHTML('No sprints yet', 'Featured missions will land here as soon as they go live.');
       const filtered = state.filter === 'ALL' ? state.quests : state.quests.filter(q => statusOf(q) === state.filter);
       document.getElementById('allQuestGrid').innerHTML = filtered.length
-        ? filtered.map(questCardHTML).join('')
+        ? filtered.map((q, i) => sprintCardHTML(q, i)).join('')
         : emptyHTML(
             state.filter === 'ALL' ? 'No quests yet' : `No ${state.filter.toLowerCase()} quests`,
             state.filter === 'ALL'

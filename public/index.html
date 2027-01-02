@@ -698,6 +698,69 @@ h1,h2,h3,.display{letter-spacing:-.015em}
  body.dock-collapsed .glass-dock{transform:translateX(0) scale(.92);transform-origin:left bottom}
  body.dock-collapsed .dock-item[data-tab="leaderboard"],body.dock-collapsed .dock-item[data-tab="media"],body.dock-collapsed .dock-item[data-tab="profile"]{opacity:0;max-width:0;width:0;pointer-events:none}
 }
+
+/* ---------- v1.3 preview polish: one shape language, glossy glass, X dock ---------- */
+/* Shape discipline: rounded glass everywhere; chamfer survives ONLY on the brand mark. */
+.panel,.empty-state,.loading-state,.sprint-board,.board-total,.carousel-btn,.sprint-card,.card-foot,.card-open,.capacity--modal,.full-panel,.kpi-box,.step-card,.layer-card,.cta-band,.filter-pill,.ticket-card,.ticket-cta,.alpha-card,.alpha-image,.alpha-reply-btn,.alpha-reply-body,.upvote-btn,.package-card,.ops-gate,.admin-head,.admin-item,.export-stat,.admin-user-card,.signin-prompt,.setup-notice,.x-link,.drawer .panel,.modal,.task-row,.proof-panel,.audit-panel,.toast,.quest-state-chip,.referral-box,.image-preview img,.return-banner,.builder-edit-banner,.qa-thumb,.proof-thumb,.qa-gallery a,.qa-gallery button,.proof-lightbox img,.campaign-link-box,.task-template-btn,.quick-socials,.builder-task-card,.admin-pager,.roadmap-card,.btn,.top-nav button,.get-started-header,.stat-pill,.settings-btn,.accent-swatch,.sprint-card .status-chip,.alpha-link-badge,.alpha-image-preview img{clip-path:none!important}
+.panel,.modal,.sprint-board,.cta-band,.ops-gate,.package-card,.roadmap-card{border-radius:22px}
+.kpi-box,.ticket-card,.step-card,.layer-card,.alpha-card,.soon-card,.rm-card,.rank-row,.empty-state,.loading-state{border-radius:20px}
+.sprint-card{border-radius:24px;filter:none;box-shadow:0 22px 44px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.35)}
+.btn,.filter-pill,.stat-pill,.get-started-header,.x-link,.earn-tab,.role-chip{border-radius:999px}
+.btn-primary,.btn-coral{box-shadow:0 12px 28px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.35)}
+.top-nav button,.settings-btn,.carousel-btn,.accent-swatch{border-radius:14px}
+.task-row,.admin-item,.admin-user-card,.export-stat,.card-foot,.proof-panel,.audit-panel,.signin-prompt,.setup-notice,.return-banner,.builder-edit-banner,.quick-socials,.builder-task-card,.admin-pager,.alpha-reply-body,.campaign-link-box,.task-template-btn,.board-total{border-radius:16px}
+.toast{border-radius:14px}
+input,textarea,select{border-radius:14px}
+/* Glossy premium stat cards — deep navy, one aurora glow each, inner highlight */
+.kpi-box{isolation:isolate;border:1px solid rgba(148,197,255,.22);box-shadow:0 18px 38px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.22),inset 0 -18px 34px rgba(0,0,0,.28)}
+.kpi-box::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(240px 150px at 18% 0%,rgba(56,189,248,.42),transparent 62%),linear-gradient(155deg,#123a63,#07192d 72%)}
+.kpi-box:nth-child(2)::before{background:radial-gradient(240px 150px at 82% 0%,rgba(163,230,53,.34),transparent 62%),linear-gradient(155deg,#123a63,#07192d 72%)}
+.kpi-box:nth-child(3)::before{background:radial-gradient(240px 150px at 18% 100%,rgba(255,87,51,.40),transparent 62%),linear-gradient(155deg,#123a63,#07192d 72%)}
+.kpi-box:nth-child(4)::before{background:radial-gradient(260px 160px at 85% 100%,rgba(255,243,214,.26),transparent 62%),radial-gradient(200px 130px at 10% 0%,rgba(56,189,248,.30),transparent 62%),linear-gradient(155deg,#123a63,#07192d 72%)}
+.kpi-box::after{opacity:.16}
+.kpi-val{text-shadow:0 2px 18px rgba(56,189,248,.25)}
+/* Campaign/quest cards: bento gloss, restrained */
+.ticket-card{border-left:none;box-shadow:0 18px 38px rgba(0,0,0,.40),inset 0 1px 0 rgba(255,255,255,.16)}
+.ticket-card::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(320px 170px at 88% -10%,rgba(56,189,248,.20),transparent 62%),linear-gradient(180deg,rgba(255,255,255,.05),transparent 42%)}
+.ticket-card.has-accent{border-left:none}
+.alpha-card{border-left:none;box-shadow:0 14px 30px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.12)}
+.step-card{box-shadow:0 18px 38px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.65)}
+.panel{box-shadow:0 16px 34px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.10)}
+/* Flyer identity card — prominent, share-ready */
+.id-card{position:relative;overflow:hidden;border-radius:24px;padding:24px;background:radial-gradient(420px 220px at 92% -10%,rgba(163,230,53,.22),transparent 60%),radial-gradient(460px 260px at 0% 110%,rgba(255,87,51,.24),transparent 62%),linear-gradient(140deg,rgba(56,189,248,.26),#0a2540 48%,#051221);border:1px solid rgba(125,211,252,.40);box-shadow:0 24px 48px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.24);margin-bottom:18px}
+.id-card::after{content:"AMPYFLY";position:absolute;right:14px;top:10px;font-family:'Clash Display',sans-serif;font-weight:700;letter-spacing:.18em;font-size:12px;color:rgba(255,255,255,.34)}
+.id-card-head{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.id-avatar .avatar-img,.id-avatar .avatar-fallback{width:76px;height:76px;border-radius:22px}
+.id-handle{color:#bcd7f2;font-weight:700}
+.id-roles{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 4px}
+.id-role-chip{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);color:#fff;border-radius:999px;padding:7px 12px;font-weight:800;font-size:12px;backdrop-filter:blur(8px)}
+.id-role-chip.custom{background:rgba(163,230,53,.18);border-color:rgba(163,230,53,.55);color:#e7ffb8}
+.id-stats{grid-template-columns:repeat(4,1fr)}
+.id-stats div{background:rgba(5,18,33,.52);border:1px solid rgba(255,255,255,.12);border-radius:16px;backdrop-filter:blur(8px)}
+@media (max-width:560px){.id-stats{grid-template-columns:repeat(2,1fr)}}
+/* Settings roles */
+.role-picker{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
+.role-pick{border:1px solid rgba(148,197,255,.35);background:rgba(5,18,33,.55);color:#dbeafe;border-radius:999px;padding:9px 14px;font-weight:800;font-size:12.5px;min-height:40px;transition:background .15s,color .15s,border-color .15s}
+.role-pick[aria-pressed="true"]{background:var(--lime);color:#051221;border-color:var(--lime)}
+/* X-style dock: centred 5-icon pill → ONE round Home circle, left bottom */
+@media (max-width:860px){
+  body{padding-bottom:104px}
+  body.landing-mode{padding-bottom:0}
+  .dock-wrap{justify-content:center!important;padding:0 12px;transition:padding .35s cubic-bezier(.22,1,.36,1)}
+  .glass-dock{clip-path:none!important;border-radius:999px;padding:6px;gap:2px;background:linear-gradient(160deg,rgba(56,189,248,.24),rgba(10,37,64,.78) 38%,rgba(5,18,33,.88));border:1px solid rgba(148,197,255,.28);box-shadow:0 18px 38px rgba(0,0,0,.52),inset 0 1px 0 rgba(255,255,255,.22);filter:none;transition:padding .35s cubic-bezier(.22,1,.36,1),background .25s}
+  .dock-item{width:54px;height:54px;min-height:54px;padding:0!important;border-radius:50%!important;clip-path:none!important;flex-direction:column;gap:1px;overflow:hidden;transition:width .35s cubic-bezier(.22,1,.36,1),opacity .22s,background .18s,color .18s}
+  .dock-item span{font-size:8.5px!important;font-weight:800;letter-spacing:.04em}
+  .dock-item svg{width:20px;height:20px}
+  .dock-item.active{clip-path:none!important;border-radius:50%!important;background:linear-gradient(140deg,var(--cyan),#7dd3fc);color:var(--abyss)}
+  body.dock-collapsed .dock-wrap{justify-content:flex-start!important;padding:0 0 0 14px}
+  body.dock-collapsed .glass-dock{padding:0;transform:none}
+  body.dock-collapsed .dock-item{width:0;opacity:0;pointer-events:none}
+  body.dock-collapsed .dock-item[data-tab="home"]{width:56px;height:56px;opacity:1;pointer-events:auto;background:rgba(10,37,64,.88);color:#fff;border:1px solid rgba(148,197,255,.30)}
+  body.dock-collapsed .dock-item[data-tab="home"] span{display:none}
+  body.dock-collapsed .dock-item[data-tab="home"] svg{width:24px;height:24px}
+}
+@media (prefers-reduced-motion:reduce){.glass-dock,.dock-item,.dock-wrap{transition:none!important}}
+
 </style>
 </head>
 <body>
@@ -895,17 +958,27 @@ h1,h2,h3,.display{letter-spacing:-.015em}
   <div class="section-head" style="margin-top:6px;">
     <div><span class="eyebrow">Your pass</span><h2 class="page-title">Profile</h2><p>Your reputation, rewards and payout rail — all in one place.</p></div>
   </div>
-  <div class="id-card" aria-label="Flyer identity card preview">
-<span class="eyebrow">Flyer identity · Season 2 preview</span>
-<h3 style="font-size:26px;margin:8px 0 4px;" id="idCardName">Your Flyer Card</h3>
-<p class="muted small">Pick your field. In Season 2 this card travels with you — share it on X as proof of contribution.</p>
-<div class="role-row" id="roleRow">
-<button type="button" class="role-chip active" onclick="pickRole(this,'Content Creator')">Content Creator</button>
-<button type="button" class="role-chip" onclick="pickRole(this,'Trader')">Trader</button>
-<button type="button" class="role-chip" onclick="pickRole(this,'Gamer')">Gamer</button>
-<button type="button" class="role-chip" onclick="pickRole(this,'Jobber')">Jobber</button>
-</div>
-<div class="id-stats"><div><strong id="idXp">0</strong><span>XP</span></div><div><strong id="idApproved">0</strong><span>Approved</span></div><div><strong id="idEarned">$0</strong><span>Earned</span></div></div>
+  <div class="id-card" aria-label="Flyer identity card">
+  <span class="eyebrow">Flyer identity · Season 2 preview</span>
+  <div class="id-card-head" style="margin-top:14px;">
+    <span class="id-avatar" id="idCardAvatar"></span>
+    <div style="min-width:0;">
+      <h3 style="font-size:30px;margin:0 0 2px;" id="idCardName">Your Flyer Card</h3>
+      <div class="id-handle" id="idCardHandle">Sign in to make it yours</div>
+    </div>
+  </div>
+  <div class="id-roles" id="idCardRoles" aria-label="Your roles"></div>
+  <div class="id-stats">
+    <div><strong id="idXp">0</strong><span>XP</span></div>
+    <div><strong id="idApproved">0</strong><span>Approved</span></div>
+    <div><strong id="idEarned">$0</strong><span>Earned</span></div>
+    <div><strong id="idContribution">0</strong><span>Contribution</span></div>
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;">
+    <button type="button" class="btn btn-lime btn-sm" onclick="shareFlyerCard()">Share my Flyer card</button>
+    <button type="button" class="btn btn-secondary btn-sm" onclick="openSettings()">Edit roles in Settings</button>
+  </div>
+  <p class="muted small" style="margin-top:12px;">Your roles live in Settings — pick as many as describe you. In Season 2 this card travels with you as proof of contribution.</p>
 </div>
 <div class="panel profile-hero" id="profileHero"><div class="loading-state">Loading profile…</div></div>
   <div class="currency-toggle" role="group" aria-label="Show balance in">
@@ -1269,7 +1342,7 @@ h1,h2,h3,.display{letter-spacing:-.015em}
   </div>
 </footer>
 
-<nav class="dock-wrap" aria-label="Primary Navigation"><div class="glass-dock"><button class="dock-item active" data-tab="home" aria-label="Home" onclick="switchView('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></button><button class="dock-item" data-tab="quests" aria-label="Earn" onclick="switchView('quests')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg><span>Earn</span></button><button class="dock-item" data-tab="leaderboard" aria-label="Ranks" onclick="switchView('leaderboard')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a2 2 0 0 0 2 4h1M17 6h3a2 2 0 0 1-2 4h-1"/></svg><span>Ranks</span></button><button class="dock-item" data-tab="media" aria-label="Media" onclick="switchView('media')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/></svg><span>Media</span></button><button class="dock-item" data-tab="profile" aria-label="Profile" onclick="switchView('profile')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg><span>Profile</span></button></div></nav>
+<nav class="dock-wrap" aria-label="Primary Navigation"><div class="glass-dock"><button class="dock-item active" data-tab="home" aria-label="Home" onclick="dockHomeClick(event)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></button><button class="dock-item" data-tab="quests" aria-label="Earn" onclick="switchView('quests')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg><span>Earn</span></button><button class="dock-item" data-tab="leaderboard" aria-label="Ranks" onclick="switchView('leaderboard')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a2 2 0 0 0 2 4h1M17 6h3a2 2 0 0 1-2 4h-1"/></svg><span>Ranks</span></button><button class="dock-item" data-tab="media" aria-label="Media" onclick="switchView('media')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/></svg><span>Media</span></button><button class="dock-item" data-tab="profile" aria-label="Profile" onclick="switchView('profile')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg><span>Profile</span></button></div></nav>
 
 <div class="overlay" id="settingsOverlay" onclick="if(event.target===this) closeSettings()">
   <aside class="drawer" role="dialog" aria-modal="true" aria-label="Settings and account">
@@ -1287,6 +1360,12 @@ h1,h2,h3,.display{letter-spacing:-.015em}
         </div>
         <div class="field"><label for="setName">Display Name</label><input id="setName" autocomplete="name" /></div>
         <div class="field"><label for="setBio">Bio</label><input id="setBio" /></div>
+      </div>
+      <div class="panel">
+        <h4 class="drawer-subhead">Your Roles</h4>
+        <p class="muted small" style="margin-bottom:10px;">Pick every role that describes you — they show on your Flyer card. Preview saves on this device; account sync lands with Season 2.</p>
+        <div class="role-picker" id="rolePicker" role="group" aria-label="Choose your roles"></div>
+        <div class="field"><label for="setCustomRole">None of these fit? Describe yourself</label><input id="setCustomRole" maxlength="40" placeholder="e.g. Space host, clan leader, meme lord…" autocomplete="off" oninput="saveCustomRole(this.value)" /></div>
       </div>
       <div class="panel">
         <h4 class="drawer-subhead">Balance Display</h4>
@@ -1770,20 +1849,74 @@ h1,h2,h3,.display{letter-spacing:-.015em}
     }
 
     
-    function pickRole(btn, role) {
-      document.querySelectorAll('.role-chip').forEach(c => c.classList.toggle('active', c === btn));
-      try { localStorage.setItem('ampyfly_flyer_role', role); } catch {}
-      showToast(role + ' — saved for your Season 2 Flyer card.');
+    const FLYER_ROLES = ['Content Creator','Trader','Gamer','Jobber','Researcher','Community Manager','BD / Partnerships','Moderator','Designer','Developer','KOL / Influencer','Ambassador','Marketer','Writer','Video Editor'];
+    function flyerRoles() {
+      try {
+        const raw = JSON.parse(localStorage.getItem('ampyfly_flyer_roles') || 'null');
+        if (raw && Array.isArray(raw.roles)) return { roles: raw.roles.filter(r => FLYER_ROLES.includes(r)), custom: String(raw.custom || '').slice(0, 40) };
+        const legacy = localStorage.getItem('ampyfly_flyer_role');
+        if (legacy && FLYER_ROLES.includes(legacy)) return { roles: [legacy], custom: '' };
+      } catch {}
+      return { roles: [], custom: '' };
+    }
+    function saveFlyerRoles(next) {
+      try { localStorage.setItem('ampyfly_flyer_roles', JSON.stringify(next)); } catch {}
+      renderIdCard();
+    }
+    function toggleFlyerRole(role) {
+      const cur = flyerRoles();
+      cur.roles = cur.roles.includes(role) ? cur.roles.filter(r => r !== role) : [...cur.roles, role];
+      saveFlyerRoles(cur);
+      renderRoleSettings();
+    }
+    function saveCustomRole(value) {
+      const cur = flyerRoles();
+      cur.custom = String(value || '').trim().slice(0, 40);
+      saveFlyerRoles(cur);
+    }
+    function renderRoleSettings() {
+      const wrap = document.getElementById('rolePicker'); if (!wrap) return;
+      const cur = flyerRoles();
+      wrap.innerHTML = FLYER_ROLES.map(role =>
+        `<button type="button" class="role-pick" aria-pressed="${cur.roles.includes(role)}" onclick="toggleFlyerRole('${role.replace(/'/g, "\\'")}')">${esc(role)}</button>`).join('');
+      const input = document.getElementById('setCustomRole');
+      if (input && document.activeElement !== input) input.value = cur.custom;
     }
     function renderIdCard() {
       const name = document.getElementById('idCardName'); if (!name) return;
       const u = state.user;
       name.textContent = u ? (u.display_name || u.handle || 'Flyer') : 'Your Flyer Card';
+      document.getElementById('idCardHandle').textContent = u ? (u.handle || '') : 'Sign in to make it yours';
+      document.getElementById('idCardAvatar').innerHTML = avatarHTML(u?.avatar_url, u?.display_name || 'Flyer');
+      const approved = (state.mySubmissions || []).filter(x => x.status === 'APPROVED').length;
       document.getElementById('idXp').textContent = Number(u?.xp || 0).toLocaleString();
-      document.getElementById('idApproved').textContent = (state.mySubmissions || []).filter(x => x.status === 'APPROVED').length;
+      document.getElementById('idApproved').textContent = approved;
       document.getElementById('idEarned').textContent = '$' + Number(u?.earned_usd || 0).toFixed(2);
-      let role = 'Content Creator'; try { role = localStorage.getItem('ampyfly_flyer_role') || role; } catch {}
-      document.querySelectorAll('.role-chip').forEach(c => c.classList.toggle('active', c.textContent.trim() === role));
+      document.getElementById('idContribution').textContent = (state.mySubmissions || []).length;
+      const cur = flyerRoles();
+      const chips = [...cur.roles.map(r => `<span class="id-role-chip">${esc(r)}</span>`),
+        ...(cur.custom ? [`<span class="id-role-chip custom">${esc(cur.custom)}</span>`] : [])];
+      document.getElementById('idCardRoles').innerHTML = chips.length ? chips.join('')
+        : '<span class="id-role-chip">Add your roles in Settings</span>';
+    }
+    async function shareFlyerCard() {
+      const u = state.user;
+      const cur = flyerRoles();
+      const roles = [...cur.roles, cur.custom].filter(Boolean).join(' · ') || 'Flyer';
+      const text = `${u ? (u.display_name || u.handle) : 'I'} — ${roles} on Ampyfly. ${Number(u?.xp || 0).toLocaleString()} XP, ${(state.mySubmissions || []).filter(x => x.status === 'APPROVED').length} approved quests. Real humans. Real momentum. https://ampyfly.xyz`;
+      try {
+        if (navigator.share) { await navigator.share({ title: 'My Ampyfly Flyer Card', text }); return; }
+        await navigator.clipboard.writeText(text);
+        showToast('Flyer card text copied — paste it anywhere.');
+      } catch {}
+    }
+    function dockHomeClick(event) {
+      if (document.body.classList.contains('dock-collapsed')) {
+        event.preventDefault();
+        document.body.classList.remove('dock-collapsed');
+        return;
+      }
+      switchView('home');
     }
     function renderMedia() {
       const el = document.getElementById('mediaAlphaList'); if (!el) return;
@@ -1955,6 +2088,7 @@ h1,h2,h3,.display{letter-spacing:-.015em}
       renderAlphaComposer();
       renderAlpha();
       renderProfile();
+      renderIdCard();
       renderSettingsContent();
       renderTurnstileSetupNotice();
       renderTelegramSetupNotice();
@@ -3172,6 +3306,7 @@ h1,h2,h3,.display{letter-spacing:-.015em}
           }
         }
         renderAvatarPreview();
+        renderRoleSettings();
       }
     }
     function renderAvatarPreview() {
@@ -3317,6 +3452,7 @@ h1,h2,h3,.display{letter-spacing:-.015em}
         });
         state.user = res.user;
         state.pendingAvatar = undefined;
+        saveFlyerRoles(flyerRoles());
         showToast('Settings saved!');
         renderAll();
       } catch (e) {
